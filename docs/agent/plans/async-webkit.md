@@ -1,5 +1,17 @@
 # Asynchronous WebKit operations
 
+## Current planning status
+
+The core asynchronous migration and component separation are implemented.
+Unified playback subsequently introduced a shared session/panel and external
+media bridge. The user questioned the duplicate generic reorganization backlog
+item; it is removed from active planning. Further splitting of the coupled
+interaction/fullscreen bridge has no requested scope. The old checkpoints below
+are historical and do not authorize another refactor. Website storage probes
+and routine runtime logging described below have since been removed; see
+[Live Diagnostics](../LIVE_DIAGNOSTICS.md) for temporary instrumentation.
+
+
 ## Scope
 
 The user approved the staged roadmap improvement and asked to follow Firefox iOS. First deliver completion-based media diagnostics, media pause fallback and YouTube page configuration, with stale-result protection. Keep DOM queries and cookie persistence as explicit subsequent stages because they have synchronous callers with different ordering requirements. Preserve accepted scrolling, website storage and remote controls.

@@ -58,7 +58,9 @@ The user reports smooth movement but blinking cursor type and requests a fix.
 A local fix removes the arrow reset before asynchronous hover replies; native
 verification remains pending. Address suggestions from history/favorites are retained for later at medium
 priority, with no implementation request. Listing torrent links found on the current page is also retained at medium
-priority, with no implementation request. The final pending idea is internal
-WebKit adapter reorganization.
+priority, with no implementation request. The old generic WebKit reorganization item is removed: the main component
+separation and unified playback are already implemented, while further bridge
+source splitting has no requested scope. All optional backlog questions in
+this review are resolved; keep the recorded priorities and unclear item.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

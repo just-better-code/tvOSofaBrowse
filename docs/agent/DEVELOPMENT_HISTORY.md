@@ -2700,3 +2700,19 @@ The user retains a list of magnet and .torrent links found on the current page,
 selectable with the remote, as a medium-priority future idea. No implementation
 is requested now. The remaining backlog question is internal WebKit adapter
 reorganization.
+
+
+### Close the generic WebKit reorganization backlog item
+
+The user recalled that this work had already been done. Source and plan review
+confirm separate DOM interaction/navigation services, remote input, tab/menu/page
+action coordinators, an external fullscreen-media bridge, and shared playback
+session/panel components. The older async-WebKit plan distinguishes implemented
+core migration from possible further source splitting of coupled page-world
+interaction/fullscreen code. Do not describe all adapter work as missing, or
+claim every possible extraction has been completed.
+
+Remove the generic reorganization item from active planning: it has no concrete
+remaining user-requested scope. Mark old async-plan checkpoints as historical,
+including now-removed logging probes. All optional ideas in this backlog review
+now have a recorded decision. No code changes, build or tests in this stage.
