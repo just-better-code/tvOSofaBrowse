@@ -21,6 +21,18 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     return @"Best Quality";
 }
 
+static NSArray<NSNumber *> *BrowserWebQualityChoices(void) {
+    return @[@(BrowserWebQualityBest), @(BrowserWebQualityAuto), @(BrowserWebQualityDataSaver)];
+}
+
+static NSArray<NSNumber *> *BrowserPlaybackRateChoices(void) {
+    return @[@0.75f, @1.0f, @1.25f, @1.5f, @2.0f];
+}
+
+static NSString *BrowserPlaybackRateTitle(float rate) {
+    return [NSString stringWithFormat:@"%g×", (double)rate];
+}
+
 @interface BrowserVLCPlayerViewController () <VLCMediaPlayerDelegate, UIGestureRecognizerDelegate>
 @property (nonatomic) BOOL playbackStarted;
 @property (nonatomic) BOOL webVideoDismissalInProgress;
@@ -44,8 +56,10 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
 @property (nonatomic) UIView *controlsView;
 @property (nonatomic) UIButton *audioTrackButton;
 @property (nonatomic) UIButton *subtitleTrackButton;
-@property (nonatomic) UIButton *keepFullscreenButton;
+@property (nonatomic) BrowserPlaybackToggleButton *keepFullscreenButton;
 @property (nonatomic) UIButton *qualityButton;
+@property (nonatomic) UIButton *speedButton;
+@property (nonatomic) float playbackRate;
 @property (nonatomic) BrowserWebQuality webQuality;
 @property (nonatomic) BOOL startWebPaused;
 @property (nonatomic, copy) NSString *audioMenuKey;
@@ -83,6 +97,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
         _fileIndex = index;
         _mediaTitle = [title copy] ?: @"";
         _lastReportedState = -1;
+        _playbackRate = 1.0f;
         self.modalPresentationStyle = UIModalPresentationFullScreen;
     }
     return self;
@@ -132,11 +147,13 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
 
     UIButton *audioTrack = [self controlButtonWithSymbol:@"waveform" label:@"Audio" action:@selector(audioTrackPressed)];
     UIButton *subtitleTrack = [self controlButtonWithSymbol:@"captions.bubble" label:@"Subtitles" action:@selector(subtitleTrackPressed)];
-    UIButton *keepFullscreen = [self controlButtonWithSymbol:@"arrow.up.left.and.arrow.down.right"
-        label:@"Keep fullscreen" action:@selector(toggleKeepFullscreen)];
+    BrowserPlaybackToggleButton *keepFullscreen = [BrowserPlaybackPanel
+        toggleButtonWithSymbol:@"arrow.up.left.and.arrow.down.right"
+        label:@"Keep fullscreen" target:self action:@selector(toggleKeepFullscreen)];
     UIButton *quality = [self controlButtonWithSymbol:@"slider.horizontal.3" label:@"Video Quality" action:@selector(qualityPressed)];
+    UIButton *speed = [self controlButtonWithSymbol:@"speedometer" label:@"Playback Speed" action:@selector(speedPressed)];
     BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:BrowserPlaybackControlImage(@"browser.vlc")
-        accessoryButtons:@[quality, audioTrack, subtitleTrack, keepFullscreen]];
+        leadingAccessoryButtons:@[quality, speed] trailingAccessoryButtons:@[audioTrack, subtitleTrack, keepFullscreen]];
     panel.translatesAutoresizingMaskIntoConstraints = NO;
     panel.focusController = self;
     self.playbackPanel = panel; [self.view addSubview:panel];
@@ -159,8 +176,10 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     self.keepFullscreenButton = keepFullscreen;
     keepFullscreen.hidden = !self.returnWebVideoOnEnd;
     self.qualityButton = quality;
+    self.speedButton = speed;
     quality.hidden = !self.returnWebVideoOnEnd;
     if (!quality.hidden) [self refreshQualityControl];
+    [self refreshSpeedControl];
     [self refreshKeepFullscreenControl];
     self.audioTrackButton = audioTrack;
     self.subtitleTrackButton = subtitleTrack;
@@ -361,6 +380,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     self.vlcPlayer.delegate = self;
     self.vlcPlayer.drawable = self.videoView;
     self.vlcPlayer.media = media;
+    self.vlcPlayer.rate = self.playbackRate;
     if (self.webVideoURL) {
         self.vlcPlayer.audio.volume = (int)lround(self.initialWebVolume * 100);
         self.vlcPlayer.audio.muted = self.initialWebMuted;
@@ -436,8 +456,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     // Preserve existing site preferences: keeping fullscreen is the inverse
     // presentation of the stored exit setting, not a change to playback.
     BOOL enabled = ![[BrowserPreferencesStore new] automaticallyExitIframeFullscreenForURL:self.webPageURL];
-    [self.playbackPanel setSelected:enabled forAccessoryButton:self.keepFullscreenButton];
-    self.keepFullscreenButton.accessibilityValue = enabled ? @"ON" : @"OFF";
+    self.keepFullscreenButton.on = enabled;
 }
 
 - (void)toggleKeepFullscreen {
@@ -453,7 +472,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     if (@available(tvOS 17.0, *)) {
         NSMutableArray<UIAction *> *actions = [NSMutableArray array];
         __weak typeof(self) weakSelf = self;
-        for (NSNumber *value in @[@(BrowserWebQualityAuto), @(BrowserWebQualityDataSaver), @(BrowserWebQualityBest)]) {
+        for (NSNumber *value in BrowserWebQualityChoices()) {
             BrowserWebQuality quality = value.unsignedIntegerValue;
             UIAction *action = [UIAction actionWithTitle:BrowserWebQualityTitle(quality) image:nil identifier:nil
                 handler:^(__unused UIAction *selectedAction) { [weakSelf selectWebQuality:quality]; }];
@@ -471,7 +490,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     UIAlertController *choices = [UIAlertController alertControllerWithTitle:@"Video Quality"
         message:nil preferredStyle:UIAlertControllerStyleAlert];
     __weak typeof(self) weakSelf = self;
-    for (NSNumber *value in @[@(BrowserWebQualityAuto), @(BrowserWebQualityDataSaver), @(BrowserWebQualityBest)]) {
+    for (NSNumber *value in BrowserWebQualityChoices()) {
         BrowserWebQuality quality = value.unsignedIntegerValue;
         NSString *title = BrowserWebQualityTitle(quality);
         if (quality == self.webQuality) title = [@"✓ " stringByAppendingString:title];
@@ -480,6 +499,48 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     }
     [choices addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:choices animated:YES completion:nil];
+}
+
+- (void)refreshSpeedControl {
+    self.speedButton.accessibilityValue = BrowserPlaybackRateTitle(self.playbackRate);
+    if (@available(tvOS 17.0, *)) {
+        NSMutableArray<UIAction *> *actions = [NSMutableArray array];
+        __weak typeof(self) weakSelf = self;
+        for (NSNumber *value in BrowserPlaybackRateChoices()) {
+            float rate = value.floatValue;
+            UIAction *action = [UIAction actionWithTitle:BrowserPlaybackRateTitle(rate) image:nil identifier:nil
+                handler:^(__unused UIAction *selectedAction) { [weakSelf selectPlaybackRate:rate]; }];
+            action.state = rate == self.playbackRate ? UIMenuElementStateOn : UIMenuElementStateOff;
+            [actions addObject:action];
+        }
+        self.speedButton.menu = [UIMenu menuWithTitle:@"Playback Speed" children:actions];
+        self.speedButton.showsMenuAsPrimaryAction = YES;
+    }
+}
+
+- (void)speedPressed {
+    if (self.presentedViewController) return;
+    [self showControls];
+    UIAlertController *choices = [UIAlertController alertControllerWithTitle:@"Playback Speed"
+        message:nil preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    for (NSNumber *value in BrowserPlaybackRateChoices()) {
+        float rate = value.floatValue;
+        NSString *title = BrowserPlaybackRateTitle(rate);
+        if (rate == self.playbackRate) title = [@"✓ " stringByAppendingString:title];
+        [choices addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault
+            handler:^(__unused UIAlertAction *action) { [weakSelf selectPlaybackRate:rate]; }]];
+    }
+    [choices addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:choices animated:YES completion:nil];
+}
+
+- (void)selectPlaybackRate:(float)rate {
+    if (!self.vlcPlayer || self.webVideoFinished || self.isBeingDismissed || rate == self.playbackRate) return;
+    self.playbackRate = rate;
+    self.vlcPlayer.rate = rate;
+    [self refreshSpeedControl];
+    [self showControls];
 }
 
 - (void)selectWebQuality:(BrowserWebQuality)quality {
@@ -900,6 +961,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     player.delegate = self;
     player.drawable = self.videoView;
     player.media = media;
+    player.rate = self.playbackRate;
     player.audio.volume = volume;
     player.audio.muted = muted;
     [self resetTrackControls];

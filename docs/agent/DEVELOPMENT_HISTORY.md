@@ -2380,3 +2380,20 @@ for the new player menu.
 Switch the default to Auto. Best Quality and Data Saver are now the explicit
 per-site overrides. Earlier beta choices of Best Quality were not stored
 separately from the previous default, so those sites fall back to Auto.
+
+### Keep Play/Pause as the initial playback focus (2.22.4)
+
+The user confirmed the button appearance fix in stable 2.22.3 but reported
+that the selected Keep fullscreen button took focus when playback controls
+appeared. Keep its native selected appearance. Do not discard the pending
+Play/Pause focus request merely because UIKit attempted an update; retry
+after presentation and consume the request once Play/Pause is focused or
+the user navigates within the panel. The first and subsequent reveals with
+Keep fullscreen ON still need verification on Apple TV.
+
+The user preferred fixing the separation between state, style and focus
+instead of retrying focus after presentation. Replace the first approach
+with a reusable playback toggle whose own `on` value controls only the
+circular indicator, glyph color and accessibility value. It does not set
+`UIButton.selected` or change the native focus surface. Leave initial
+Play/Pause focus with the existing panel logic.
