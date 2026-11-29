@@ -7,6 +7,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 ### Fixed
 
 - Stop supported website players from downloading HLS segments in parallel with VLC, and restore the original loader when playback returns to the site ([Video](docs/USER_GUIDE.md#video)).
+- Set the pressed Keep fullscreen button’s round shape explicitly before the playback panel first appears ([Video](docs/USER_GUIDE.md#video)).
 
 ## 2.22.2 - 2026-11-29
 

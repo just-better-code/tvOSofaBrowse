@@ -140,3 +140,32 @@
 - No app build or device check yet. Next input: exact
   UASerials series and whether the failure is during episode 4 or on switching
   to it.
+
+## Apple TV follow-up
+
+The user confirmed testing beta 2.22.3 on Apple TV. Stutter persists on both
+Teleportal and UASerials. Keep fullscreen is square in its selected (ON)
+state on the first reveal. The exact build suffix and the UASerials title
+were not separately confirmed. The Linux reduction in parallel requests
+does not establish that the loader fix resolves the reported device stutter.
+
+Separate the follow-up into two checks:
+
+- Inspect the first-layout geometry and native prominent-glass configuration
+  of the selected Keep fullscreen accessory. Compare ON and OFF on first
+  reveal and re-reveal; preserve the approved light pressed surface and dark
+  glyph. A successful compile is not a visual check.
+- Correlate the device's playback clock, displayed/decoded picture counts and
+  buffering events near the stutter on both websites. Where feasible, confirm
+  whether the target site's loader is stopped on the TV path (Linux and
+  WebKit may use different HLS backends). Do not infer the cause or pick a
+  new caching constant solely from the symptom.
+
+Follow-up candidate: give the native glass accessory an explicit fixed
+34-point background radius for its 68-point size. Add numeric `[WebVLC]`
+startup samples for the first 45 seconds (at most once per second) under the
+existing Debug preference: wall time, media clock, VLC state, decoded audio,
+decoded video, presented and lost pictures. No website data is logged.
+Capture the window around the stutter on both sites before changing playback.
+Neither the shape candidate nor these diagnostics have been built or observed
+on Apple TV yet.

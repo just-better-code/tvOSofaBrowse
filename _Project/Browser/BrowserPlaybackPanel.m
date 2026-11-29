@@ -5,6 +5,8 @@
 #import "BrowserPlaybackSession.h"
 #include <math.h>
 
+static const CGFloat BrowserPlaybackAccessoryDiameter = 68;
+
 static UIVisualEffectView *BrowserPlaybackGlass(void) {
     UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:BrowserTVPanelEffect()];
     glass.translatesAutoresizingMaskIntoConstraints = NO;
@@ -135,9 +137,9 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
     ]];
     if (accessories.count) {
         for (UIButton *button in accessories) {
-            NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:68];
+            NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter];
             width.priority = UILayoutPriorityDefaultHigh; width.active = YES;
-            [button.heightAnchor constraintEqualToConstant:68].active = YES;
+            [button.heightAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter].active = YES;
         }
         UIStackView *extra = row(accessories);
         [NSLayoutConstraint activateConstraints:@[
@@ -190,7 +192,12 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
                 BOOL inverted = control.selected || control.focused || control.highlighted;
                 configuration.baseForegroundColor = inverted ? ink : UIColor.whiteColor;
                 configuration.image = inverted ? darkSymbol : lightSymbol;
-                configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+                // The prominent style must not infer its first corner radius
+                // from bounds that have not been laid out yet.
+                configuration.cornerStyle = UIButtonConfigurationCornerStyleFixed;
+                UIBackgroundConfiguration *background = configuration.background;
+                background.cornerRadius = BrowserPlaybackAccessoryDiameter / 2;
+                configuration.background = background;
                 configuration.contentInsets = NSDirectionalEdgeInsetsZero;
                 control.configuration = configuration;
             };
