@@ -16,6 +16,8 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 + (BOOL)debugEnabled;
 + (BOOL)automaticWebVLCEnabled;
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled;
++ (BOOL)nightModeEnabled;
++ (void)setNightModeEnabled:(BOOL)enabled;
 
 @property (nonatomic, copy) NSString *userAgent;
 @property (nonatomic) BOOL mobileModeEnabled;

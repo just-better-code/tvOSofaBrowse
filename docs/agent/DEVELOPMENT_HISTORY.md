@@ -2442,6 +2442,25 @@ volume, allow at least one 15-second summary per enabled mode, and compare
 selection/initialization/removal/error counts with decoded-audio progress.
 Native compilation and subjective listening remain pending.
 
+### Remember Night Mode between episodes (2.22.4)
+
+The user reported that Night Mode did not survive episode transitions. The
+shared VLC controller initialized each new player session with the default
+OFF state. Store successful explicit ON/OFF changes in BrowserPreferencesStore
+and read the preference in the common web/torrent controller initializer.
+Default remains OFF until selected. A failed compressor configuration leaves
+the saved choice unchanged, so a temporary failure does not erase it.
+The preference also survives app restarts and is independent of Debug
+compressor launch arguments. Keep this fix in the existing unreleased 2.22.4
+entry; both marketing-version settings already match.
+
+Review the source diff only. No build, tests, delivery or runtime verification
+were requested or performed. Confirm ON and OFF across website episode
+transitions, newly opened torrent players and an app restart when runtime
+verification is requested. The current branch is `feature/nignt-mode-fix`;
+GitHub reports no open PR, so no agreed beta PR destination is available for
+the standing automatic-push authorization.
+
 
 ### Return Night Mode to a single stronger toggle
 

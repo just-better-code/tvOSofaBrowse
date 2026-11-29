@@ -9,6 +9,7 @@ static NSString * const kPageZoomByHostDefaultsKey = @"PageZoomByHost";
 static NSString * const kAdBlockEnabledDefaultsKey = @"AdBlockEnabled";
 static NSString * const kCursorMagnifierEnabledDefaultsKey = @"CursorMagnifierEnabled";
 static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
+static NSString * const kNightModeDefaultsKey = @"BrowserVLCNightMode";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
@@ -43,6 +44,14 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kAutomaticWebVLCDefaultsKey];
+}
+
++ (BOOL)nightModeEnabled {
+    return [NSUserDefaults.standardUserDefaults boolForKey:kNightModeDefaultsKey];
+}
+
++ (void)setNightModeEnabled:(BOOL)enabled {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kNightModeDefaultsKey];
 }
 
 + (BOOL)debugEnabled {

@@ -11,6 +11,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Fixed
 
+- Remember Night Mode across episodes and app restarts for web video and torrents ([Video](docs/USER_GUIDE.md#video)).
 - Focus Play/Pause when playback controls appear, even when Keep fullscreen is on ([Video](docs/USER_GUIDE.md#video)).
 
 ## 2.22.3 - 2026-11-29

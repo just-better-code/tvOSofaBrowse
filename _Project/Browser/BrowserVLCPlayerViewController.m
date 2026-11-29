@@ -99,6 +99,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         _mediaTitle = [title copy] ?: @"";
         _lastReportedState = -1;
         _playbackRate = 1.0f;
+        _nightMode = BrowserPreferencesStore.nightModeEnabled;
         self.modalPresentationStyle = UIModalPresentationFullScreen;
     }
     return self;
@@ -578,6 +579,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         return;
     }
     self.lastDurationLogTime = 0;
+    [BrowserPreferencesStore setNightModeEnabled:requested];
     [self replacePlaybackWithPlayer:replacement];
 }
 
