@@ -2441,3 +2441,32 @@ Next device observation: record Off → Soft → Hard on the same segment at fix
 volume, allow at least one 15-second summary per enabled mode, and compare
 selection/initialization/removal/error counts with decoded-audio progress.
 Native compilation and subjective listening remain pending.
+
+
+### Return Night Mode to a single stronger toggle
+
+The user requested removal of Soft/Hard and a single stronger Night Mode
+preset, with internet research. Restore the shared playback toggle and retain
+all cumulative diagnostic counters. Continue the existing unreleased 2.22.4
+entry on `feature/night-mode-diagnostics-presets`.
+
+Review [OBS's compressor documentation](https://obsproject.com/kb/compressor-filter/),
+which specifies defaults of -18 dB threshold, 10:1 ratio, 6 ms attack and 60 ms
+release; this is a general compressor reference, not a movie-night preset.
+Review [Audacity's compressor manual](https://www.audacityteam.org/manual/effects/volume-and-compression/compressor/)
+for threshold/ratio, smoothing and makeup behavior, and confirm supported
+parameter bounds in the pinned local VLC compressor source. Do not copy
+Audacity's lookahead or assume its compressor matches VLC's implementation.
+
+Adapt the strong OBS baseline to -24 dB threshold, 10:1 ratio, 6 ms attack,
+250 ms release, 4 dB knee, 0.2 RMS/peak and +12 dB makeup. The lower threshold
+engages compression across more of the mix; the longer release is intended
+to smooth recovery between effects. Makeup raises quiet content as well as
+compressed output. This is a project-selected adaptation, not a published
+or listening-validated movie preset, and is not a brickwall limiter.
+Keep Debug makeup overrides, with the new 12 dB default. Restore the old
+active selection if replacement configuration fails.
+
+Review the source diff only; no build, automated tests, delivery or listening
+checks were requested or performed. Next observation remains a same-segment
+OFF/ON comparison at fixed playback volume, including compressor summaries.

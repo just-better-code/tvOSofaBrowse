@@ -50,7 +50,7 @@ manual pairing code is no longer accepted.
 
 ## Night Mode audio-filter evidence
 
-`[TorrentVLC] compressor` uses `mode=0` for Off, `1` for Soft and `2` for Hard.
+`[TorrentVLC] compressor` uses `mode=0` for Off and `mode=1` for On.
 The configuration event includes the selected preset's threshold, ratio and
 makeup gain. Configuration read-back alone does not establish filter operation.
 Exact upstream module-selection, initialization and removal messages produce
