@@ -1,6 +1,12 @@
 # Changelog
 
-Published packages are available for [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); other entries reconstruct development history and do not represent separately published releases or tags.
+Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
+
+## 2.22.2 - 2026-11-29
+
+### Fixed
+
+- Show the opt-in VLC setting in stable builds, so supported web videos can use the same automatic VLC playback as in beta without changing default website playback ([Video](docs/USER_GUIDE.md#video)).
 
 ## 2.22.1 - 2026-11-23
 

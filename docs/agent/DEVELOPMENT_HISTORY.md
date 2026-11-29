@@ -2244,3 +2244,15 @@ Firefox TV's `CursorModel` and `CursorView` address a different problem
 (directional-key motion synchronized to drawing). Do not port their frame loop
 for resting-finger noise. This change is part of 2.22.1; the threshold has not
 been tuned or verified on physical hardware.
+
+## 2026-11-29 — Share the opt-in VLC feature between stable and beta (2.22.2)
+
+The user reported that stable 2.22.1 looked unchanged after merging PR #20.
+The downloaded stable IPA matched the published checksum and contained revision
+`a2d0652`, the tagged media bridge, and the new native playback panel. The
+existing Debug/test-name gate, not a stale IPA, hid the VLC toggle in stable.
+
+Remove the gate and the stable-only Magnifier menu path. Both channels use
+the same VLC tile and saved OFF-by-default preference; the remote magnifier
+shortcut remains. Preserve the playback handoff and separate publication
+channels. No build or Apple TV interaction was performed for this change.

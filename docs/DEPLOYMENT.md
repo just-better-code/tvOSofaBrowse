@@ -127,6 +127,8 @@ The selected revision must contain this workflow and the optional-tag version he
 
 ## Automatic test app alongside stable
 
+Publishing channels determine the destination and identity of a build, not which released browser features are available. Use a labeled PR for beta delivery and a tagged default-branch commit for a stable release. A manual `workflow_dispatch` of the stable build workflow produces an artifact only; it does not publish or change either source.
+
 The separate [Deploy PR to develop workflow](../.github/workflows/develop.yml) builds **Apple TV Release** when a PR has the exact label `deploy to develop`. Adding that label starts a build; subsequent commits, opening or reopening a labeled PR also build it. Adding unrelated labels does not start a build. No branch name or PR number is configured in the workflow. It builds the PR's merge revision, including the current base, with a separate identity:
 
 | Setting | Test app |
@@ -174,7 +176,7 @@ Confirm coexistence and independent data by opening both apps on the TV. Then co
 Stable release publication uses **`release: published`**; manual branch builds use **`workflow_dispatch`**. Pushes, tags alone, pull requests and release edits do not start this workflow. The separate `develop.yml` workflow handles labeled PRs. Its `GITHUB_TOKEN` publications do not trigger recursive release runs; do not manually republish its test prereleases as stable releases. The release workflow uses GitHub-hosted macOS with Xcode; everyday editing and release creation can happen from Linux.
 
 1. Set the same `MARKETING_VERSION` in Debug and Release, and maintain the corresponding changelog entry.
-2. Commit and push the intended source. Create a `vMAJOR.MINOR.PATCH` tag on that exact commit and push the tag.
+2. Merge the intended source into the default branch. Create a `vMAJOR.MINOR.PATCH` tag on that exact default-branch commit and push the tag.
 3. In **GitHub → Releases → Draft a new release**, select that tag, enter the release notes and click **Publish release**. Publishing, rather than saving a draft, triggers the build.
 4. Alternatively, publish with your authenticated GitHub CLI after preparing a notes file containing the relevant changelog groups:
 

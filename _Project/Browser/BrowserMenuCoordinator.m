@@ -1882,18 +1882,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     return item;
 }
 
-- (BrowserAdvancedMenuItem *)cursorMagnifierToggleMenuItem {
-    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Cursor Magnifier"
-                                                               style:UIAlertActionStyleDefault
-                                                             handler:^{
-        self.host.browserCursorMagnifierEnabled = !self.host.browserCursorMagnifierEnabled;
-    }];
-    item.toggleStateProvider = ^BOOL {
-        return self.host.browserCursorMagnifierEnabled;
-    };
-    return item;
-}
-
 - (void)presentAdBlockSettings {
     __weak typeof(self) weakSelf = self;
     __block __weak BrowserOptionsViewController *weakSettings;
@@ -2056,8 +2044,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 - (BrowserAdvancedMenuItem *)iframeVLCToggleMenuItem {
     BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Web Video in VLC"
         style:UIAlertActionStyleDefault handler:^{
-            [NSUserDefaults.standardUserDefaults setBool:!BrowserPreferencesStore.iframeVLCExperimentEnabled
-                forKey:@"BrowserIframeVLCExperiment"];
+            [BrowserPreferencesStore setIframeVLCExperimentEnabled:!BrowserPreferencesStore.iframeVLCExperimentEnabled];
             BrowserWebView *webView = self.host.browserWebView;
             [webView setFullscreenMediaControlsSuspended:webView.fullscreenMediaSuspended];
         }];
@@ -2194,9 +2181,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         [BrowserAdvancedMenuSection sectionWithTitle:@"Settings"
                                                items:@[
             [self tileItem:[self adBlockToggleMenuItem] title:@"Ad Block" symbol:@"hand.raised.fill"],
-            (BrowserPreferencesStore.iframeVLCExperimentAvailable
-                ? [self tileItem:[self iframeVLCToggleMenuItem] title:@"VLC" symbol:@"play.rectangle.fill"]
-                : [self tileItem:[self cursorMagnifierToggleMenuItem] title:@"Magnifier" symbol:@"magnifyingglass"]),
+            [self tileItem:[self iframeVLCToggleMenuItem] title:@"VLC" symbol:@"play.rectangle.fill"],
             [self tileItem:[self torrentKeepAliveToggleMenuItem] title:@"Keep Alive" symbol:@"waveform"],
             [self tileItem:[self userAgentModeMenuItem] title:@"Mobile Site" symbol:@"iphone"],
         ]],

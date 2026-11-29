@@ -80,6 +80,7 @@ static UIColor *kTextColor(void) {
 
 @interface ViewController () <BrowserMenuCoordinatorHost, BrowserPageActionCoordinatorHost, BrowserRemoteInputControllerHost, BrowserTabCoordinatorHost, BrowserTabOverviewControllerHost>
 
+@property (nonatomic) BOOL browserCursorMagnifierEnabled;
 @property (nonatomic) BrowserFullscreenMediaControlsController *fullscreenMediaControls;
 @property (nonatomic) NSUInteger webVideoOfferSerial;
 @property (nonatomic, copy) NSString *webVideoHandoffSession;
