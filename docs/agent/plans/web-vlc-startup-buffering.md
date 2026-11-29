@@ -15,7 +15,7 @@ episode is required.
    episode twice on each site: Auto and Best Quality (fixed
    highest-bandwidth rendition). Start each pair at the same position and
    play past the original symptom window. Leave caching and decoder
-   settings unchanged. The mode is saved per website, and Best Quality
+   settings unchanged. The mode is saved per website, and Auto
    is the default.
 2. Correlate audible or visible skips with media time, displayed/lost
    pictures, `ESAdded`, active track IDs, and demux discontinuities.
@@ -40,8 +40,8 @@ episode is required.
 
 ## Follow-up: enumerate available renditions
 
-The player offers **Auto**, **Data Saver**, and **Best Quality** (the
-default), preserving the original HLS master. The follow-up is to enrich
+The player offers **Auto** (the default), **Data Saver**, and **Best Quality**,
+preserving the original HLS master. The follow-up is to enrich
 this menu with the resolutions actually available and compatible with the
 device, including 1440p and 2160p when offered. An explicit resolution fixes a rendition at that resolution;
 if several are compatible, prefer the highest advertised bitrate at

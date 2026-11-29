@@ -166,9 +166,9 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 - (BrowserWebQuality)webQualityForURL:(NSURL *)URL {
     NSString *host = [self pageZoomHostForURL:URL];
     id value = host ? [[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey][host] : nil;
-    if ([value isEqual:@"auto"]) return BrowserWebQualityAuto;
+    if ([value isEqual:@"best"]) return BrowserWebQualityBest;
     if ([value isEqual:@"data-saver"]) return BrowserWebQualityDataSaver;
-    return BrowserWebQualityBest;
+    return BrowserWebQualityAuto;
 }
 
 - (void)setWebQuality:(BrowserWebQuality)quality forURL:(NSURL *)URL {
@@ -177,9 +177,9 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     NSMutableDictionary *values = [[[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey] mutableCopy]
         ?: [NSMutableDictionary dictionary];
     switch (quality) {
-        case BrowserWebQualityAuto: values[host] = @"auto"; break;
+        case BrowserWebQualityAuto: [values removeObjectForKey:host]; break;
         case BrowserWebQualityDataSaver: values[host] = @"data-saver"; break;
-        case BrowserWebQualityBest: [values removeObjectForKey:host]; break;
+        case BrowserWebQualityBest: values[host] = @"best"; break;
     }
     [[self defaults] setObject:values forKey:kWebQualityByHostDefaultsKey];
 }

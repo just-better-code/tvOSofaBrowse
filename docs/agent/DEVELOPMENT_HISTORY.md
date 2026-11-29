@@ -2376,3 +2376,7 @@ ownership. Clearing site preferences restores Best Quality. Retain the
 original master and associated audio/subtitle groups; exact resolution
 enumeration is a separate follow-up. No native interaction was verified
 for the new player menu.
+
+Switch the default to Auto. Best Quality and Data Saver are now the explicit
+per-site overrides. Earlier beta choices of Best Quality were not stored
+separately from the previous default, so those sites fall back to Auto.
