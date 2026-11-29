@@ -564,14 +564,20 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 
 - (void)toggleNightMode {
     if (!self.vlcPlayer.media.url || self.webVideoFinished || self.isBeingDismissed) return;
-    BOOL requested = !self.nightMode;
+    BOOL previous = self.nightMode;
+    BOOL requested = !previous;
+    BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
+    BrowserDebugLog(@"[TorrentVLC] compressor requestedMode=%d previousMode=%d", requested, previous);
     self.nightMode = requested;
     VLCMediaPlayer *replacement = [self makePlaybackPlayer];
     if (requested != self.nightMode) {
+        self.nightMode = previous;
+        self.nightModeButton.on = previous;
         self.statusLabel.text = @"Night Mode unavailable for this player.";
         [self showControls];
         return;
     }
+    self.lastDurationLogTime = 0;
     [self replacePlaybackWithPlayer:replacement];
 }
 
@@ -824,6 +830,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     if (self.pendingResumeMs == 0 && elapsed >= 5000 && now - self.lastPositionSaveTime >= 10)
         [self savePlaybackPosition];
     if (now - self.lastDurationLogTime >= 15) {
+        BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
         BrowserDebugLog(@"[TorrentVLC] elapsedMs=%lld durationMs=%lld remainingMs=%lld playing=%d",
             (long long)elapsed, (long long)duration, (long long)remaining, self.vlcPlayer.isPlaying);
         self.lastDurationLogTime = now;
