@@ -51,7 +51,7 @@ Keep existing history selection/bulk deletion in the backlog as unclear, per
 user instruction; no specific improvement is defined. Contextual hints are rejected and removed from future work. Icon explanations on focus are also rejected. Nonmodal action feedback is retained at low priority, with no implementation
 request. The user currently sees no focus-restoration problem, so remove that task
 without claiming exhaustive verification. The user also confirms Back/Menu is
-working correctly; remove that task. Next discuss an optional favorites grid,
-separately from fallback thumbnails.
+working correctly; remove that task. An optional favorites grid is retained for later at medium priority, with no
+implementation request. Next discuss fallback thumbnails separately.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

@@ -2653,3 +2653,10 @@ behavior as the next separate question. No implementation changes.
 The user confirms Back/Menu behavior is now correct. Remove the item from the
 backlog without changing input behavior or claiming a new agent-run test.
 Continue with an optional favorites grid as the next individual idea.
+
+
+### Defer the favorites grid at medium priority
+
+The user retains a favorites grid with site titles and images instead of a list
+as a medium-priority future idea. No implementation is requested now. Discuss
+fallback thumbnails separately as the next backlog question.
