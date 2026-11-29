@@ -60,8 +60,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 @property (nonatomic) UIButton *qualityButton;
 @property (nonatomic) UIButton *speedButton;
 @property (nonatomic) float playbackRate;
-@property (nonatomic) BrowserPlaybackToggleButton *nightModeButton;
-@property (nonatomic) BOOL nightMode;
+@property (nonatomic) UIButton *nightModeButton;
+@property (nonatomic) BrowserVLCNightMode nightMode;
 @property (nonatomic) BrowserWebQuality webQuality;
 @property (nonatomic, copy) NSString *audioMenuKey;
 @property (nonatomic, copy) NSString *subtitleMenuKey;
@@ -153,8 +153,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         label:@"Keep fullscreen" target:self action:@selector(toggleKeepFullscreen)];
     UIButton *quality = [self controlButtonWithSymbol:@"slider.horizontal.3" label:@"Video Quality" action:@selector(qualityPressed)];
     UIButton *speed = [self controlButtonWithSymbol:@"speedometer" label:@"Playback Speed" action:@selector(speedPressed)];
-    BrowserPlaybackToggleButton *nightMode = [BrowserPlaybackPanel
-        toggleButtonWithSymbol:@"moon" label:@"Night Mode" target:self action:@selector(toggleNightMode)];
+    UIButton *nightMode = [self controlButtonWithSymbol:@"moon" label:@"Night Mode" action:@selector(nightModePressed)];
     BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:BrowserPlaybackControlImage(@"browser.vlc")
         leadingAccessoryButtons:@[quality, speed, nightMode] trailingAccessoryButtons:@[audioTrack, subtitleTrack, keepFullscreen]];
     panel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -184,6 +183,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     quality.hidden = !self.returnWebVideoOnEnd;
     if (!quality.hidden) [self refreshQualityControl];
     [self refreshSpeedControl];
+    [self refreshNightModeControl];
     [self refreshKeepFullscreenControl];
     self.audioTrackButton = audioTrack;
     self.subtitleTrackButton = subtitleTrack;
@@ -356,8 +356,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 - (VLCMediaPlayer *)makePlaybackPlayer {
     BOOL configured = NO;
     VLCMediaPlayer *player = BrowserVLCCreatePlayer(self.nightMode, &configured);
-    self.nightMode = configured;
-    self.nightModeButton.on = configured;
+    if (!configured) self.nightMode = BrowserVLCNightModeOff;
+    [self refreshNightModeControl];
     return player;
 }
 
@@ -562,16 +562,56 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     [self showControls];
 }
 
-- (void)toggleNightMode {
-    if (!self.vlcPlayer.media.url || self.webVideoFinished || self.isBeingDismissed) return;
-    BOOL requested = !self.nightMode;
-    self.nightMode = requested;
+- (void)refreshNightModeControl {
+    self.nightModeButton.accessibilityValue = BrowserVLCNightModeTitle(self.nightMode);
+    if (@available(tvOS 17.0, *)) {
+        NSMutableArray<UIAction *> *actions = [NSMutableArray array];
+        __weak typeof(self) weakSelf = self;
+        for (NSUInteger value = BrowserVLCNightModeOff; value <= BrowserVLCNightModeHard; value++) {
+            BrowserVLCNightMode mode = (BrowserVLCNightMode)value;
+            UIAction *action = [UIAction actionWithTitle:BrowserVLCNightModeTitle(mode) image:nil identifier:nil
+                handler:^(__unused UIAction *selectedAction) { [weakSelf selectNightMode:mode]; }];
+            action.state = mode == self.nightMode ? UIMenuElementStateOn : UIMenuElementStateOff;
+            [actions addObject:action];
+        }
+        self.nightModeButton.menu = [UIMenu menuWithTitle:@"Night Mode" children:actions];
+        self.nightModeButton.showsMenuAsPrimaryAction = YES;
+    }
+}
+
+- (void)nightModePressed {
+    if (self.presentedViewController) return;
+    [self showControls];
+    UIAlertController *choices = [UIAlertController alertControllerWithTitle:@"Night Mode"
+        message:@"Soft gently evens out volume. Hard compresses loud effects more strongly."
+        preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    for (NSUInteger value = BrowserVLCNightModeOff; value <= BrowserVLCNightModeHard; value++) {
+        BrowserVLCNightMode mode = (BrowserVLCNightMode)value;
+        NSString *title = BrowserVLCNightModeTitle(mode);
+        if (mode == self.nightMode) title = [@"✓ " stringByAppendingString:title];
+        [choices addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault
+            handler:^(__unused UIAlertAction *action) { [weakSelf selectNightMode:mode]; }]];
+    }
+    [choices addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:choices animated:YES completion:nil];
+}
+
+- (void)selectNightMode:(BrowserVLCNightMode)mode {
+    if (!self.vlcPlayer.media.url || self.webVideoFinished || self.isBeingDismissed || mode == self.nightMode) return;
+    BrowserVLCNightMode previous = self.nightMode;
+    BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
+    BrowserDebugLog(@"[TorrentVLC] compressor requestedMode=%lu previousMode=%lu", (unsigned long)mode, (unsigned long)previous);
+    self.nightMode = mode;
     VLCMediaPlayer *replacement = [self makePlaybackPlayer];
-    if (requested != self.nightMode) {
+    if (mode != self.nightMode) {
+        self.nightMode = previous;
+        [self refreshNightModeControl];
         self.statusLabel.text = @"Night Mode unavailable for this player.";
         [self showControls];
         return;
     }
+    self.lastDurationLogTime = 0;
     [self replacePlaybackWithPlayer:replacement];
 }
 
@@ -824,6 +864,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     if (self.pendingResumeMs == 0 && elapsed >= 5000 && now - self.lastPositionSaveTime >= 10)
         [self savePlaybackPosition];
     if (now - self.lastDurationLogTime >= 15) {
+        BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
         BrowserDebugLog(@"[TorrentVLC] elapsedMs=%lld durationMs=%lld remainingMs=%lld playing=%d",
             (long long)elapsed, (long long)duration, (long long)remaining, self.vlcPlayer.isPlaying);
         self.lastDurationLogTime = now;

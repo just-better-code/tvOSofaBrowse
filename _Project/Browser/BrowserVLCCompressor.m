@@ -4,6 +4,7 @@
 #import "BrowserPreferencesStore.h"
 #import "BrowserVLCCoreCompat.h"
 #include <dlfcn.h>
+#import <objc/runtime.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,13 @@
 @property (nonatomic) NSUInteger generation;
 @property (nonatomic) BOOL sawIndependentDebug;
 @property (nonatomic, copy) NSString *lastOutput;
+@property (nonatomic) NSUInteger initializedCount;
+@property (nonatomic) NSUInteger selectedCount;
+@property (nonatomic) NSUInteger removedCount;
+@property (nonatomic) NSUInteger skippedCount;
+@property (nonatomic) NSUInteger pipelineFailures;
+@property (nonatomic) BOOL pcm;
+@property (nonatomic) BrowserVLCNightMode mode;
 @end
 
 @implementation BrowserVLCCompressorLogger
@@ -41,13 +49,25 @@
             self.sawIndependentDebug = YES;
             BrowserDebugLog(@"[TorrentVLC] compressor player=%lu loggerDebug=1", (unsigned long)self.generation);
         }
-        if ([context.module isEqualToString:@"compressor"] &&
-            [message isEqualToString:@"compressor successfully initialized"]) {
+        // Match exact allowlisted upstream messages independently of the
+        // context's module name; never forward arbitrary runtime strings.
+        message = [message stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if ([message isEqualToString:@"using audio filter module \"compressor\""]) {
+            self.selectedCount++;
+            BrowserDebugLog(@"[TorrentVLC] compressor player=%lu selected=1", (unsigned long)self.generation);
+        } else if ([message isEqualToString:@"removing module \"compressor\""]) {
+            self.removedCount++;
+            BrowserDebugLog(@"[TorrentVLC] compressor player=%lu removed=1", (unsigned long)self.generation);
+        }
+        if ([message isEqualToString:@"compressor successfully initialized"]) {
+            self.initializedCount++;
             BrowserDebugLog(@"[TorrentVLC] compressor player=%lu initialized=1", (unsigned long)self.generation);
         } else if ([message isEqualToString:@"cannot add user audio filter \"compressor\" (skipped)"]) {
+            self.skippedCount++;
             BrowserDebugLog(@"[TorrentVLC] compressor player=%lu skipped=1", (unsigned long)self.generation);
         } else if ([message isEqualToString:@"cannot setup filtering pipeline"] ||
                    ([message hasPrefix:@"cannot find "] && [message hasSuffix:@" for conversion pipeline"])) {
+            self.pipelineFailures++;
             BrowserDebugLog(@"[TorrentVLC] compressor player=%lu pipelineFailure=1", (unsigned long)self.generation);
         }
         if (![context.objectType isEqualToString:@"audio output"]) return;
@@ -70,11 +90,35 @@
         uint32_t fourcc = (uint32_t)b[0] | ((uint32_t)b[1] << 8) | ((uint32_t)b[2] << 16) | ((uint32_t)b[3] << 24);
         BOOL pcm = [@[@"f32l", @"f32b", @"f64l", @"f64b", @"s16l", @"s16b", @"s24l", @"s24b",
                        @"s32l", @"s32b", @"u8  ", @"s8  "] containsObject:format];
+        self.pcm = pcm;
         BrowserDebugLog(@"[TorrentVLC] compressor player=%lu outputFourcc=%u rate=%lu pcm=%d",
             (unsigned long)self.generation, fourcc, (unsigned long)rate, pcm);
     }
 }
 @end
+
+static char BrowserVLCCompressorLoggerKey;
+
+NSString *BrowserVLCNightModeTitle(BrowserVLCNightMode mode) {
+    switch (mode) {
+        case BrowserVLCNightModeSoft: return @"Soft";
+        case BrowserVLCNightModeHard: return @"Hard";
+        default: return @"Off";
+    }
+}
+
+void BrowserVLCLogCompressorSnapshot(VLCMediaPlayer *player) {
+    if (!BrowserPreferencesStore.debugEnabled) return;
+    BrowserVLCCompressorLogger *logger = objc_getAssociatedObject(player, &BrowserVLCCompressorLoggerKey);
+    if (!logger) return;
+    @synchronized (logger) {
+        BrowserDebugLog(@"[TorrentVLC] compressor player=%lu snapshot=1 mode=%lu loggerDebug=%d initializedCount=%lu selectedCount=%lu removedCount=%lu skippedCount=%lu pipelineFailures=%lu outputObserved=%d pcm=%d",
+            (unsigned long)logger.generation, (unsigned long)logger.mode, logger.sawIndependentDebug,
+            (unsigned long)logger.initializedCount, (unsigned long)logger.selectedCount,
+            (unsigned long)logger.removedCount, (unsigned long)logger.skippedCount,
+            (unsigned long)logger.pipelineFailures, logger.lastOutput != nil, logger.pcm);
+    }
+}
 
 static BOOL BrowserVLCLoadCore(BrowserVLCCore *core) {
     core->create = (int (*)(BrowserVLCObject *, const char *, int))dlsym(RTLD_DEFAULT, "var_Create");
@@ -131,7 +175,7 @@ typedef NS_ENUM(NSInteger, BrowserVLCCompressorSetup) {
     BrowserVLCCompressorPCMFailure = 9,
 };
 
-static BrowserVLCCompressorSetup BrowserVLCConfigureCompressor(VLCMediaPlayer *player, float makeup) {
+static BrowserVLCCompressorSetup BrowserVLCConfigureCompressor(VLCMediaPlayer *player, BrowserVLCNightMode mode, float makeup) {
     // Accept only the archive revision or the locally inspected binary build.
     // A library update needs a new source/ABI review, not relaxed matching.
     NSString *revision = player.libraryInstance.changeset;
@@ -167,8 +211,8 @@ static BrowserVLCCompressorSetup BrowserVLCConfigureCompressor(VLCMediaPlayer *p
     BrowserVLCCompressorSetup result = BrowserVLCCompressorConfigured;
     const struct { const char *name; float value; } parameters[] = {
         {"compressor-rms-peak", 0.2f}, {"compressor-attack", 25.0f},
-        {"compressor-release", 100.0f}, {"compressor-threshold", -11.0f},
-        {"compressor-ratio", 4.0f}, {"compressor-knee", 5.0f},
+        {"compressor-release", 100.0f}, {"compressor-threshold", mode == BrowserVLCNightModeSoft ? -11.0f : -18.0f},
+        {"compressor-ratio", mode == BrowserVLCNightModeSoft ? 4.0f : 8.0f}, {"compressor-knee", 5.0f},
         {"compressor-makeup-gain", makeup},
     };
     for (NSUInteger i = 0; i < sizeof(parameters) / sizeof(parameters[0]); i++) {
@@ -183,15 +227,16 @@ static BrowserVLCCompressorSetup BrowserVLCConfigureCompressor(VLCMediaPlayer *p
     core.releaseList(children);
     return result;
 }
-VLCMediaPlayer *BrowserVLCCreatePlayer(BOOL nightMode, BOOL *configured) {
-    BOOL enabled = nightMode, comparePCM = NO;
-    float makeup = 7.0f;
+VLCMediaPlayer *BrowserVLCCreatePlayer(BrowserVLCNightMode nightMode, BOOL *configured) {
+    BOOL enabled = nightMode != BrowserVLCNightModeOff, comparePCM = NO;
+    float makeup = nightMode == BrowserVLCNightModeHard ? 10.0f : 7.0f;
     if (configured) *configured = NO;
 #if DEBUG
     // Read only the volatile argument domain; never persist experimental keys.
     NSDictionary *arguments = [NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain];
     id enabledValue = arguments[@"BrowserVLCCompressorEnabled"];
     if (enabledValue != nil) {
+        makeup = 7.0f;
         NSString *flag = [[enabledValue description] uppercaseString];
         BOOL valid = [@[@"YES", @"NO", @"1", @"0"] containsObject:flag];
         BOOL argumentEnabled = [flag isEqualToString:@"YES"] || [flag isEqualToString:@"1"];
@@ -203,6 +248,7 @@ VLCMediaPlayer *BrowserVLCCreatePlayer(BOOL nightMode, BOOL *configured) {
         }
         if (valid) {
             enabled = argumentEnabled;
+            nightMode = enabled ? BrowserVLCNightModeSoft : BrowserVLCNightModeOff;
             comparePCM = YES;
         } else {
             makeup = 7.0f;
@@ -213,13 +259,19 @@ VLCMediaPlayer *BrowserVLCCreatePlayer(BOOL nightMode, BOOL *configured) {
     if (enabled || comparePCM) {
         VLCLibrary *library = [[VLCLibrary alloc] initWithOptions:@[@"--no-spdif", @"--verbose=2"]];
         BrowserVLCCompressorLogger *logger = [BrowserVLCCompressorLogger new];
+        logger.mode = nightMode;
         library.loggers = @[logger];
         VLCMediaPlayer *player = library ? [[VLCMediaPlayer alloc] initWithLibrary:library] : nil;
         player.audio.passthrough = NO;
         BrowserVLCCompressorSetup setup = !player ? BrowserVLCCompressorInvalidPlayer :
-            (enabled ? BrowserVLCConfigureCompressor(player, makeup) : BrowserVLCCompressorConfigured);
+            (enabled ? BrowserVLCConfigureCompressor(player, nightMode, makeup) : BrowserVLCCompressorConfigured);
         if (setup == BrowserVLCCompressorConfigured) {
+            objc_setAssociatedObject(player, &BrowserVLCCompressorLoggerKey, logger, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             if (configured) *configured = enabled;
+            BrowserDebugLog(@"[TorrentVLC] compressor player=%lu mode=%lu threshold=%.1f ratio=%.1f attack=25 release=100 knee=5 rmsPeak=0.2",
+                (unsigned long)logger.generation, (unsigned long)nightMode,
+                nightMode == BrowserVLCNightModeHard ? -18.0 : -11.0,
+                nightMode == BrowserVLCNightModeHard ? 8.0 : 4.0);
             BrowserDebugLog(@"[TorrentVLC] compressor player=%lu configured=1 enabled=%d pcmRequested=1 makeup=%.1f",
                 (unsigned long)logger.generation, enabled, enabled ? makeup : 0);
             return player;

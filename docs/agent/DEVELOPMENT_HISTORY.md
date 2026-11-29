@@ -2407,3 +2407,37 @@ at the current position shares the quality-change path and does not release
 website ownership or replace the torrent range server. If configuring the
 filter fails, leave the active player unchanged. Native compilation and
 listening checks were not requested; audible behavior remains unverified.
+
+
+### Add Night Mode presets and repeatable compressor diagnostics
+
+Create `feature/night-mode-diagnostics-presets` on user request. Keep these
+changes in the existing unreleased 2.22.4 entry. Replace the binary Night Mode
+toggle with the shared native playback-menu pattern: Off, Soft and Hard,
+default Off per session. Soft preserves the previous -11 dB threshold, 4:1
+ratio and +7 dB makeup; Hard uses -18 dB, 8:1 and +10 dB. Both retain 25 ms
+attack, 100 ms release, 5 dB knee and 0.2 RMS/peak. These are implementation
+presets, not listening-validated loudness targets. Restore the previous menu
+selection when replacement-player configuration fails.
+
+Inspect the pinned local VLC `src/modules/modules.c` and
+`modules/audio_filter/compressor.c`. Recognize exact module-selected,
+module-removed and initialized messages independently of the context module
+name, with whitespace normalization. Retain only allowlisted numerical facts.
+Repeat accumulated initialization, selection, removal, skip and pipeline-error
+counts plus observed PCM status every 15 seconds and before changing modes.
+This preserves evidence in a later snapshot if an individual outgoing record
+is dropped. A missing callback still cannot prove filter absence, and module
+selection/initialization does not measure samples or audible compression.
+
+The preceding capture of beta 2.22.4 Build 66.1 (`3aefa17`) accepted ON,
+reported 48 kHz PCM and continued audio decoding for approximately 15 seconds.
+Its sequence was continuous during the toggle; five dropped records belonged
+to the earlier pre-roll. No compressor initialization marker appeared. Do not
+attribute that missing marker to dropped records during this toggle.
+
+No builds, tests, delivery or new runtime checks were requested or performed.
+Next device observation: record Off → Soft → Hard on the same segment at fixed
+volume, allow at least one 15-second summary per enabled mode, and compare
+selection/initialization/removal/error counts with decoded-audio progress.
+Native compilation and subjective listening remain pending.

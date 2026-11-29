@@ -1,7 +1,10 @@
 # VLC compressor research prototype
 
-Current checkpoint: Night Mode is now exposed in the shared VLC player
-with the existing fixed preset, OFF by default. The earlier research scope
+Current checkpoint: Night Mode is exposed in the shared VLC player as
+Off / Soft / Hard, OFF by default. Soft retains the original preset; Hard uses
+-18 dB threshold, 8:1 ratio and +10 dB makeup. Periodic diagnostic snapshots
+repeat exact upstream initialization/module-selection/removal observations;
+these remain distinct from measured sample processing or audible effect. The earlier research scope
 below is historical. Device validation remains pending: compare the
 same segment (web video and torrent) at matched playback volume, verify PCM
 and compressor initialization in Live Diagnostics, and check that toggling
