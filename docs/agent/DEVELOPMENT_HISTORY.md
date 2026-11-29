@@ -2584,3 +2584,11 @@ The user rejects history search because typing in the TV browser is inconvenient
 Remove it from pending ideas; do not implement it. Continue discussing the
 remaining ideas one at a time, starting with history period filters that require
 no keyboard. This is a documentation-only decision.
+
+
+### Defer history period filters at low priority
+
+The user retains Today / Last 7 Days / All history filters as a low-priority
+future idea. This does not authorize implementation now or decide the separate
+ideas of date grouping and returning to the top of a long history list.
+Continue with date grouping as the next individual question.
