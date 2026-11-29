@@ -2608,3 +2608,11 @@ The user places returning to the newest history records in the same low-priority
 future item as period filters and date grouping. No implementation requested.
 The next old backlog item concerns selection and bulk deletion, which already
 exist; ask only whether there is a concrete usability problem.
+
+
+### Keep history selection and bulk deletion as unclear
+
+The user requests retaining this backlog item with an unclear status. Selection
+and deletion already exist, but no specific defect or desired improvement is
+defined; do not mark it completed, remove it or start implementation. Continue
+with contextual hints as the next individual idea.
