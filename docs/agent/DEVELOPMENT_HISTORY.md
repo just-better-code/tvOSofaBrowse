@@ -2265,7 +2265,8 @@ once. Playback rules and per-site settings are unchanged.
 ### Build the stable IPA after merges
 
 At the user's request, build Apple TV Release automatically for each update to
-`master`, including merges. The existing workflow uploads a stable IPA artifact
-for the resulting commit; only a manually published release attaches packages
-to GitHub Releases. The beta workflow is unchanged. The new event trigger has
-not been exercised on GitHub before merge.
+`master`, including merges. The user clarified that the merge must also publish
+the stable update: CI derives the tag and notes from the source version and
+publishes the IPA, notices archive and checksums after draft asset verification.
+Manual dispatch remains artifact-only and the beta workflow is unchanged. No
+stable publication was attempted before merge.

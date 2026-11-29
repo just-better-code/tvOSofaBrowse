@@ -1,6 +1,6 @@
 # Install and renew tvOSofaBrowse from Linux
 
-GitHub Actions builds an **unsigned Apple TV IPA** when the default branch is updated, after manual workflow dispatch, or when a maintainer manually publishes a GitHub Release. Default-branch and manual runs keep packages in Actions artifacts; release runs also attach them to the release. A separate workflow builds PRs labeled `deploy to develop` and publishes an independent develop channel. A Linux machine at home runs [atvloadly](https://github.com/bitxeno/atvloadly), signs the IPA with your Apple Account, installs it over the local network, and renews its provisioning before it expires. The Linux machine does not need Xcode or a paid Apple Developer membership.
+GitHub Actions builds an **unsigned Apple TV IPA** when the default branch is updated and automatically publishes a stable GitHub Release for a new app version. A separate workflow builds PRs labeled `deploy to develop` and publishes an independent develop channel. A Linux machine at home runs [atvloadly](https://github.com/bitxeno/atvloadly), signs the IPA with your Apple Account, installs it over the local network, and renews its provisioning before it expires. The Linux machine does not need Xcode or a paid Apple Developer membership.
 
 ## Requirements
 
@@ -105,13 +105,11 @@ To confirm the outcome, open tvOSofaBrowse on the TV, check its version, then ch
 - **TV not discovered:** check that both machines share the local network, reopen the TV pairing screen, check Avahi and multicast/firewall settings. VPNs, VLANs and guest-network isolation can block discovery. See the [upstream troubleshooting guide](https://github.com/bitxeno/atvloadly#faq).
 - **Authentication or renewal fails:** inspect atvloadly's status and logs for 2FA, session or certificate errors. Complete any required account authentication; do not repeatedly revoke certificates.
 - **Installation fails after a tvOS update:** check support in the current atvloadly release and re-pair if required.
-- **Release appears without an IPA:** the manually published release starts the build. Wait for its [Actions run](https://github.com/just-better-code/tvOSofaBrowse/actions) to finish; failed builds do not attach an IPA. The atvloadly source picker skips releases without a compatible IPA and can show the preceding version until upload completes; click Fetch again afterward.
+- **New version does not appear:** check the [Actions run](https://github.com/just-better-code/tvOSofaBrowse/actions) for the default-branch update. GitHub Releases and atvloadly still show the previous version until the new build and all release uploads succeed. Click Fetch again after publication.
 - **Backups:** back up the whole `data/` directory while the service is stopped. It contains sensitive account and pairing state. Avoid `docker compose down --volumes` and deleting the data directory during ordinary upgrades.
 - **Update atvloadly:** review upstream release notes, change the image tag in `compose.yaml`, then run `docker compose pull` and `docker compose up -d`.
 
 ## Maintainers: build a branch without publishing a release
-
-Merging a PR into `master` (the default branch) automatically starts **Build tvOSofaBrowse** for the resulting commit. Direct pushes to `master` also start it. Open that run in Actions to download the stable IPA. It does not create a release or update the atvloadly source.
 
 The build workflow supports `workflow_dispatch`. In GitHub Actions, select **Build tvOSofaBrowse**, click **Run workflow**, and choose the branch or tag to build. Apple TV Release is built without signing; download the package from the run artifacts. This does not create a release or upload release assets.
 
@@ -129,7 +127,7 @@ The selected revision must contain this workflow and the optional-tag version he
 
 ## Automatic test app alongside stable
 
-Publishing channels determine the destination and identity of a build, not which released browser features are available. Use a labeled PR for beta delivery and a tagged default-branch commit for a stable release. Default-branch and manual builds produce artifacts only; they do not publish or change either source.
+Publishing channels determine the destination and identity of a build, not which released browser features are available. A labeled PR publishes to beta; a new app version in the default branch publishes to stable. Manual Actions builds produce artifacts only.
 
 The separate [Deploy PR to develop workflow](../.github/workflows/develop.yml) builds **Apple TV Release** when a PR has the exact label `deploy to develop`. Adding that label starts a build; subsequent commits, opening or reopening a labeled PR also build it. Adding unrelated labels does not start a build. No branch name or PR number is configured in the workflow. It builds the PR's merge revision, including the current base, with a separate identity:
 
@@ -167,38 +165,26 @@ gh label create 'deploy to develop' --color 0E8A16 --description 'Publish this P
 gh pr edit PR_NUMBER --add-label 'deploy to develop'
 ```
 
-PRs from the repository can publish automatically. Fork PRs can build artifacts with a read-only token, but cannot publish: their code never receives a repository-write token. The workflow must be present in the PR's merge revision; once merged into the default branch it applies to other PRs without copying the tooling into their head branches. Merge conflicts prevent ordinary `pull_request` runs until resolved. Existing stable builds and local Mac delivery retain their current identities and behavior. Published test tags are never moved. Stable release publication remains a separate manual process in `build.yml`.
+PRs from the repository can publish automatically. Fork PRs can build artifacts with a read-only token, but cannot publish: their code never receives a repository-write token. The workflow must be present in the PR's merge revision; once merged into the default branch it applies to other PRs without copying the tooling into their head branches. Merge conflicts prevent ordinary `pull_request` runs until resolved. Published test tags are never moved. Stable releases are handled independently by `build.yml`.
 
 **Initial activation:** merge the CI configuration into the default branch before expecting automatic prerelease publication. GitHub [requires Workflows write permission](https://docs.github.com/en/rest/releases/releases#create-a-release) to create/update releases when their target changes `.github/workflows/` relative to the default branch; `GITHUB_TOKEN` cannot obtain that permission. PRs that change workflows still produce Actions artifacts, but the publisher stops with an explanation and retains the previous feed. No personal token workaround is configured.
 
 Confirm coexistence and independent data by opening both apps on the TV. Then confirm a later test build arrives and signature expiry advances after renewal. A successful CI run establishes package publication, not those device outcomes.
 
-## Maintainers: publish a release manually
+## Maintainers: automatic stable releases
 
-Stable release publication uses **`release: published`**. A push to `master` or a **`workflow_dispatch`** builds an artifact without publishing. Other branch pushes, tags alone, pull requests and release edits do not start this workflow. The separate `develop.yml` workflow handles labeled PRs. Its `GITHUB_TOKEN` publications do not trigger recursive release runs; do not manually republish its test prereleases as stable releases. The release workflow uses GitHub-hosted macOS with Xcode; everyday editing and release creation can happen from Linux.
-
-1. Set the same `MARKETING_VERSION` in Debug and Release, and maintain the corresponding changelog entry.
-2. Merge the intended source into the default branch. Create a `vMAJOR.MINOR.PATCH` tag on that exact default-branch commit and push the tag.
-3. In **GitHub → Releases → Draft a new release**, select that tag, enter the release notes and click **Publish release**. Publishing, rather than saving a draft, triggers the build.
-4. Alternatively, publish with your authenticated GitHub CLI after preparing a notes file containing the relevant changelog groups:
+1. Set the same new `MARKETING_VERSION` in Debug and Release and add its entry to `CHANGELOG.md`.
+2. Merge into `master` (the default branch). A direct push to `master` also starts **Build tvOSofaBrowse**. Do not create a tag or release manually.
+3. Follow the Actions run and check the published version:
 
    ```sh
-   gh release create vMAJOR.MINOR.PATCH --verify-tag \
-     --title 'tvOSofaBrowse MAJOR.MINOR.PATCH' --notes-file release-notes.md
-   ```
-
-    The Git tag (`vMAJOR.MINOR.PATCH`) identifies the source commit; the release title (`tvOSofaBrowse MAJOR.MINOR.PATCH`) is only its display name. The publication run builds the tagged commit without relying on the earlier Actions artifact.
-
-5. Follow the release run:
-
-   ```sh
-   gh run list --workflow build.yml --event release
+   gh run list --workflow build.yml --branch master --event push
    gh run watch RUN_ID --exit-status
    gh release view vMAJOR.MINOR.PATCH
    ```
 
-The workflow validates the tag, builds Apple TV Release without signing, checks the IPA, and attaches the IPA, notices archive and `SHA256SUMS` only after the device build and package checks pass. App artifacts last 14 days and build diagnostics last 7 days; release assets remain until removed.
+The workflow builds unsigned Apple TV Release from the updated commit. It takes the release notes from that version's changelog entry and verifies the IPA, source revision, and checksums. It uploads the IPA, notices archive and `SHA256SUMS` to a draft, checks the uploaded files, then publishes `vMAJOR.MINOR.PATCH` as Latest. Manual dispatch does not publish. App artifacts last 14 days and build diagnostics last 7 days; release assets remain until removed.
 
-An unchanged failed run can be retried with `gh run rerun RUN_ID --failed`; no new stable release is needed. A source fix belongs in a new commit and a new version/tag, rather than moving an existing published tag. Stable releases are created manually; only the separate test channel creates prereleases automatically.
+A merge that keeps a published version still builds an artifact but does not move the tag or replace release assets. A superseded run does not start a new publication. An unchanged failed run can be retried with `gh run rerun RUN_ID --failed`. Only an automation-owned draft for the same commit is eligible for resuming uploads; review any conflicting tag, draft, or mismatched asset before retrying. A fix to an already published version requires a new version.
 
 See [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses and source references. The app uses private tvOS/WebKit APIs and is intended for personal sideloading outside the App Store.

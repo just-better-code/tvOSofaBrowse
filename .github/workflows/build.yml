@@ -4,14 +4,12 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -26,15 +24,9 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - id: version
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-            version=$(python3 scripts/ci-release.py version "$RELEASE_TAG")
-          else
-            version=$(python3 scripts/ci-release.py version)
-          fi
+          version=$(python3 scripts/ci-release.py version)
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
@@ -135,8 +127,8 @@ jobs:
           retention-days: 7
 
   publish:
-    name: Attach verified release files
-    if: ${{ github.event_name == 'release' }}
+    name: Publish stable release
+    if: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
     needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
@@ -150,15 +142,15 @@ jobs:
         with:
           name: tvOSofaBrowse-device-Release-${{ github.sha }}
           path: build/release
-      - name: Verify and upload
+      - name: Verify and publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -euo pipefail
-          (cd build/release && sha256sum --check SHA256SUMS)
+          (cd build/release && sha256sum --check --strict SHA256SUMS)
           python3 scripts/ci-release.py verify \
             "build/release/tvOSofaBrowse-$VERSION-unsigned.ipa" "$VERSION"
-          gh release upload "$RELEASE_TAG" build/release/* --clobber
+          python3 scripts/publish-stable-release.py build/release
