@@ -2559,3 +2559,20 @@ device access or delivery was requested or performed. Native transport, menu and
 playback behavior remain unverified by this cleanup. Keep the existing unreleased
 2.22.4 with both marketing versions unchanged. No agreed open beta PR destination
 is available, so the stage remains local on feature/nignt-mode-fix.
+
+
+### Resolve the first backlog cleanup questions
+
+The user confirms that forcing high bitrate fixed startup stuttering. Close the
+startup investigation without changing the existing quality preference/default
+or claiming a new agent-run verification. uBlock works well for the user's needs;
+remove further expansion from active planning. Keep Alive is currently unused,
+so defer further investigation. Login persistence across restart has not been
+tested and is not a confirmed defect. The generic tab-restoration question did
+not identify a user-recognized issue; remove it from the active queue without
+claiming validation of every tab lifecycle path.
+
+The user requests that optional ideas be discussed individually and in more
+detail. Preserve them as decisions pending, not implementation work, and start
+with history search by title/domain. No code changes, builds or tests in this
+documentation stage.

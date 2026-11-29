@@ -39,10 +39,11 @@ WebKit runs, delivery or native verification were requested or performed. This
 is instrumentation removal, with no media capture policy/algorithm changes.
 Both marketing versions stay at the existing unreleased 2.22.4.
 
-The roadmap is reduced to current user-reported issues and explicit questions;
-do not mark old defects verified or resolved based on source alone. Pending user
-answers: Teleportal/UASerials startup, cookies/login restart, tab restoration,
-Keep Alive reliability; whether optional UI/uBlock ideas should remain deferred.
-Once answered, edit ROADMAP.md and record the decision in development history.
+The roadmap is reduced to current reports and explicit user decisions. The user
+confirmed startup stuttering resolved by forced high bitrate and is satisfied
+with uBlock; further expansion is off the active backlog. Keep Alive is unused
+and deferred. Login persistence after restart is untested. Remove the generic
+tab-restoration task without claiming device validation. Discuss remaining ideas
+one at a time with concrete behavior and purpose; the first is history search.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

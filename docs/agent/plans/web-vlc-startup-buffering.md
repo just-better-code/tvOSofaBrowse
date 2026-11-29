@@ -1,5 +1,15 @@
 # Web VLC startup buffering
 
+## Status: closed by user confirmation
+
+The user confirms that forcing the high-bitrate rendition fixed the stuttering.
+No further startup investigation is planned. This is the user's observation,
+not a new agent-run comparison or a change to the saved default quality policy.
+The earlier proposal to enumerate resolutions was not accepted as current work;
+reopen it only on a new request. The material below is historical investigation
+context. Its diagnostic producers have since been removed; the current
+instrumentation workflow is in [Live Diagnostics](../LIVE_DIAGNOSTICS.md).
+
 ## Outcome
 
 Open fullscreen VLC immediately, show buffering without advancing the
@@ -8,7 +18,7 @@ position and play smoothly. Avoid fixed startup delays. The reported
 stutter affects Teleportal and UASerials across episodes; no specific
 episode is required.
 
-## Next checkpoint: rendition comparison
+## Historical checkpoint: rendition comparison
 
 1. Use the latest beta containing the web player's **Video Quality** menu. With
    [Live Diagnostics](../LIVE_DIAGNOSTICS.md) recording, play the same
@@ -38,7 +48,7 @@ episode is required.
   [development history](../DEVELOPMENT_HISTORY.md#hls-startup-and-track-turnover)
   for completed investigations and evidence.
 
-## Follow-up: enumerate available renditions
+## Unscheduled proposal: enumerate available renditions
 
 The player offers **Auto** (the default), **Data Saver**, and **Best Quality**,
 preserving the original HLS master. The follow-up is to enrich
