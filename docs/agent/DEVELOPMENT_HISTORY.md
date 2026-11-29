@@ -2397,3 +2397,13 @@ with a reusable playback toggle whose own `on` value controls only the
 circular indicator, glyph color and accessibility value. It does not set
 `UIButton.selected` or change the native focus surface. Leave initial
 Play/Pause focus with the existing panel logic.
+
+### Expose VLC Night Mode
+
+Reuse the checked compressor factory with the existing fixed preset for a
+session-scoped Night Mode toggle, OFF by default. Keep Debug argument
+diagnostics and make ON available independently of build channel. Reopening
+at the current position shares the quality-change path and does not release
+website ownership or replace the torrent range server. If configuring the
+filter fails, leave the active player unchanged. Native compilation and
+listening checks were not requested; audible behavior remains unverified.

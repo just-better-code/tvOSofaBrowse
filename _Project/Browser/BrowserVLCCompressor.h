@@ -4,8 +4,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Both initial playback and EOF recovery use this factory. Without explicit
-// Debug launch arguments it creates exactly the ordinary shared-library player.
-FOUNDATION_EXPORT VLCMediaPlayer *BrowserVLCCreatePlayer(void);
+// Configure a fresh player before attaching media. The optional output
+// reports configuration success, not audible filter operation.
+FOUNDATION_EXPORT VLCMediaPlayer *BrowserVLCCreatePlayer(BOOL nightMode, BOOL * _Nullable configured);
 
 NS_ASSUME_NONNULL_END

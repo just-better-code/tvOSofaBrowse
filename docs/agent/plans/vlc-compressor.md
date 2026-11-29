@@ -1,5 +1,12 @@
 # VLC compressor research prototype
 
+Current checkpoint: Night Mode is now exposed in the shared VLC player
+with the existing fixed preset, OFF by default. The earlier research scope
+below is historical. Device validation remains pending: compare the
+same segment (web video and torrent) at matched playback volume, verify PCM
+and compressor initialization in Live Diagnostics, and check that toggling
+preserves position, rate, and pause state without triggering a website return.
+
 Date: 2026-11-10. Branch: `research/automatic-web-video-vlc`, based on `70f74eb`.
 
 The user clarified that automatic website-stream discovery with working episode

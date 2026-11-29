@@ -140,6 +140,8 @@ In the automatic web VLC player, **Video Quality** lists **Best Quality**, **Aut
 
 **Playback Speed** sits next to Video Quality in the web VLC player and is also available for torrents. Choose **0.75×**, **1×**, **1.25×**, **1.5×**, or **2×**. Each new player session starts at 1×; a change applies to the current VLC session without seeking. Some streams may not honor the requested speed.
 
+Use the **Night Mode** moon button in VLC to reduce the difference between loud effects and quiet dialogue. It starts off for each player session and is available for web video and torrents. Changing the setting reopens the input at the current position. Night Mode requests PCM instead of audio passthrough; if VLC cannot configure the compressor, the player reports it as unavailable.
+
 If the app temporarily cannot open VLC, the website can keep playing and capture retries automatically. If the app already paused the video for the transfer but did not open VLC, it resumes that same source once the page is visible and active again. Neither case requires reloading the page or pressing Play again if the website allows playback to continue. For supported Starlight and PlayerJS HLS.js sources, the browser suspends that video's website downloads while VLC plays. Returning restores the same loader without starting website playback on an ordinary Back. Native WebKit HLS loading is unchanged.
 
 For a recognized Starlight episode, the header follows the episode title in both website and VLC playback. Known Teleportal episodes also update the containing page's title and address without reloading or adding a Back-history entry. Unknown episode addresses are not guessed; other players retain the containing page title.
