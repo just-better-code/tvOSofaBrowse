@@ -6,7 +6,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Added
 
-- Turn on Night Mode in the VLC panel to reduce the difference between loud effects and quiet dialogue on supported audio output ([Video](docs/USER_GUIDE.md#video)).
+- Turn on stronger Night Mode compression in the VLC panel to reduce the difference between loud effects and quiet dialogue on supported audio output ([Video](docs/USER_GUIDE.md#video)).
 - Change playback speed from the VLC panel during web video or torrent playback ([Video](docs/USER_GUIDE.md#video)).
 
 ### Fixed
