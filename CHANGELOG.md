@@ -2,6 +2,18 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.3 - 2026-11-29
+
+### Added
+
+- Choose Auto, Data Saver or Best Quality from the web VLC player, with Best Quality as the default and the choice remembered for each site ([Video](docs/USER_GUIDE.md#video)).
+- Send opt-in Live Diagnostics from Apple TV to a LAN receiver paired by confirming six matching digits, without typing a key or copying logs from the TV ([Live Diagnostics](docs/agent/LIVE_DIAGNOSTICS.md)).
+
+### Fixed
+
+- Stop supported website players from downloading HLS segments in parallel with VLC, and restore the original loader when playback returns to the site ([Video](docs/USER_GUIDE.md#video)).
+- Use the same native button style for Keep fullscreen as for the other playback controls, including when selected on first reveal ([Video](docs/USER_GUIDE.md#video)).
+
 ## 2.22.2 - 2026-11-29
 
 ### Fixed

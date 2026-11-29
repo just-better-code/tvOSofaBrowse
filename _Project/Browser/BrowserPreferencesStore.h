@@ -2,6 +2,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
+    BrowserWebQualityBest,
+    BrowserWebQualityAuto,
+    BrowserWebQualityDataSaver,
+};
+
 @interface BrowserPreferencesStore : NSObject
 
 + (NSString *)desktopUserAgent;
@@ -20,6 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Player volume belongs to the page host, including its embedded players.
 - (nullable NSNumber *)playerVolumeForURL:(nullable NSURL *)URL;
 - (void)setPlayerVolume:(double)volume forURL:(nullable NSURL *)URL;
+- (BrowserWebQuality)webQualityForURL:(nullable NSURL *)URL;
+- (void)setWebQuality:(BrowserWebQuality)quality forURL:(nullable NSURL *)URL;
 // nil clears the per-site preferences for every host.
 - (void)clearSitePreferencesForURL:(nullable NSURL *)URL;
 // Automatic web VLC completion exits website fullscreen by default, per page host.
