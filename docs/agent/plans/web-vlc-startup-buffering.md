@@ -161,8 +161,10 @@ Separate the follow-up into two checks:
   WebKit may use different HLS backends). Do not infer the cause or pick a
   new caching constant solely from the symptom.
 
-Follow-up candidate: give the native glass accessory an explicit fixed
-34-point background radius for its 68-point size. Add numeric `[WebVLC]`
+Replace the separate prominent-glass configuration with the same system
+button and focus-appearance path as the other controls, using native selection
+for ON. Check the selected surface and glyph contrast on Apple TV.
+Add numeric `[WebVLC]`
 startup samples for the first 45 seconds (at most once per second) under the
 existing Debug preference: wall time, media clock, VLC state, decoded audio,
 decoded video, presented and lost pictures. No website data is logged.

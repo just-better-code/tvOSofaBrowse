@@ -175,43 +175,9 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 }
 - (void)setSelected:(BOOL)selected forAccessoryButton:(UIButton *)button {
     button.selected = selected;
-    UIImageView *imageView = (UIImageView *)[button viewWithTag:BrowserPlaybackPanelIconTag];
-    if (@available(tvOS 26.0, *)) {
-        if (!button.configurationUpdateHandler) {
-            UIImage *symbol = imageView.image;
-            UIColor *ink = BrowserTVFocusedTextColor();
-            UIImage *darkSymbol = [symbol imageWithTintColor:ink renderingMode:UIImageRenderingModeAlwaysOriginal];
-            UIImage *lightSymbol = [symbol imageWithTintColor:UIColor.whiteColor renderingMode:UIImageRenderingModeAlwaysOriginal];
-            imageView.hidden = YES;
-            // Keep the glyph inside the native glass control. A separate image
-            // view can be covered or retinted by the selected glass surface.
-            button.configurationUpdateHandler = ^(UIButton *control) {
-                UIButtonConfiguration *configuration = control.selected
-                    ? [UIButtonConfiguration prominentGlassButtonConfiguration] : [UIButtonConfiguration glassButtonConfiguration];
-                if (control.selected) configuration.baseBackgroundColor = BrowserTVFocusedSurfaceColor();
-                BOOL inverted = control.selected || control.focused || control.highlighted;
-                configuration.baseForegroundColor = inverted ? ink : UIColor.whiteColor;
-                configuration.image = inverted ? darkSymbol : lightSymbol;
-                // The prominent style must not infer its first corner radius
-                // from bounds that have not been laid out yet.
-                configuration.cornerStyle = UIButtonConfigurationCornerStyleFixed;
-                UIBackgroundConfiguration *background = configuration.background;
-                background.cornerRadius = BrowserPlaybackAccessoryDiameter / 2;
-                configuration.background = background;
-                configuration.contentInsets = NSDirectionalEdgeInsetsZero;
-                control.configuration = configuration;
-            };
-        }
-        // Install the complete capsule before the first reveal, not on the
-        // next UIKit configuration pass after the controls become visible.
-        button.configurationUpdateHandler(button);
-        return;
-    }
-    imageView.image = [imageView.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     [self updateButtonAppearance:button focused:button.focused];
 }
 - (void)updateButtonAppearance:(UIButton *)button focused:(BOOL)focused {
-    if (button.configurationUpdateHandler) return;
     BOOL selected = button.selected;
     BOOL native = BrowserTVUsesNativeButtonSurface();
     BOOL inverted = focused || selected;
