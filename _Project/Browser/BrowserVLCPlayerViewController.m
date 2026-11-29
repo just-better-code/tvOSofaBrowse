@@ -69,13 +69,10 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 @property (nonatomic) CFTimeInterval subtitlesUnavailableSince;
 @property (nonatomic) CFTimeInterval trackRefreshAfterSeek;
 @property (nonatomic) NSTimer *progressTimer;
-@property (nonatomic) NSInteger lastReportedState;
+@property (nonatomic) NSInteger lastHandledState;
 @property (nonatomic) BOOL playbackEnded;
 @property (nonatomic) BOOL webVideoFinished;
 @property (nonatomic, copy) NSString *webVideoCompletionAction;
-@property (nonatomic) NSTimeInterval lastDurationLogTime;
-@property (nonatomic) CFTimeInterval webStartupStartedAt;
-@property (nonatomic) CFTimeInterval webStartupNextSampleAt;
 @property (nonatomic) UIView *videoView;
 @property (nonatomic) int64_t lastPlaybackTime;
 @property (nonatomic) NSTimeInterval lastPlaybackProgressTime;
@@ -97,8 +94,9 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         _identifier = [identifier copy];
         _fileIndex = index;
         _mediaTitle = [title copy] ?: @"";
-        _lastReportedState = -1;
+        _lastHandledState = -1;
         _playbackRate = 1.0f;
+        _nightMode = BrowserPreferencesStore.nightModeEnabled;
         self.modalPresentationStyle = UIModalPresentationFullScreen;
     }
     return self;
@@ -234,7 +232,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     if (!self.vlcPlayer.isPlaying) return;
     [self savePlaybackPosition];
     [self.vlcPlayer pause];
-    BrowserDebugLog(@"[TorrentVLC] paused on app deactivation");
     [self showControls];
     [self refreshProgress];
 }
@@ -347,10 +344,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     [self installPlayer:[self makePlaybackPlayer] mediaURL:mediaURL
        startTime:self.webVideoURL ? self.initialWebTime : 0
        volume:self.webVideoURL ? self.initialWebVolume : -1 muted:self.initialWebMuted paused:NO];
-    BrowserDebugLog(@"[TorrentVLC] prepared fileIndex=%ld local=%d", (long)self.fileIndex, mediaURL.isFileURL);
-    if (self.pendingResumeMs > 0)
-        BrowserDebugLog(@"[TorrentVLC] resume pending fileIndex=%ld positionMs=%lld",
-            (long)self.fileIndex, (long long)self.pendingResumeMs);
 }
 
 - (VLCMediaPlayer *)makePlaybackPlayer {
@@ -371,7 +364,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         if (self.returnWebVideoOnEnd) {
             if (self.webQuality == BrowserWebQualityBest) [media addOption:@":adaptive-logic=highest"];
             if (self.webQuality == BrowserWebQualityDataSaver) [media addOption:@":adaptive-logic=lowest"];
-            BrowserDebugLog(@"[WebVLC] qualityMode=%lu", (unsigned long)self.webQuality);
         }
         NSString *agent = self.webRequestHeaders[@"User-Agent"];
         NSString *referrer = self.webRequestHeaders[@"Referer"];
@@ -379,7 +371,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         if (referrer.length) [media addOption:[@":http-referrer=" stringByAppendingString:referrer]];
         [media addOption:@":http-forward-cookies=1"];
         // Each media gets its own cookie jar; no credentials are written to options or logs.
-        NSUInteger stored = 0;
         NSDateFormatter *expiryFormat = [NSDateFormatter new];
         expiryFormat.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
         expiryFormat.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
@@ -395,9 +386,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
             if (cookie.isHTTPOnly) [value appendString:@"; HttpOnly"];
             if (cookie.expiresDate) [value appendFormat:@"; Expires=%@", [expiryFormat stringFromDate:cookie.expiresDate]];
             NSString *host = [cookie.domain hasPrefix:@"."] ? [cookie.domain substringFromIndex:1] : cookie.domain;
-            if ([media storeCookie:value forHost:host path:cookie.path ?: @"/"] == 0) stored++;
+            [media storeCookie:value forHost:host path:cookie.path ?: @"/"];
         }
-        BrowserDebugLog(@"[TorrentVLC] webContext cookies=%lu referrer=%d", (unsigned long)stored, referrer.length > 0);
     }
     self.vlcPlayer = player;
     self.vlcPlayer.delegate = self;
@@ -421,7 +411,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 - (void)startPlaybackIfNeeded {
     if (self.playbackStarted) return;
     self.playbackStarted = YES;
-    if (self.webVideoURL && self.vlcPlayer) self.webStartupStartedAt = CACurrentMediaTime();
     if (self.vlcPlayer) [self.vlcPlayer play];
     self.progressTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(refreshProgress) userInfo:nil repeats:YES];
     [self refreshProgress];
@@ -432,6 +421,11 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     [super viewWillDisappear:animated];
     self.arrowSeekDirection = 0;
     [self stopHeldSeek];
+    // A temporary disappearance (including a system transition) must keep
+    // the input and its clock. App deactivation pauses it separately.
+    BOOL closing = self.webVideoDismissalInProgress || self.isBeingDismissed ||
+        self.presentingViewController.isBeingDismissed;
+    if (!closing) return;
     [self.playbackSession invalidate];
     [self savePlaybackPosition];
     if (self.webVideoURL && self.webVideoDidClose) {
@@ -566,8 +560,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     if (!self.vlcPlayer.media.url || self.webVideoFinished || self.isBeingDismissed) return;
     BOOL previous = self.nightMode;
     BOOL requested = !previous;
-    BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
-    BrowserDebugLog(@"[TorrentVLC] compressor requestedMode=%d previousMode=%d", requested, previous);
     self.nightMode = requested;
     VLCMediaPlayer *replacement = [self makePlaybackPlayer];
     if (requested != self.nightMode) {
@@ -577,7 +569,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         [self showControls];
         return;
     }
-    self.lastDurationLogTime = 0;
+    [BrowserPreferencesStore setNightModeEnabled:requested];
     [self replacePlaybackWithPlayer:replacement];
 }
 
@@ -605,9 +597,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     previous.delegate = nil;
     [previous stop];
     previous.drawable = nil;
-    self.lastReportedState = -1;
-    if (self.webVideoURL) self.webStartupStartedAt = CACurrentMediaTime();
-    self.webStartupNextSampleAt = 0;
+    self.lastHandledState = -1;
     self.playbackEnded = NO;
     self.pendingResumeMs = 0;
     self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
@@ -774,25 +764,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
 }
 
-- (void)logWebStartupState:(VLCMediaPlayerState)state streamAdded:(BOOL)streamAdded {
-    if (self.webStartupStartedAt <= 0 || !BrowserPreferencesStore.debugEnabled) return;
-    CFTimeInterval now = CACurrentMediaTime();
-    CFTimeInterval wall = now - self.webStartupStartedAt;
-    if (wall > 45 || (!streamAdded && now < self.webStartupNextSampleAt)) return;
-    if (!streamAdded) self.webStartupNextSampleAt = now + 1;
-    VLCMediaPlayer *player = self.vlcPlayer;
-    VLCMediaStats stats = player.media.statistics;
-    CGSize size = player.videoSize;
-    NSUInteger audioTracks = 0, videoTracks = 0;
-    for (NSNumber *index in player.audioTrackIndexes) if (index.intValue >= 0) audioTracks++;
-    for (NSNumber *index in player.videoTrackIndexes) if (index.intValue >= 0) videoTracks++;
-    BrowserDebugLog(@"[WebVLC] startupMs=%lld mediaMs=%lld state=%ld streamAdded=%d decodedVideo=%d shown=%d lost=%d decodedAudio=%d width=%.0f height=%.0f audioTracks=%lu videoTracks=%lu audioID=%d videoID=%d discontinuities=%d",
-        llround(wall * 1000), player.time.value.longLongValue, (long)state, streamAdded,
-        stats.decodedVideo, stats.displayedPictures, stats.lostPictures, stats.decodedAudio,
-        size.width, size.height, (unsigned long)audioTracks, (unsigned long)videoTracks,
-        player.currentAudioTrackIndex, player.currentVideoTrackIndex, stats.demuxDiscontinuity);
-}
-
 - (void)refreshProgress {
     if (self.pendingResumeMs > 0 && self.vlcPlayer.isPlaying && self.vlcPlayer.isSeekable) {
         int64_t target = self.pendingResumeMs;
@@ -800,8 +771,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
         // Only torrent resume and explicit user seeks reach this queue.
         [self applySeekToMilliseconds:target];
-        BrowserDebugLog(@"[TorrentVLC] resume seek fileIndex=%ld positionMs=%lld",
-            (long)self.fileIndex, (long long)target);
     }
     [self refreshTrackControls];
     int64_t elapsed = self.vlcPlayer.time.value.longLongValue;
@@ -820,7 +789,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     double completion = self.webVideoURL ? -1 : [[BrowserTorrentManager sharedManager] downloadProgressForTorrent:self.identifier
                                                                                  fileIndex:self.fileIndex];
     VLCMediaPlayerState state = self.vlcPlayer.state;
-    [self logWebStartupState:state streamAdded:NO];
     BOOL streaming = self.vlcPlayer.isPlaying && now - self.lastPlaybackProgressTime <= 2.5;
     if (completion >= 0 && state != VLCMediaPlayerStatePaused &&
         state != VLCMediaPlayerStateError && state != VLCMediaPlayerStateEnded) {
@@ -829,12 +797,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     self.lastPlaybackTime = elapsed;
     if (self.pendingResumeMs == 0 && elapsed >= 5000 && now - self.lastPositionSaveTime >= 10)
         [self savePlaybackPosition];
-    if (now - self.lastDurationLogTime >= 15) {
-        BrowserVLCLogCompressorSnapshot(self.vlcPlayer);
-        BrowserDebugLog(@"[TorrentVLC] elapsedMs=%lld durationMs=%lld remainingMs=%lld playing=%d",
-            (long long)elapsed, (long long)duration, (long long)remaining, self.vlcPlayer.isPlaying);
-        self.lastDurationLogTime = now;
-    }
     NSDictionary *snapshot = @{@"active":@YES, @"available":@YES,
         @"currentTime":@([self playbackTimeMilliseconds] / 1000.0), @"duration":@(MAX(0,duration) / 1000.0),
         @"paused":@(!self.vlcPlayer.isPlaying), @"buffering":@(!streaming && self.vlcPlayer.isPlaying),
@@ -968,8 +930,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     self.mediaTitle = candidate.name;
     self.titleLabel.text = candidate.name ?: @"";
     self.statusLabel.text = @"Preparing torrent playback…";
-    self.lastReportedState = -1;
-    self.lastDurationLogTime = 0;
+    self.lastHandledState = -1;
     [[BrowserTorrentManager sharedManager] prioritizePlaybackForTorrent:self.identifier fileIndex:self.fileIndex];
     [self prepareCurrentMedia];
     [self.vlcPlayer play];
@@ -989,14 +950,13 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     previous.drawable = nil;
     VLCMediaPlayer *player = [self makePlaybackPlayer];
     self.playbackEnded = NO;
-    self.lastReportedState = -1;
+    self.lastHandledState = -1;
     self.pendingResumeMs = self.webVideoURL ? 0 : MAX(0, target);
     double startTime = self.webVideoURL ? MAX(0, target) / 1000.0 : 0;
     if (self.webVideoURL) self.initialWebTime = startTime;
     [self resetTrackControls];
     [self installPlayer:player mediaURL:mediaURL startTime:startTime volume:volume muted:muted paused:NO];
     self.statusLabel.text = @"Opening media…";
-    BrowserDebugLog(@"[TorrentVLC] reopen positionMs=%lld", (long long)self.pendingResumeMs);
     [player play];
 }
 
@@ -1037,14 +997,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     VLCMediaPlayer *player = self.vlcPlayer;
     if (notification.object != player) return;
     VLCMediaPlayerState state = player.state;
-    if (state == VLCMediaPlayerStateESAdded) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (self.vlcPlayer == player) [self logWebStartupState:state streamAdded:YES];
-        });
-    }
-    if (self.lastReportedState == state) return;
-    self.lastReportedState = state;
-    BrowserDebugLog(@"[TorrentVLC] state=%ld", (long)state);
+    if (self.lastHandledState == state) return;
+    self.lastHandledState = state;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (self.vlcPlayer != player) return;
         switch (state) {
@@ -1065,7 +1019,6 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
                     if (stats.decodedVideo == 0 && stats.decodedAudio == 0) {
                         self.statusLabel.text = @"Playback could not start. Return to the page and try again.";
                         [self showControls];
-                        BrowserDebugLog(@"[WebVLC] endedBeforeDecode=1");
                         return;
                     }
                     [self finishWebVideo:@"ended"]; return;

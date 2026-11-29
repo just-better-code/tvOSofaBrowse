@@ -1,5 +1,7 @@
 # Send links to Apple TV
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## User outcome
 
 From an iPhone or iPad on the same local network, open a QR-linked page to send a URL into a new browser tab. A Share Sheet shortcut should send a shared URL without pasting it into the page. No account or separate iOS app is required. The TV browser must be active.

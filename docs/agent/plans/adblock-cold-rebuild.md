@@ -1,5 +1,7 @@
 # Cold Ad Block rebuild and staged readiness
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 User scope: clear active Ad Block and all generated filter caches, retain source lists and every website/history/tab datum. Deliver to TV first, then inspect Brave in detail. No late-injection workaround for early scriptlets.
 
 1. Gate new preparations, advance identity/generation, reset installed network engine, remove active native/script components and reload current protected documents without the old hooks.

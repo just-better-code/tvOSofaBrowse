@@ -1,8 +1,18 @@
 # Development history
 
+Condensed on 2026-11-29: repeated process notes and related backlog decisions are
+consolidated. The complete preceding text remains in Git at `88b7c00`.
+
 Implementation evidence and decisions, organized by topic and then by development sequence. Dates below are the recorded implementation/observation dates; artifact numbers are retained where needed to identify what was actually built. They do not establish publication, release tags or current authorization. Completed scope and deferred work are not repeated as active tasks here: consult [ROADMAP.md](ROADMAP.md), [USER_GUIDE.md](../USER_GUIDE.md) and the [coverage matrix](plans/ublock-runtime.md).
 
 Build/install/launch proves delivery only. Controlled fixtures, live Inspector observations and user reports are identified separately; missing or failed observations are not passes. Historical physical-TV deliveries do not renew device authorization. Personal URLs, query values, cookies and diagnostic files remain outside tracked documentation.
+
+## Navigation
+
+- [Filtering and workers](#ublock-and-network-adapters--2026-10-11), [JavaScript/input/cookies](#javascript-input-and-cookies).
+- [Playback](#website-playback-unified-controls-and-shared-vlc), [UI and tabs](#browser-ui-tabs-scrolling-and-application-maintenance).
+- [Delivery and diagnostics](#diagnostics-delivery-and-synchronization), [release/preparation records](#2026-11-07--brave-preparation-lifecycle-around-ubo-implementation-checkpoint).
+- [Automatic VLC development](#2026-11-15--implement-an-opt-in-iframe-to-vlc-trial-2220), [latest fixes and backlog decisions](#2026-11-29--share-the-opt-in-vlc-feature-between-stable-and-beta-2222).
 
 ## Version interpretation and accepted direction
 
@@ -659,154 +669,35 @@ A sanitized SESSION_HANDOFF.md on master supports continuing on another computer
 
 ## 2026-11-07 — Brave preparation lifecycle around uBO: implementation checkpoint
 
-The user requested a deep Brave comparison, then authorized fast parallel implementation
-with subagents. The final direction explicitly retains the existing uBO engines and
-all supported rules; Rust replacement, slim-list substitution and softer first-party
-policy are excluded. Full cold readiness remains a separate target of at most 30 s
-on tvOS 27 with source lists already downloaded. Early protection or cache restoration
-must not be reported as meeting that target.
+Requested: Brave comparison and parallel implementation, retaining uBO, supported rules and first-party policy. Target: full cold readiness within 30 s on tvOS 27 with lists downloaded; early protection/cache restoration is a different measurement.
 
-Read Brave Core at `3281ce16a8846681c7b059be5d49debd97a806e2`, verify key local
-reference files against that revision, and inspect LaunchHelper, navigation policy,
-engine/content-blocker managers, PageData, ScriptFactory and resource downloaders.
-The confirmed adaptation candidates are pre-navigation early readiness, ready-state
-restoration, independent native artifacts, coalesced conditional updates and reusable
-page-script preparation. Keep the original source/trust and website-state safeguards.
+Reference: Brave Core `3281ce16a8846681c7b059be5d49debd97a806e2`; reviewed LaunchHelper, navigation, engine/content-blocker managers, PageData, ScriptFactory and downloaders. Adapt pre-navigation readiness, restoration, independent native artifacts, conditional updates and reusable scripts; reject Rust replacement or reduced lists.
 
-Implementation started on `feature/brave-preparation` from clean master
-`248b9dcec59d49a2ccbda11cf2df51e1a2b7c7c7`. Extract the network runtime into its own
-Swift source so subagents can work independently. Add an optional non-truncating
-AdGuard conversion path and a host splitter that preserves later native exceptions.
-Early-navigation and extended-v4/WKUserScript-cache changes are on disk; native
-store dispatch, lazy inputs, source caches and last-good/update integration are still
-in progress. This checkpoint does not establish a compiling or runnable app.
+Work began on `feature/brave-preparation` from `248b9dcec59d49a2ccbda11cf2df51e1a2b7c7c7`. Extracted network Swift runtime; prepared non-truncating conversion, exception-preserving splitting, early navigation and extended-v4 caching. Checkpoint `e312bb1` was not a compiling-app result. Peer review identified compiled-reader corruption, source-cache provenance, A→B→A publication, last-good binding and first-success ordering defects for integration.
 
-The user explicitly requested durable development checkpoints in case work is
-interrupted. Current ownership, pending integration checks and resume instructions
-are in [the execution plan](plans/brave-preparation-lifecycle.md). Preliminary adapter
-syntax parsing and whitespace checks succeeded for the versions read; final checks
-remain pending. No app build, app tests, Simulator/device action, release, Git remote
-push or measured performance result has occurred. Linux has no local Xcode/tvOS SDK.
-Application version and changelog have not yet been advanced at this checkpoint.
-
-The initial resumable checkpoint was committed as `e312bb1`. Git had no author
-configuration, so use the established public noreply identity from preceding commits
-per command rather than changing global configuration. The user then explicitly asked
-for detailed upcoming implementation instructions sufficient for another agent at
-medium reasoning effort to continue without reconstructing the conversation. Expand
-the execution plan with ownership, selectors, cache schemas, rule-preservation
-invariants, known race/corruption defects, exact integration order, validation limits
-and explicitly deferred work. Add this checkpoint detail requirement to AGENTS.md.
-
-Later integration work regenerates the shipping network bundle through the standard
-asset builder. Static peer review identifies malformed compiled-block reader risks,
-source-cache integrity/provenance gaps, A-to-B-to-A publication races, last-good binding
-and first-success early restoration ordering. These findings must be resolved before
-the source integration is declared complete; no app/runtime verification is implied.
+The user requested resumable ownership/interfaces/invariants and medium-effort continuation instructions; retained in [the execution plan](plans/brave-preparation-lifecycle.md), then made a durable project rule. Used the existing public noreply identity per commit because Git identity was unset. Static adapter checks only; no Apple SDK, build, runtime measurement or publication at this checkpoint.
 
 ### Source integration completed — 2.21.2, commit 8d7681c
 
-Integrate three subagents' work into `8d7681c` on `feature/brave-preparation`. Add shared
-launch prewarm and a generation-checked early navigation/redirect barrier before the
-ordinary bounded network/strict-document decision. Early readiness may use compatible
-last-successful protection or the complete bundled uBO native artifact with an
-available core/extended runtime. Full readiness separately requires exact current
-identities and no stale network state. Native-only completion does not reload the
-document; explicit rebuild and existing script-upgrade/player safeguards remain.
+Integrated three agents' work in `8d7681c`. Launch prewarm and generation-checked early navigation/redirect barriers accept compatible last-good protection or the complete bundled native artifact plus available core/page runtime. Full readiness requires exact current identities. Native-only completion does not reload; explicit rebuild/script upgrades retain their safeguards.
 
-Cache converted sources and native chunks independently, retain unchanged identifiers,
-and compile through four separate WebKit stores with one active request per shard.
-Enqueue prepared chunks while subsequent source conversion continues and join shared
-in-flight work for final collection. Use canonical case-sensitive HTTP(S) DNS host
-patterns with the existing subdomain and third-party conditions. Add replacement
-native lists before removing superseded identifiers. Extend the local AdGuard API
-with optional non-truncating output and split oversized sources while retaining every
-applicable following exception; unsupported capacity fails instead of dropping rules.
+Independent converted-source/native caches retain unchanged identifiers. Four WebKit stores run one request per shard, overlap source conversion with chunk preparation and join in-flight work. Case-sensitive HTTP(S) DNS patterns retain subdomain/third-party conditions. Add replacements before removing old lists. Non-truncating AdGuard conversion and splitting preserve following exceptions; capacity failure must not drop rules.
 
-Move network preparation to its own Swift source. Read source text only when the
-relevant ready cache misses, reuse per-source compiled blocks with separate upstream
-readers and a single final freeze, and preserve source-spanning exceptions/badfilter.
-Add canonical JSON integrity, source/engine provenance, balanced-block validation,
-atomic caches, coherent last-good binding, conditional ETag downloads, short update
-coalescing and safe-boundary cancellation. Fix the review-discovered A-to-B-to-A
-publication race, corrupt/empty compiled-block paths, available-file read failures,
-first-success early restoration ordering and current/stale readiness confusion.
+Network source is read on ready-cache misses, compiled per source, then frozen once with source-spanning exceptions/badfilter intact. Added canonical JSON integrity/provenance, balanced-block validation, atomic caches, last-good binding, ETag/coalesced updates and boundary cancellation. Fixed reviewed races, corrupt/empty blocks, file-read failure, first-success ordering and stale readiness.
 
-Extended v4 separates fresh configuration from complete immutable MAIN/ISOLATED
-sources. Consume a configurable own data property before running scriptlets and reuse
-WKUserScript objects under a 64 MiB UTF-8-source/eight-entry budget. Memory warnings
-clear recoverable script/resource/library caches, leaving active rules installed.
-Retain complete universal delivery; per-frame specialization and generic-selector
-retrieval were not delivered by this integration. Preserve BFcache behavior rather
-than inventing a new document-token protocol. Root also aligned service startup's
-WebKit loader with the host's public/private/staged fallback paths.
+Extended v4 separates configuration from immutable MAIN/ISOLATED payloads; WKUserScript cache: 64 MiB UTF-8 source/eight entries. Memory warnings clear recoverable caches, not installed rules. Per-frame specialization/on-demand generic retrieval were not delivered; BFcache/document-token behavior stayed intact. WebKit startup retains public/private/staged fallback.
 
-Set Debug and Release MARKETING_VERSION to 2.21.2, retain technical build 3022 and
-local signing, and update the single changelog, user guide and component notes. Run
-the standard asset generator through the available Node runtime after the final
-adapter fixes: parser four modules, 174 scriptlet/helper entries, network 20 modules.
-Final static checks accepted JavaScript syntax for runtime/adapter/network/parser/
-domain assets, Python probe AST, exact maintained-adapter inclusion in the shipping
-network bundle, both new Swift Xcode references, matching marketing versions and
-`git diff --check`. The updated macOS probe was maintained but not executed.
-
-Source integration and commit completed within the user's final 15-minute window.
-No Apple SDK compilation, app tests, Simulator interaction, physical-TV action,
-release/tag, merge or remote Git push occurred. The <=30 s full-cold goal, rule-level
-runtime equivalence, real playback behavior and memory/jetsam effects remain
-unverified. The detailed execution plan records exact next validation steps and the
-deferred mechanisms so another agent can resume without reconstructing the chat.
+Version 2.21.2, technical build 3022; signing unchanged. Regenerated parser (4 modules), scriptlets/helpers (174) and network (20 modules). JS syntax, Python AST, assembled-adapter inclusion, Swift project references, versions and whitespace passed. macOS probe was updated but not run. No Apple SDK build/runtime or release; <=30 s, memory/jetsam and rule-equivalence goals remained unverified.
 
 ### Follow-up implementation — generic cosmetics and network bundle loading
 
-The user requested commits and clarified that fast subagents should take the next
-implementation steps, then supplied an additional ten-minute window. Adapt Brave's
-class/ID queue and uBO's generic DOM survey/Set-based exception mechanisms around the
-existing engine. In standards-mode documents, defer only simple ASCII generic
-`.class`/`#id` declarations until their exact token is observed. Retain domain-specific,
-escaped, compound and procedural paths, all applicable exceptions, the complete
-universal payload and native CSS. Use cooperative 8 ms batches and retain pending
-work; do not copy upstream survey shutdown/node limits that could omit later rules.
-Quirks documents retain eager CSS to preserve case-insensitive matching.
+Commit `88d2933` adapts Brave class/ID queues and uBO DOM survey/Set exceptions. In standards mode, simple ASCII .class/#id CSS waits for observed tokens; domain-specific, escaped, compound, procedural and exception paths remain. Quirks mode stays eager for case-insensitive matching. Cooperative 8 ms batches retain pending work; no survey cutoff drops later rules. This selects local installation, not smaller per-frame payloads or native on-demand retrieval.
 
-Peer review resolved duplicate/shared survey timers, missing BFcache resurvey,
-mutation-flood starvation and CSSOM loss after document-root replacement. Changed
-class/ID attributes inspect their element directly; added subtrees use a retained
-walker. Index applicable exception keys by kind once per document, preserving exact
-and wildcard behavior. A separate fast worker removed the second engine-bundle read
-inside each network prepare/restore, passing one immutable resource value into the
-new JS context while retaining the exact previous engine/PSL fingerprint formula.
+Review fixed duplicate timers, missing BFcache resurvey, mutation starvation and CSSOM loss after root replacement. Changed attributes inspect their element; added subtrees retain a walker. Exception keys are indexed once. Network preparation reuses one immutable bundle resource without changing engine/PSL fingerprints.
 
-Read the local Brave `cosmetic_filtering.ts` and uBO `contentscript.js`/
-`cosmetic-filtering.js` implementations before adapting this stage. This implements
-local installation selection, not native on-demand retrieval or smaller per-frame
-injected sources. Keep version 2.21.2 as the same unreleased change set and consolidate
-its changelog entry. Document the remaining shared-source and policy-variant work,
-including memory/generation/order safeguards, in the execution plan.
+Added extended-parser cancellation every 256 input lines/source boundary, including network/DNS-only input. Reject partial output. Replaced synchronous main-queue polling with an atomic tag published at all three generation-change sites. Regenerated assets; syntax, assembled-runtime parsing and adapter inclusion passed. No Apple build/runtime or performance verification; version remains 2.21.2.
 
-Static JavaScript syntax and whitespace checks passed; focused peer review found no
-remaining blocking defect in the final changed adapters. No app tests, Apple SDK
-compilation, Simulator/device action or remote push ran. Performance and browser
-equivalence, including the full-cold <=30 s target, remain unverified on tvOS.
-
-The follow-up above is committed as `88d2933`; its final assembled ISOLATED runtime
-also passed syntax parsing without execution. A final bounded stage adds a scoped
-extended-parser cancellation hook, checked every 256 input lines and at source
-boundaries, so network/DNS-only input cannot postpone cancellation until an accepted
-extended-record batch. Exceptions reject partial output. Peer review caught the
-cost of synchronous main-queue generation polling; replace that checker with an
-atomic tag published at all three main-owned generation increment sites. Regenerate
-the parser using the standard asset builder and confirm syntax plus exact maintained
-adapter inclusion. No app tests or Apple build/device work ran.
-
-At the user's request, inspect the original uBlock/third-party branch provenance.
-The remote has master and release/2.20.4 heads; fetch the retained PR #15 head into a
-local tracking ref. Head `451ca21` has zero code differences under `_Project/Browser`
-and `_Project/Vendor` against the current base `248b9dc`; squash `fb46ce4` is already
-an ancestor. Therefore the third-party implementation is in the actual base used
-here. The historical removal entry is retained as history but does not match this
-checkout's code. No feature merge or remote push occurred. The user then requested
-finalization; no further feature scope was started.
+Provenance audit: PR #15 head `451ca21` has no Browser/Vendor code differences from base `248b9dc`; squash `fb46ce4` is already ancestral. Third-party implementation was therefore present despite an older removal note. Remote heads were master/release/2.20.4; no feature merge or push followed this audit.
 
 
 ## 2026-11-07 — Manual branch CI and Linux GitHub CLI
@@ -946,545 +837,232 @@ Future app fixes should advance the patch version rather than changing this rele
 
 ## 2026-11-07 — Urgent 2.21.3 rollback of the obstructing preparation backdrop
 
-The user reports that the gray 2.21.2 waiting screen covers website content and
-requests immediate removal and release; they confirm the menu buttons now look good.
-Restore BrowserWebView.m and BrowserTVAppearance.h byte-for-byte from pre-overlay
-b3d89de. Keep BrowserMenuCoordinator.m and all filter acceleration unchanged. Source
-acef30c is published on master as immutable tag v2.21.3, version 2.21.3/build 3024.
-The urgent release workflow itself builds the exact restored sources; no redundant
-branch-only build is required before it. Update the changelog/guide/history after
-that build, without moving the published tag.
+User: the 2.21.2 gray waiting screen obscured website content; menu buttons were accepted. Restored BrowserWebView.m/BrowserTVAppearance.h byte-for-byte from `b3d89de`, retaining menu/filter work. Published `acef30c`, immutable v2.21.3/build 3024. The release workflow built the restored source; docs followed without moving the tag or another branch-only build.
 
-[Release CI 42319189344](https://github.com/just-better-code/tvOSofaBrowse/actions/runs/42319189344)
-passes version validation, Simulator Debug, Device Release and verified release
-upload. The [release](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3)
-contains the unsigned IPA (20,574,073 bytes), notices and SHA256SUMS. The user explicitly
-requests notification only, so no 2.21.3 package is downloaded/copied to Downloads.
-The restored source matches the earlier compiled version; new physical-TV visual
-behavior is not independently observed by the agent.
+[CI 42319189344](https://github.com/just-better-code/tvOSofaBrowse/actions/runs/42319189344) passed version, Simulator Debug, Device Release and verified upload. [Release](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3): unsigned IPA 20,574,073 bytes, notices and SHA256SUMS. User requested notification only; no Downloads copy or agent TV operation.
 
-The user also reports that installation succeeds after rebooting TV and suspects the
-running browser prevents replacement. Record reboot-then-update success as their
-observation; a running-app dependency remains a hypothesis pending targeted checks.
-Investigate atvloadly v0.8.2 settings and plumesign help without operating the TV.
-No device reboot, force quit, install or launch is performed by the agent.
+User also reported successful installation after reboot and suspected the running app blocked replacement. Reboot→update success is observed; dependency on a running process is unproven. Inspected atvloadly v0.8.2/plumesign help without rebooting, stopping or installing on TV. New visual behavior was not independently observed by the agent.
 
 
 ## 2026-11-07 — Unified seek steps and accelerating repeats (2.21.4)
 
-Implement the agreed seek-control plan on `feature/seek-controls`: single triangles use ±10 seconds, double triangles use ±10% of full duration in VLC and iframe controls. Keep the 0.6-second hold threshold; after recognition perform the first jump and reduce the repeat interval linearly from 0.8 to 0.3 seconds over five seconds using a shared monotonic-time policy. Step sizes remain constant. Release/cancellation, focus loss, media changes and deactivation cancel repetition. Preserve native gesture cancellation and VLC seek-hold priority over its context menu.
+On `feature/seek-controls`, single triangles seek ±10 s; double triangles ±10% duration. Shared monotonic policy: 0.6 s hold recognition, then repeat interval 0.8→0.3 s over five seconds, fixed step size. Release/cancel, focus/source changes and deactivation stop repeats; seek holds outrank VLC context actions.
 
-Add an internal `seekPercent` command (±0.1), resolved in the actual video frame before the existing Media Session/HTML-video dispatch. This avoids the 120-second limit on ordinary second-based commands. Preserve session/frame validation and website-owned iframe playback. Report seekable boundary flags through the existing sanitized state so native repeats can stop at live-window edges. Unknown duration disables percentage controls. VLC retains accumulated held targets, pending seek targets during buffering and EOF reopening, with shared duration clamping.
+The frame-scoped `seekPercent` ±0.1 command avoids the ordinary 120-second seek cap. Seekable flags stop repeats at live edges; unknown duration disables percentage controls. VLC retains accumulated targets, buffering queues, EOF reopening and duration clamps. WebKit keeps site-owned playback.
 
-Set Debug and Release marketing versions to 2.21.4; retain the technical build number. Update the guide and replace outdated torrent seek documentation. This is an unreleased development change; no tag or release is created. Validation is limited to source/diff inspection. No tests, build, Simulator delivery, physical-TV work or interaction verification were requested or performed. The original reason held seeking did not work in the user's session is not established by source inspection; real remote interaction remains unverified.
+Unreleased 2.21.4 in both marketing settings; technical build unchanged. Source review only. No build/tests/delivery/runtime acceptance; the original reported hold failure's cause remained unconfirmed.
 
 
 ## 2026-11-07 — Player clicks, endpoint transport and page titles (2.21.5)
 
-Implement queued original click timestamps and a common all-frame event dispatcher: detail 1/2 click followed by dblclick within 400 ms and 12 CSS pixels on the same target. DOM lifetime and suspended-page resets separate sessions. Retain controlled main-document video and native focus behavior.
+Queued original click timestamps and unified frame dispatch: detail 1/2 then dblclick within 400 ms/12 CSS pixels on the same target. Document/suspension resets delimit sessions. Retained controlled main-document video and native focus.
 
-Combine transport at row endpoints. Previous selects the previous track at <=5 seconds and restarts later; Next requests duration minus two seconds followed immediately by the existing next action. Use JavaScript Media Session handlers, recognized Starlight Next controls (preserving fetch_next), then system routing only after an explicit unsupported JS result, never after ambiguous delivery. Recognition checks player capabilities rather than Teleportal's hostname. Keep website iframe playback and its native episode lifecycle. Add a sanitized top-document pageTitle to media state and a matching translucent iframe header; direct VLC web title handling and torrent filename headers remain.
+Previous selects a predecessor at <=5 s, otherwise restarts. End/Next seeks duration−2 s then invokes Next. Route through Media Session, capability-recognized Starlight control preserving fetch_next, then system fallback only on definite unsupported results. Added sanitized top-page titles to iframe state/header; web VLC titles and torrent filenames remain separate.
 
-Public source inspection and runtime limitations are recorded in plans/teleportal-player.md. No tests, build, launch, physical-device work, Git push or release publication were performed. Actual double-click fullscreen, automatic transitions, combined End/Next double-advance risk, and title layout on tvOS remain unverified. No confirmed cause of a live auto-transition failure was available; do not describe that behavior as verified fixed. Version 2.21.5 is an unreleased development version with matching Debug/Release settings.
+Source research: [Teleportal plan](plans/teleportal-player.md). Initial 2.21.5 was source-only; double-click, natural transitions, double-advance risk and native title layout were unverified. Publication below supersedes its unreleased status, not that validation boundary.
 
 
 ### 2.21.5 release publication — 2026-11-07
 
-At the user's request publish immutable tag v2.21.5 on e398d2d from feature/teleportal-player, without merging master. Release run 42380744810 passed version validation, Simulator Debug, Apple TV Release, package verification and release-asset upload. Publish the unsigned IPA, notices and SHA256SUMS. No automated application tests or interaction verification were run; compilation does not confirm double-click behavior or episode switching.
+Published immutable v2.21.5 at `e398d2d` from feature/teleportal-player without merging master. Run 42380744810 passed version, Simulator Debug, Apple TV Release, package verification and asset upload (IPA/notices/SHA256SUMS).
 
-The user reserved TV installation for themselves. The release was briefly made draft to avoid automated-source availability, then restored publicly as Latest at their explicit request. Cancel duplicate run 42380926939, triggered by republication of the same revision. No local signing, device installation, launch or atvloadly setting changes were performed. The earlier unreleased-development description is superseded by this confirmed publication; runtime acceptance remains pending.
+The release was briefly draft to avoid automatic-source availability, then restored as Latest at the user's request. Cancelled duplicate 42380926939 triggered by republication. User retained TV installation; no agent signing/install/launch or atvloadly changes. No app interaction tests.
 
 
 ## 2026-11-07 — TV feedback and transport follow-up (2.21.6)
 
-After installing 2.21.5, the user confirmed Next, the page title and double click work on TV. Previous only restarted playback, and held seeking did not work. These observations establish the reported session, not all players or natural EOF transitions.
+On installed 2.21.5, user confirmed Next, title and double click; Previous only restarted and held seek failed. These are session-specific results, not natural-EOF/other-player acceptance.
 
-Source inspection found the recognized-player fallback exposed Next only; Previous therefore fell through to the system route. Extend the same capability-based adapter to Starlight's own Previous control (adt-w_4nLvJ), including routesPrevious reporting. The upstream control calls the player's previous-source action. No site-specific URL navigation or fabricated playlist is added; if the site's own previous action has no usable source, that remains a separate compatibility investigation.
+Recognized fallback exposed only Next. Added capability-based Starlight Previous (`adt-w_4nLvJ`) and routesPrevious reporting, without guessed URLs/playlists. Replaced long-press recognizers with a shared UIButton Select lifecycle: 0.6 s hold, accelerating repeats, one short action on release, cancellation on focus/removal/deactivation. VLC context recognizer excludes those buttons. Original UIKit gesture-failure cause remained unproven.
 
-Replace seek-button long-press recognizers with a shared UIButton subclass that owns Select began/ended/cancelled, starts the existing accelerating repeat after 0.6 seconds, and activates a short press once on release. Focus loss, removal and deactivation cancel pending/active holds. VLC's context recognizer rejects presses focused on this subclass so it cannot consume held seeking. Retain the same step sizes and repeat interval policy. This changes input delivery; source inspection alone does not establish why UIKit gestures failed in the user's session.
-
-Set Debug/Release to unreleased 2.21.6. Source/diff inspection only; no build, tests, device delivery, release or Git push. Previous and held seeking fixes remain pending real remote verification. Preserve the confirmed 2.21.5 results above.
+Initial unreleased 2.21.6: source-only, no runtime confirmation. Publication and later user corrections follow.
 
 ### 2.21.6 — Directional short-seek shortcuts
 
-At the user's request, map completed Left/Right presses to the short ±10-second seek while native controls are hidden, in both iframe controls and VLC. Capture the direction at press begin, cancel on press cancellation, and keep controls hidden for repeated shortcut use. Visible controls retain directional focus navigation. Reuse the existing web seek dispatch and VLC seek/recovery path; arrow holding is not the Center-hold acceleration action. Consolidate into unreleased 2.21.6. Source inspection only; no tests, build, device work, release or remote push performed.
+Requested Left/Right short ±10 s seek while native controls are hidden. Capture direction on begin, seek on completed release, cancel on cancellation and keep controls hidden. Visible-panel arrows retain focus navigation; this initial shortcut did not add Center-hold acceleration. Shared web/VLC seek/recovery paths, same 2.21.6 entry; source-only.
 
 
 ### 2.21.6 publication — 2026-11-07
 
-At the user's explicit branch-push and release request, push feature/teleportal-player and publish v2.21.6 on immutable source commit 6b7c997. GitHub run 42381878649 passed version validation, Simulator Debug (4m20s), Apple TV Release (4m26s), package verification and asset upload. Confirm Latest is v2.21.6 with the unsigned IPA, notices and SHA256SUMS attached. This supersedes the preceding unreleased status. No application tests or interaction checks were run. Keep the user's manual TV installation preference; no local install/launch or atvloadly changes were made. Previous, held seeking and arrow shortcuts still require observed TV confirmation. Master remains unchanged.
+Pushed feature/teleportal-player and published immutable v2.21.6 at `6b7c997`. Run 42381878649 passed Simulator Debug (4m20s), Apple TV Release (4m26s), version/package/upload checks; Latest contained IPA/notices/SHA256SUMS. Master unchanged. User retained TV installation; no app tests, agent device actions or atvloadly changes. Previous/hold/arrows still required observation.
 
 
 ## 2026-11-07 — Previous source discovery and remote press ownership (2.21.7)
 
-User reports Previous still failed on 2.21.6, confirms Center button press/hold works, and reports Left/Right failure and actions on both press and release. Treat these as live observations; the precise duplicate-producing UIKit path is not proven. Public Starlight code shows the Previous control calls previous() without inserting its fetched source; the embedding page supplies fetch_next but no fetch_previous. Its extension exposes fetchPrevious using the site's existing source/referrer/language context. Add capability-gated source discovery only for this recognized API; reuse loaded predecessors, insert a resolved predecessor into the current group and select it through the existing source setter. Ignore stale asynchronous results after player/source/group replacement, coalesce requests, reject empty/same-source responses, and never send a second system command after accepting a fetch. Existing Next and Media Session handlers retain priority and behavior.
+User on 2.21.6: Previous still failed, Center short/hold worked, Left/Right failed and actions occurred on both begin/release. Exact duplicate UIKit path remained unproven.
 
-Route focused native seek-button Select and hidden-native-player horizontal presses before UIKit focus/control handling. Only these playback-owned events are consumed. Use the shared press lifecycle for arrows, including the same 0.6-second hold and accelerating repeats; visible-panel directional navigation and ordinary website input retain their paths. Short seek activates on release only. This targets duplicate control dispatch but still requires real remote verification. User explicitly requires preserving other working players; keep adapter recognition based on player capabilities and preserve existing routes elsewhere.
+Upstream Starlight Previous called previous() without inserting a fetched source; host supplied fetch_next, not fetch_previous. Added capability-gated predecessor resolution using existing context, reuse of loaded sources, insertion into the group and existing source setter. Coalesce requests, reject empty/same/stale source/group results, and never send a second system command after accepted fetching.
 
-Unreleased 2.21.7, source inspection only. No build, tests, device work, remote push or release performed. Pending: Previous from a freshly opened series, Previous after Next, empty predecessor, Center single action, arrow single action/hold/release, visible-panel focus, and other-player regression observations.
+Prioritized playback-owned Select and hidden-player horizontal events before UIKit. Shared lifecycle handles arrows, 0.6 s hold/ramp and one short release action. Retained visible focus and ordinary website input/Media Session/Next behavior. Unreleased 2.21.7, source-only. Pending: fresh-series/after-Next/empty predecessor, single Center/arrow actions, holds/releases, visible focus and other-player regression.
 
 ### Generalize previous-source capability detection
 
-The user explicitly requests capability detection beyond Starlight. Remove the vendor gate from the configured ui.fetch_previous callback route: any player exposing the compatible current source, group playlist, previous action and configured callback can use it. Keep the named Starlight extension as an optional resolver only when the configured callback is absent. Do not guess signatures for arbitrary similarly named methods. Retain existing Media Session priority and no domain restrictions. No build, tests, device verification or remote publication performed.
+Removed vendor gating from configured ui.fetch_previous when current source, group playlist, previous action and compatible callback are present. Starlight extension is an optional resolver only if no configured callback exists. No guessed signatures/domain restriction; Media Session retains priority. Source-only.
 
 
 ## 2026-11-07 — Build Apple TV Release only in GitHub Actions
 
-At the user's request remove the Simulator Debug matrix entry and simulator archive packaging from the manual/release workflow. Keep a single Apple TV Release job, the established Intel/Xcode toolchain, unsigned IPA verification, artifact names, release attachment, caches and diagnostics. Update public deployment instructions and record the durable CI preference in AGENTS.md. Local Simulator scripts remain available by explicit request. No app-version increment for this CI/documentation change. Source/diff inspection only; no build or tests run. Already published tags retain their own immutable workflow; this edit applies to future runs using the updated source.
+Removed Simulator Debug matrix/archive packaging from future manual/release CI. Retained Intel/Xcode, unsigned Apple TV Release verification, artifacts/assets, caches and diagnostics. Local Simulator scripts remain explicit-request workflows. Updated docs/AGENTS; no app-version change or build/tests. Published tags retain their original immutable workflows.
 
 
 ## 2026-11-07 — Investigate actual Starlight endpoints and active source titles (2.21.8)
 
-User reports Previous still fails and confirms Next works, but its header remains on the initial episode. Earlier changes incorrectly assumed that a present fetchPrevious API implied a working endpoint. Public HTTP investigation now confirms get/prev=404, get/next=200 for episode 93, and get/ser has no seasons. Teleportal's actual host catalog identifies episode 91 and Starlight player-api returns 200 with the matching episode/hash. See plans/teleportal-player.md for bounded evidence and pending observations.
+User: Previous still failed; Next worked but title stayed on the first episode. Prior presence-of-fetchPrevious inference was wrong. Public requests showed get/prev=404, get/next=200 for episode 93, get/ser without seasons. Teleportal catalog identified episode 91; Starlight metadata returned its matching hash.
 
-Replace the speculative generic source callback path with an explicit Starlight adapter and a separate Teleportal catalog provider. Carry the catalog through the existing protected frame chain, resolve the preceding same-project/season hash, fetch via Starlight fetchVideo, then use its source setter. Keep the confirmed working Next control and unrelated Media Session/player paths unchanged. Show current source.title as plain text through the native header, falling back to the main page title for other players. HTTP metadata research is not a tvOS playback check. No builds, automated tests, TV operations, Git push or release performed. Version is unreleased 2.21.8.
+Replaced speculative generic callback with Starlight routing plus a Teleportal catalog provider. Relay trusted catalog context, fetch the preceding same-project/season hash via fetchVideo and use the source setter. Show source.title as plain text, otherwise host title. Preserve working Next/other routes. Restart report suggested unchanged host URL; no session/URL persistence or episode-backup change yet.
 
-The user's restart observation is consistent with an unchanged host page URL during internal iframe transitions. No URL/session persistence changes were made in this stage; canonical episode mapping and preservation of website lifecycle require separate work. No app-specific episode selection backup is added.
+Unreleased 2.21.8; HTTP metadata/source research only, no native playback/build/publication. [Evidence](plans/teleportal-player.md).
 
 
 ### 2.21.8 — Verify ordered catalogs and remove episode-name assumptions
 
-At the user's request investigate order-based selection with minimal title dependency. Actual episode galleries are recommendation lists: current hash is absent and ordering varies. The dedicated season API contains complete newest-first order. Inspect four seasons (K.O.D. 92 items, Kotlyarevskyi 6, Slipa 108, Shvydkari 12) and verify hashes against independently retrieved episode metadata. Replace episode-page catalog and numeric predecessor lookup with season-path fetch, current hash lookup and next array slot. Keep boundary/invalid entries from falling through to a wrapping site Previous control. Use a loaded chronological playlist predecessor only when current is absent from the host catalog. Display-title handling and working Next stay unchanged.
+Episode galleries proved incomplete/recommended, with absent current hashes and variable order. Dedicated season API supplies newest-first order. Checked K.O.D. 92, Kotlyarevskyi 6, Slipa 108 and Shvydkari 12 entries against independent metadata. Select by season path/current hash/next array slot, not numeric titles; boundaries do not fall through to wrapping Previous. Loaded chronological predecessors are fallback only when current is absent from catalog.
 
-Run 225 assertions against extracted production functions and actual API catalogs, including nonnumeric display names and boundary/fallback cases; all passed. JavaScript syntax passed. On user authorization install official Node v26.13.0 LTS locally in ignored .data/tools with verified SHA-256. Repeat the assertions locally successfully. Private fixtures and runner remain ignored; details in plans/teleportal-player.md. No app build, TV interaction, Git push or release. Consolidate into unreleased 2.21.8.
+All 225 extracted-production/API-catalog assertions and JS syntax passed, including nonnumeric names and boundaries. Installed official Node v26.13.0 LTS under ignored .data/tools with verified SHA-256 on authorization, then repeated assertions. No native build/TV/publication; same 2.21.8 change set. [Fixtures/provenance](plans/teleportal-player.md).
 
 
 ## 2026-11-07 — Reproduce Starlight recognition failure (2.21.9)
 
-User reports the 2.21.8 header does not acquire the title. Acknowledge that the 225 catalog assertions did not cover adapter recognition, title relaying or the native panel. Actual upstream factory investigation demonstrates the public window.player object has no source/group; video.engine holds the core. Fix that entry point, separate title recognition from extension availability, compare live cores for stale Previous results and reuse already loaded previous sources without requiring fetchVideo.
+User: 2.21.8 header still lacked episode title. The 225 catalog assertions had not covered recognition/relaying/native panel. Upstream window.player has no source/group; video.engine owns the core. Corrected entry, separated title recognition from extension availability, guarded core replacement and reused loaded predecessors without requiring fetchVideo.
 
-A jsdom integration harness with actual upstream scripts reproduces failure under released v2.21.8 and passes with the corrected complete production bridge: current title 92 then 93 crosses two nested frames to the native message boundary; absent-engine playback falls back to the host page title. Simulated source replacement, explicit video mounting and substituted postMessage delivery are documented in plans/teleportal-player.md. No real playback, native rendering, tvOS build, device work or release was performed. Consolidate as unreleased 2.21.9. This evidence corrects the earlier false confidence from isolated catalog checks.
+jsdom with actual upstream scripts failed on v2.21.8 and passed corrected production bridge: titles 92→93 cross two frames; absent engine falls back to host title. Source replacement, mounting and postMessage were simulated. No real playback/native UI/build/TV; unreleased 2.21.9. This corrected false confidence from isolated catalog tests.
 
 
 ### 2.21.9 — Synchronize catalogued episode URLs for ordinary tab restoration
 
-At the user's explicit request, retain the active episode page through normal website history and the existing tab session. Include catalog videoSlug page paths, pass only current Starlight source ID upward, and resolve it against trusted top-frame season metadata before same-origin history.replaceState. Preserve history.state, query/fragment and history length, avoid navigation/iframe replacement, and update the document title for the new page. No app-specific episode preferences, storage path/retention/fallback/schema changes or physical-container access.
+Requested ordinary history/session persistence of the active episode. Catalog videoSlug paths plus current source ID resolve against trusted top-frame season metadata before same-origin replaceState. Preserve history.state, query/fragment, length and existing video/iframe; unknown episodes invent no URL. No app-specific episode preferences or storage migration.
 
-The extended production three-frame DOM harness passes known-episode 91 URL synchronization and reopen-path checks, unchanged video node/history, unknown episode 93 no-navigation, plus title/fallback checks. The existing 225 catalog assertions pass. Native URL observation/session-save source was inspected, but actual tvOS restart, native persistence and playback were not executed or verified. No build, remote push, release or TV work. Details and reproducible local checks are in plans/teleportal-player.md. Consolidate with the unreleased header correction as 2.21.9.
+Three-frame production DOM harness passed known episode 91 path/reopen, unchanged history/video, unknown 93 no-navigation and title fallback; 225 catalog assertions also passed. Native URL/session-save code reviewed, but restart/persistence/playback not run on tvOS. Same 2.21.9 change set; [details](plans/teleportal-player.md).
 
 
 ### 2.21.9 release and user confirmation
 
-Publish immutable v2.21.9 on f1843dc from feature/teleportal-player. GitHub run 42387463543 completed successfully with Apple TV Release only; confirm the unsigned IPA, notices and SHA256SUMS are attached to the public release. The user subsequently reported “все чудово працює”. Record this as successful user confirmation of the reported playback workflow on TV; no agent-controlled device interaction, exhaustive other-player checks or separately enumerated restart/EOF cases were observed. This supersedes the earlier unreleased status and pending user confirmation for the reported workflow. The user then requested merging the branch into master. Keep the published tag unchanged.
+Published immutable v2.21.9 at `f1843dc`, run 42387463543, Apple TV Release only; public IPA/notices/SHA256SUMS verified. User reported “все чудово працює”, then requested merge into master. This confirms their playback workflow, not separately enumerated restart/EOF/other-player cases or agent-controlled TV tests. Tag retained.
 
 
 ## 2026-11-10 — Isolated Debug VLC compressor prototype
 
-Implement the agreed prototype on a separate branch based on master `70f74eb`.
-The user subsequently clarified that automatic iframe-stream discovery and
-working website episode transitions are the primary goal, with compression an
-optional follow-on. Rename the branch to `research/automatic-web-video-vlc`;
-the selected scope remains the isolated compressor prototype plus a detailed
-website integration investigation, not re-enabling iframe takeover now.
+Prototype based on master 70f74eb; renamed research/automatic-web-video-vlc after the user clarified stream discovery/episode continuity as the main goal and compression as a follow-on. Scope remained isolated compressor research plus an integration plan, not iframe takeover.
 
-Create a common `BrowserVLCCreatePlayer` factory for initial playback and EOF
-reopening. Without an explicit Debug launch argument, including all Release
-builds, it returns the original shared-library player. Explicit Debug ON/OFF runs
-use a private library, PCM and an allowlisted numeric logger. The enabled path
-checks the core build identity and dynamically resolves checked variable access
-and retained child enumeration. Match the unique existing audio output before
-assigning media, set/read back the seven compressor parameters and append the
-filter while preserving other filters on both player and output. Discard the
-unplayed experimental player on setup failure; do not keep partial settings in
-the normal fallback. No offsets into private player structures are used.
+BrowserVLCCreatePlayer covers initial playback/EOF reopening. Default Debug/Release used the normal player; explicit Debug ON/OFF used a private PCM library and numeric logger. The adapter checked revision, symbols, unique retained audio-output child and seven parameter writes/read-back; preserved filter chains on player/output and discarded partial configurations before fallback. No player-struct offsets.
 
-The existing local binary has a provenance discrepancy: the bootstrap URL names
-VLC `79128878`, while every local slice contains VLC `3.0.23` and build changeset
-`3.0.23-2-47-g738f288a1c`. Bootstrap skips existing binaries, so do not assert
-that these local files came from that archive or that this describes released
-packages. Fetch exact VLC/VLCKit Git revisions into ignored `.references/` with
-user authorization. Relevant headers, player/object code, audio output/filter
-management and compressor source are unchanged between `79128878` and the public
-3.0.23 tag (`578d28f6`). The local build commit did not resolve through GitHub's
-public commit API (HTTP 422); its patches are not established. Guard the
-experiment to the reviewed archive changeset family or the exact local build.
-Retain upstream attribution for the small namespaced ABI header.
+Provenance discrepancy: bootstrap named VLC 79128878, but all local slices contained 3.0.23 / 3.0.23-2-47-g738f288a1c. Bootstrap skips existing binaries, so archive origin/released-package identity was unproven. Retrieved exact VLC/VLCKit references; relevant ABI/player/output/filter sources matched public 3.0.23 tag 578d28f6. Local build commit lookup returned HTTP422; unknown patches remained possible. Restricted compatibility accordingly; retained ABI attribution.
 
-Source/diff inspection only; no app tests, build, Simulator/TV work, listening
-comparison, Git remote push or release. This Linux host has no Xcode. Neither
-runtime filter activation nor audible effect is established. Keep version
-2.21.9 because this disabled Debug research stage delivers no public feature or
-logical bug fix. Exact launch arguments, reason codes and the pending runtime
-matrix are recorded in [the prototype plan](plans/vlc-compressor.md).
+Linux/source-only, no build/runtime/listening or publication. Kept 2.21.9 because the disabled prototype added no public feature. The later public toggle and logging cleanup superseded these experiment controls.
 
 
 ### Automatic stream discovery is the primary feature; inspect the other sites
 
-The user emphasized that the accidental automatic stream capture, rather than
-compression, is the main feature to investigate. Clarify that the prior
-"old PlayerJS" wording meant the previously investigated example, not an
-assessment that PlayerJS itself is obsolete. Starlight recognition/title/Next
-are not Teleportal-only, but its catalog-backed Previous and canonical episode
-URL provider are Teleportal-specific; prior user confirmation does not establish
-other hosts or VLC episode switching.
+User prioritized accidental stream capture, not compression. “Old PlayerJS” referred to the earlier example, not an obsolete player. Generic Starlight title/Next recognition differed from Teleportal-specific catalog Previous/canonical URLs; earlier TV confirmation did not establish other hosts or VLC transitions.
 
-Read the retained failed iframe experiment and the current all-frame/native
-paths. Preserve the distinction between discovering a direct element URL,
-successfully playing it in VLC and keeping the website's episode lifecycle.
-The old frame watcher, generic Media Session commands and the end-seek/play
-hypothesis did not establish working transitions. The new design separates
-discovery from renderer ownership and the website's episode owner, retains a
-session across child-document replacement, and latches each transition to avoid
-duplicate Next/EOF actions. Do not reactivate the reverted path in this stage.
+Read the reverted experiment and current bridge. Separated URL discovery, renderer ownership and website episode ownership; proposed persistent sessions across child replacement and latched transitions to avoid duplicate Next/EOF. The former watcher/Media Session/end-seek hypothesis was not proved and was not reactivated.
 
-Inspect the other saved examples and download their public host/player code
-without cookies into ignored `.references/web-video-interception/`. A embeds
-single-source PlayerJS but its outer host supplies its own Next/Previous,
-progress tracker, `end` consumer and cancellable autonext countdown. C's outer
-host instead consumes `finish`/`next` and navigates its iframe through its own
-playlist. D's public `player-control` component uses an open shadow root,
-`nextEpisode(true)`, an `ended` consumer respecting autoswitch, and correlated
-`tortuga:getInfo` queries for progress. Its actual leaf source/protocol still
-needs inspection before implementing takeover there. B's current public host
-still embeds the saved path, but that embed returns a short nginx 404 HTML body;
-stop this retrieval path without claiming player incompatibility.
+Public saved examples: A uses single-source PlayerJS with host Next/Previous, progress/end handler and cancellable countdown; C owns finish/next and iframe navigation; D uses an open-shadow player-control, nextEpisode(true), autoswitch-aware ended and correlated tortuga:getInfo. D's leaf protocol remained unknown. B's saved embed returned nginx404; retrieval stopped without an incompatibility claim.
 
-Record source hashes, concrete JS/native/session interfaces, per-owner routes,
-progress and completion responsibilities, website fallback and six staged
-acceptance gates in [the integration plan](plans/automatic-web-video-vlc.md).
-Automatic candidates require a known main-content contract; unknown owners or
-Blob/MSE/DRM stay in the website until a compatible route is established. A's
-website countdown must remain accessible rather than hidden behind VLC.
-Compression remains a follow-on after successful stream handoff and transitions.
-
-No website bridge behavior, iframe routing or adapter implementation is changed
-by this research. No app tests, builds, live WebKit/VLC playback, Simulator/TV
-interaction, listening, release or remote push. Check staged diffs for formatting
-and review source only. Retain app version 2.21.9. Save the user's reusable
-instruction to clone research repositories into ignored `.references/` for local
-searches instead of repeatedly downloading individual upstream source files.
+Recorded source hashes, interfaces, owner routes, progress/completion duties and six acceptance gates in [the plan](plans/automatic-web-video-vlc.md). Unknown owners/unsupported Blob/MSE/DRM stayed on site; A's countdown had to remain accessible. No code/playback/build change. Version 2.21.9. Saved the instruction to clone upstreams into ignored .references for local inspection.
 
 
 ### Use and refine the user-provided Linux WebKit stand
 
-The user supplied the local `webkit-testbench` skill and explicitly authorized
-fixing an inconvenient or broken stand during this work. Read that skill and
-its scenario instructions; use ephemeral browser profiles and the current
-production bridge extractor. Sandboxed browser launch failed with a closed
-context; the approved unsandboxed launch succeeded. No TV or Simulator access
-was involved. Also apply the skill-creator workflow for the focused local skill
-update, without changing invocation policy or installing other dependencies.
+User supplied webkit-testbench and authorized repairs. Used ephemeral profiles/current production extraction. Sandboxed browser launch closed; approved unsandboxed launch worked. No native device access.
 
-Collect passive live DOM inventories of A/C/D. C exposes `PlayerNextCustom` and
-an iframe video with no source; D instantiates its component, data and open
-shadow roots. With the production bridge, helper functions exist in their
-observed child documents. A's snapshot did not acquire a ready page/player.
-The C interaction scenario acquired no visible video box and no active episode
-LI; it delivered no Play click. One direct Next submission produced no selected
-episode change and the page logged a null playerfr access. This is insufficient
-readiness evidence, not proof of an injection regression or working transport.
-Stop that path instead of repeating the action blindly.
+Passive A/C/D inventories: C exposed PlayerNextCustom and a sourceless iframe video; D exposed component/data/open shadow roots; A did not reach readiness. C had no visible video or active episode LI, so no Play click was delivered. Direct Next changed no selection and logged null playerfr. This was insufficient readiness, not a bridge-regression verdict; the path was stopped.
 
-Add frame-existing/attached/navigated/detached logging to the ignored local
-skill runtime, with stable per-run frame IDs, cached parent IDs and increasing
-document generations, also on native stub messages. Update its documentation to
-wait for the actual asynchronously populated playlist before invoking transport,
-and to arm child-navigation observation before the action. The instrumented D
-run recorded one existing frame, four attachments, five navigations and one
-detachment, but no media source or transition. Node syntax inspection of the
-runtime and the skill structure validator passed. No separate app tests or
-native mocks/acceptance replies were added. Exact environment, source fingerprint,
-private scripts/runs and limitations are in the integration plan.
-
-No VLC playback, stream handoff, natural EOF, audible effect, tvOS interaction
-or successfully switched episode is established. The primary deliverable remains
-the staged integration plan plus the already isolated Debug compressor prototype.
+Added stable per-run frame IDs/parent IDs/document generations and lifecycle/native-message tracing. Documentation now waits for populated playlists and arms navigation observation before actions. D recorded one existing frame, four attachments, five navigations, one detachment, but no source/transition. Node syntax and skill validation passed. No accepted-reply simulation, native build, VLC playback, EOF/listening or switched-episode result.
 
 ## 2026-11-15 — Label-gated develop delivery beside stable
 
-The user wants two independent TV installations and authorized repository-side
-automation while retaining user-side atvloadly setup. After reviewing the initial
-proposal, the user required a separate workflow for any PR, gated by the exact
-label `deploy to develop`. Leave `.github/workflows/build.yml` unchanged; add
-`develop.yml` for label application, commits to labeled PRs, opening and reopening.
-No branch name or PR number is hardcoded. Build the GitHub PR merge revision and
-record both merge and head commits; this includes base-side tooling without
-requiring every PR to rebase just to acquire the scripts.
+User requested independent stable/test installations, repository automation and user-side atvloadly setup. Added develop.yml for any PR with exact label deploy to develop (opened/reopened/synchronize/labeled), leaving stable workflow unchanged. Build PR merge revision; record merge/head, with no hardcoded branch/PR.
 
-Build an unsigned Apple TV Release with fixed test identity
-`org.example.tvosofabrowse.test`, display name `tvOSofaBrowse Test` and numeric
-Actions run/attempt build number. Extend the existing package verifier with an
-optional test-identity/build check; standard packaging behavior is preserved.
-Publish immutable `test-pr-NUMBER-RUN_ID-ATTEMPT` prereleases without changing
-Latest. Upload/inspect draft assets before publication, then advance one shared
-AltStore-compatible feed on the isolated `develop-channel` data branch using the
-repository token. atvloadly v0.8.2 reads its build-number metadata, allowing updates
-with the same marketing version. The feed URL and one-time setup are documented
-in `docs/DEPLOYMENT.md`; no separate hosting or Apple secrets are required in CI.
+Unsigned Apple TV Release uses org.example.tvosofabrowse.test, tvOSofaBrowse Test and run.attempt build number. Verifier checks identity/build. Publish immutable test-pr-NUMBER-RUN_ID-ATTEMPT prereleases without changing Latest; inspect draft assets before advancing the shared AltStore feed on develop-channel. atvloadly v0.8.2 supports build metadata updates without a marketing-version increment. No CI Apple secrets or separate host.
 
-Serialize publication and recheck current PR head, open state and deployment label
-before release upload and before feed advancement. Reject superseded revisions
-and older artifact builds, preserve the embedded build number on publisher-only
-reruns, and keep the last feed on failures. Repository PRs may publish; fork PRs
-receive read-only build jobs and artifacts, without a write-token publisher.
-Stable and test app data remain separate. Removing the label stops new publication
-without uninstalling or rolling back the previous working test build.
+Serialize publication; recheck current head/open/label before upload/feed changes, reject stale/older artifacts, retain embedded numbers on publisher reruns and last-good feed on failure. Fork PRs remain read-only artifacts. Removing a label stops publication, not installed app/data.
 
-Validation: source review, Python AST parsing, YAML parsing, embedded Bash syntax
-checks and `git diff --check`. actionlint is not installed. No application tests,
-Xcode build, Actions run, remote publication, Git remote push, atvloadly changes or
-TV operations ran. No app-version/changelog increment: this changes CI delivery,
-not the native app's default behavior or signing settings. The next user steps
-are to push the commit and create/apply `deploy to develop`; first publication,
-two-app coexistence, later automatic updating and renewal remain unobserved.
-Resumption details and acceptance criteria are in `plans/test-channel.md`.
+Source/Python-AST/YAML/Bash/whitespace checks only; actionlint unavailable. No build/Actions/publication/device setup at this stage; two-app updates/renewal unobserved. [Plan](plans/test-channel.md).
 
-Source research found a concrete GitHub bootstrap limitation: release targets
-changing `.github/workflows/` relative to default require Workflows:write, which
-GITHUB_TOKEN cannot obtain. Add an explicit publisher preflight and document that
-CI configuration must enter default before automatic publication; workflow-changing
-PRs retain build artifacts with an explanatory publication failure. Do not add a
-personal-token workaround, which would also trigger the unchanged stable release
-workflow. Draft assets are inspected through authenticated release listing and
-published by release ID, avoiding the published-release-by-tag lookup for drafts.
+GitHub cannot grant GITHUB_TOKEN Workflows:write for release targets changing workflows relative to default. Added publisher preflight: first land CI changes on default; affected PRs retain artifacts with publication failure. No PAT workaround that could trigger stable CI. Draft assets use authenticated release-ID listing, not published-tag lookup.
 
 
 ## 2026-11-15 — Implement an opt-in iframe-to-VLC trial (2.22.0)
 
-The user requested an actual automatic-capture experiment after clarifying that
-research plans and the disabled compressor gave the installed test copy no new
-web-video behavior. The user reminded us of the accidental fullscreen stream
-capture. This is new authorization to implement that bounded path, superseding
-the earlier research-only scope; it is not authorization for physical-TV work.
+User explicitly moved from research to a capture trial after the installed test app showed no new behavior. This superseded research-only scope without authorizing TV access.
 
-Reuse the existing all-frame fullscreen hook for direct HTTP(S) video offers.
-Add an OFF-by-default shared-style toggle under held-Center Debug options, exposed
-in Debug and the named develop Release app. Bind child offers/replies to native
-WKFrameInfo, validate the video document URL and current source, and fail closed
-if frame-scoped WKContentWorld evaluation is unavailable. Keep cookie/UA/referrer
-handling in the existing native helpers. No parent URL relay, network interceptor
-or new native player is introduced.
+Added OFF-by-default Debug/develop toggle and all-frame fullscreen offers, bound to WKFrameInfo/document/source. Missing frame-scoped WKContentWorld evaluation fails closed. Reused cookies/UA/referrer; no parent relay/new renderer/network interception yet. Muted VLC preparation waited for Playing/advancement, then paused/resampled the leaf, aligned seekable VLC and restored audio. Retained fullscreen; error/15 s timeout returned to site, Back restored position/audio and attempted same-source Play. DRM/Blob/MSE/stale contexts rejected. No owner adapters, Next/Previous or natural continuation.
 
-Prepare shared VLC muted, wait for Playing and advancing time, then accept/pause
-the exact website video, resample position, align seekable VLC and restore audio.
-Retain iframe fullscreen behind VLC. Error/15-second startup timeout returns to
-the website; Back returns position/audio and attempts website Play on the same
-live source. Reject stale source/document replies and detected DRM/Blob/MSE.
-This first trial does not provide Next/Previous, owner adapters or natural episode
-continuation. Select episodes on the website after returning from VLC.
-
-Advance both marketing versions to 2.22.0 and document the experimental feature
-and exact enable/try steps. JavaScript syntax and diff/source inspection passed.
-No app tests, Xcode/CI build, Simulator/TV interaction, installation, Git remote
-push or playback observation ran. Native frame API support, stream authentication,
-startup/audio and restoration are unverified until a built trial is observed.
-The updated plan checkpoint records implementation interfaces and next checks.
+Both marketing settings became 2.22.0. JS syntax/source review only; native frame API, auth/startup/audio/return unverified until a built trial.
 
 
 ## 2026-11-15 — Separate develop icon
 
-The user requested a slightly different beta icon. Add the sibling asset catalog
-`_Project/Browser/Assets.xcassets/Beta App Icon & Top Shelf Image.brandassets`,
-retaining the original white compass layers and supplying a violet background
-with an amber BETA badge. Provide Small (400x240) and Large (1280x768) stacks.
-Use the built-in image_gen editor for the background, then standard asset sizing
-and a flattened preview for visual inspection. Original stable assets and Xcode
-configuration remain unchanged. The develop workflow selects the beta brand with
-one ASSETCATALOG_COMPILER_APPICON_NAME override; that CI change also needs to enter
-default before workflow-changing targets can pass the existing release preflight.
-Keep this change isolated so it can be cherry-picked without the VLC prototype.
-Consolidate with unreleased 2.22.0; no separate version/release is introduced.
+Added sibling Beta App Icon & Top Shelf Image.brandassets with existing white compass, violet #5635BB→#8054DA background and upper-right amber/deep-purple BETA badge. Generated a flat edge-to-edge 5:3 background without rounded corners/shadows/central objects; compass composited separately. Small 400×240 and Large 1280×768 stacks. Private preview: .data/icon-preview.
 
-Image prompt (built-in image_gen; original blue background was the edit target):
-"Make a modest beta variant: change the blue gradient to a rich saturated violet
-gradient (#5635BB upper left to #8054DA lower right). Keep a flat edge-to-edge 5:3
-rectangle without rounded outer corners, margins, shadows or central objects.
-Add a compact amber badge near the upper right with bold deep-purple uppercase
-BETA. A white compass is composited separately. No other text or extra borders."
-Final project assets are in the beta brand catalog above; private preview stays
-under `.data/icon-preview/`. Visual preview and JSON/Bash/diff syntax inspection
-only; no app tests, Xcode build, device action or Git remote push performed.
+Stable assets/project configuration unchanged; develop selects ASSETCATALOG_COMPILER_APPICON_NAME. Workflow change must enter default before publisher preflight passes. Kept separately cherry-pickable, same 2.22.0. Preview/JSON/Bash/source checks only; no build/device/push.
 
 
 ## 2026-11-15 — Trial Back recovery and renderer identification
 
-User reports black fullscreen and Back not returning on the reported website, and asks
-for a way to identify VLC. Exact page and visible-control evidence were requested;
-no physical-TV access is authorized by this report. Source review found the
-browser's global Menu path could consume Back through the retained website
-fullscreen before dismissing visible VLC. Prioritize that modal, add a VLC Menu
-recognizer and restore ancestor iframe layout immediately on exit rather than
-waiting for child acknowledgement. Experimental close/fallback also exits the
-parent fullscreen. Require hasVideoOut/nonzero videoSize plus advancing time for
-handoff acceptance; keep a visible startup countdown and independent 15-second
-deadline. Label native/website headers VLC/Website, including native loading.
+User reported black fullscreen/Back failure and requested renderer identification; exact page/control evidence was missing. Global Menu could consume Back via retained website fullscreen before visible VLC. Prioritized VLC modal, added Menu recognizer and immediate ancestor-layout restoration; close/fallback exits parent fullscreen. Acceptance required video output/nonzero size plus advancing time, a visible countdown and independent 15 s deadline. Headers temporarily identified VLC/Website.
 
-Consolidate into unreleased 2.22.0; develop run/build metadata distinguishes this
-trial update. Validate the production bridge via the webkit-testbench extractor
-and syntax compilation, plus source/diff inspection. No app tests, native build,
-website/TV playback reproduction or Git remote push in this turn. These are
-code-path fixes and diagnostic UI, not proof the site's missing picture is fixed.
-See the trial feedback checkpoint in plans/automatic-web-video-vlc.md.
+Same 2.22.0; production extraction/syntax/source checks only, no native build/site/TV reproduction. These code paths did not prove the missing-picture symptom fixed. [Checkpoint](plans/automatic-web-video-vlc.md).
 
 
 ## 2026-11-15 — Find and restore the accidental iframe capture entry
 
-At the user's request search Git history after the trial still failed to capture.
-The committed 7416ee4 bridge opened controlled video on Center in all frames as
-well as on fullscreen, relaying child offers through the selected parent chain.
-45862ce restricted both entry points to top. The 6dd2e7c trial restored child
-fullscreen offers but left __browserTVOpenControlledVideo top-only. Restore that
-missing controlled-click entry under the experiment flag. Deliver native settings
-at document start, propagate them through validated parent/child relationships
-and broadcast menu changes; keep native preference/window checks authoritative.
-Add numeric native offer/document-mismatch logs. Keep frame-bound native context
-validation and single-source behavior; do not revive the unbuilt continuation draft.
+Git comparison: 7416ee4 allowed controlled-video Center/fullscreen in all frames with selected-chain relay; 45862ce restricted both to top. Trial 6dd2e7c restored child fullscreen but left __browserTVOpenControlledVideo top-only. Restored controlled-click entry under opt-in, settings at document start with validated frame propagation, authoritative native window/preference checks and numeric offer/mismatch events. Kept native context/single-source guards; did not revive unbuilt continuation.
 
-Consolidate into unreleased 2.22.0. Current bridge extraction/JavaScript syntax and
-diff/source checks passed. No app tests, native build or real-site/TV reproduction.
-The historical code difference is established; success on the user's site remains
-unverified. Push this completed stage to the working PR under standing permission.
-The integration plan records exact commits, differences and next observations.
+Same 2.22.0. Extraction/syntax/source checks only; historical difference proved, site success not yet verified. Completed stage pushed to the working PR under standing authorization. [Plan](plans/automatic-web-video-vlc.md).
 
 
 ## 2026-11-15 — Make the installed trial build identifiable
 
-The user reports another unsuccessful capture attempt, then asks to see whether
-the installed app is fresh. The precise installed trial build was not identified
-in that report. Keep capture failure unresolved rather than claiming success from
-CI or source changes. Show marketing version, CFBundleVersion and the available
-short CI checkout SHA in the native menu footer; mark the separately named test
-IPA as Beta. The develop workflow already supplies a unique run.attempt build
-number, so no workflow change or master synchronization is necessary.
+After another unidentified-build failure report, added menu marketing version, CFBundleVersion and short CI checkout SHA; test identity shows Beta. Existing run.attempt metadata required no workflow change. Replaced retired no-op archive phase with an always-running BuildRevision.txt output phase under existing sandbox; only validated hexadecimal GITHUB_SHA is written, empty local stamps omit SHA. This identifies the actual PR merge checkout, not assumed head.
 
-Replace the retired archive-only no-op version phase with an always-running
-metadata phase declaring BuildRevision.txt as its sole bundle output, compatible
-with the existing script sandbox. Record only a validated hexadecimal GITHUB_SHA;
-local builds without it write an empty stamp and omit the SHA in UI. This is the
-actual PR merge revision built by Actions, not an invented PR-head identifier.
-No source checkout access, signing change, online updater or credentials are used.
-Consolidate menu identification into unreleased 2.22.0; retain the technical source
-build number and the existing CI override.
-
-Validation: decoded build-script sh syntax and diff/source inspection. No app
-tests, local Xcode build or on-device footer observation. Push the completed
-stage to the working PR; CI must establish the build before the user's next
-atvloadly update. The earlier failed site-capture observation remains pending
-exact-page and renderer/native-stage evidence.
+Same 2.22.0/technical source number; no signing/update/network/credential behavior change. Shell syntax/source review only; footer/device/capture remained unverified. Stage pushed for CI before user update.
 
 
 ## 2026-11-15 — Confirm the historical accidental capture route on live WebKit
 
-The user rejected further unconfirmed trial pushes and requested the original
-context rather than another designed extractor. Existing history places the
-observation during Ad Block work, after shared VLC was attached to the generic
-all-frame fullscreen hook for ordinary web video/MDN controls. 7416ee4 is the first
-committed all-frame VLC path; 45862ce later restricts it. The original accidental
-iframe route was not a site-specific stream extractor or the unbuilt later draft.
+User rejected further unconfirmed trial pushes. History tied accidental capture to generic all-frame fullscreen, first committed in 7416ee4 and restricted in 45862ce, not a site extractor or unbuilt continuation.
 
-Run live Example C on visible Linux WebKit. Scrolling into the player triggers
-lazy playlist/iframe loading, revealing 440 items and a direct HTTPS source.
-PlayerJS controls=false disproves treating the standard-controlled-video Center
-entry as the sole explanation. Ordinary Play returns media error 4/not found on
-Linux for two voice sources; that backend failure does not establish TV failure.
-With current production JS and only an ON setting simulation, a real fullscreen
-click emits a child-frame native request matching the real video URL. With the
-complete unchanged 7416ee4 bridge, the same action emits a matching request from
-the top document, relayed through the real iframe chain. No native acceptance or
-playback is simulated. This is meaningful discovery/transport evidence, not a
-VLC playback success or a proved native rejection cause.
+Visible Example C lazy-loaded 440 playlist items and a direct HTTPS source. PlayerJS controls=false disproved Center as the sole explanation. Linux Play failed media error4 for two voices; this did not establish TV failure. A real fullscreen click with current production JS/ON simulation emitted a matching child offer; unchanged 7416ee4 emitted the matching top-relayed offer. No native acceptance/playback was simulated.
 
-Correct the earlier overconfident focus on Center. Preserve the run IDs, private
-driver and native-vs-web boundary in plans/automatic-web-video-vlc.md. No app code,
-version change, native build, physical-TV action or remote push during this work.
-Keep the user out of another TV trial until the relevant correction has evidence.
+Corrected earlier overconfidence about Center. Preserved run provenance in [the plan](plans/automatic-web-video-vlc.md); no code/build/TV/push. Discovery/relay evidence only.
 
 
 ## 2026-11-15 — Restore experimental iframe capture through the main document
 
-Restore the selected-frame relay from the original 7416ee4 fullscreen bridge,
-retaining the opt-in gate and validated HTTP(S) media context. Replace direct
-child-frame native evaluation with main-document requests and routed replies.
-Wait for a leaf acknowledgement and resample its position after pausing before
-activating prepared VLC audio. Keep the existing bounded startup and Back recovery.
+Restored 7416ee4 selected-frame relay with opt-in/HTTP(S) context guards. Replaced direct child evaluation with main requests/routed replies. Wait for leaf pause acknowledgement and resample time before activating prepared audio; retain bounded startup/Back handling.
 
-Live UAKino with the production bridge emitted one main-document offer containing
-the exact real video URL and leaf document URL. Explicitly simulated native replies
-confirmed pending -> pause acknowledgement, close position/volume/mute restoration,
-and deleted-session rejection. A supplied two-hop iframe fixture additionally
-confirmed changed-source rejection and experiment-OFF suppression. These are WebKit
-bridge observations; native tvOS receipt, compilation and VLC playback remain
-unverified. The stand's Linux media backend is not a TV playback verdict.
-See [the implementation checkpoint](plans/automatic-web-video-vlc.md).
+Actual UAKino production bridge emitted one correct top offer with video/leaf URLs. Simulated replies passed pending→pause ACK, close time/volume/mute and deleted-session rejection; two-hop fixture passed source-change rejection/OFF suppression. WebKit bridge evidence only, not native receipt/build/VLC success. [Checkpoint](plans/automatic-web-video-vlc.md).
 
 ## 2026-11-15 — User confirms iframe capture on TV
 
-After delivery of successful develop Build 10.1 (2.22.0, source 688d411), the
-user reported that capture worked. This confirms the user-observed capture
-outcome for the restored main-document relay. Playback continuity, audio,
-Back restoration and episode changes were not separately reported. No agent
-inspection of the physical TV was performed.
+User confirmed capture after successful develop Build10.1, 2.22.0 source688d411. This accepted the restored main relay for that workflow; continuity/audio/Back/episodes were not separately reported. No agent TV inspection.
 
 
 ## 2026-11-15 — Generic iframe completion and less intrusive preparation
 
-User reports roughly five seconds of black during capture and End/Next leaving
-VLC stopped in fullscreen; Back lets the website advance. The user asks to remove
-VLC/Website prefixes and explicitly prefers generic video behavior before any
-player-specific integration.
+User reported ~5 s black capture and End/Next leaving VLC stopped; Back let the site advance. Requested removal of renderer prefixes and generic behavior before player-specific integration.
 
-Keep the website visible beneath muted VLC preparation, shorten experimental
-buffering/readiness polling and avoid a redundant seek for small drift. Return
-experimental End/Next and natural EOF to the same HTML video near its end outside
-fullscreen, allowing its real ended listener to run. Preserve direct-main replay
-and torrent behavior. Remove temporary player-identification title prefixes.
+Kept site visible under muted preparation, shortened polling and avoided small-drift seek. Trial End/Next/natural EOF returned the same HTML video near EOF outside fullscreen for a real ended event; direct-main replay/torrents preserved. Removed VLC/Website labels.
 
-The unchanged live UAKino still supplies the exact media URL through the relay.
-A supplied decoded HTML video fixture produced a trusted ended event after the
-production completion reply and passed fullscreen/audio/repeat-completion checks;
-nested-frame regression checks also passed. Native replies were simulated. Attempts
-to substitute media inside real PlayerJS failed to establish a site transition on
-Linux and were stopped; no PlayerJS-specific code entered the implementation.
-Native transition duration and UAKino episode advancement require user observations.
-See [the checkpoint](plans/automatic-web-video-vlc.md).
+UAKino source relay still matched. Decoded fixture passed trusted ended/fullscreen/audio/duplicate guards and nested regression, with native replies simulated. Real PlayerJS media substitution did not prove transition and was stopped. No PlayerJS-specific implementation; native delay/UAKino advancement pending. [Plan](plans/automatic-web-video-vlc.md).
 
 
 ## 2026-11-15 — Restore the original VLC cone in the shared player header
 
-The user withheld further pushes after f46c163 and requested the earlier torrent
-VLC icon in the shared player's header. Recover the original monochrome vector
-cone geometry from BrowserVLCButtonIcon in 7416ee4's parent, reuse the existing
-cached template-glyph renderer, and place a 30-point cone before the title with a
-12-point gap. This applies to both web and torrent playback; website panels keep
-their plain titles. No raster generation, new playback behavior, native build or
-UI verification was performed for this small visual change. Keep it local until
-an explicit push request; Build 11.1 already in CI contains f46c163 and excludes it.
+Under the user's push hold after f46c163, restored BrowserVLCButtonIcon geometry from 7416ee4's parent via cached template renderer: 30-point cone, 12-point title gap for web/torrent; website headers unchanged. No raster generation/build/UI check. Kept local; Build11.1 already contained f46c163 without this change.
 
 ## 2026-11-15 — Use the browser page title in VLC
 
-The user requested the page title from the browser's top bar beside the VLC cone.
-Read the originating BrowserWebView.title when opening shared web playback,
-falling back to its page host, instead of the iframe-supplied document title.
-Torrent file titles remain unchanged. This small local UI change was not built
-or tested; no push was performed under the current hold. Keep version 2.22.0.
+Under the same hold, changed shared web VLC title to originating BrowserWebView.title, then host fallback, instead of iframe title. Torrent filenames unchanged. Same 2.22.0; no build/test/push.
 
 
 ## 2026-11-15 — Contextual track icons and optional fullscreen exit
 
-The user asks whether completion must leave fullscreen, requests hiding irrelevant
-Audio/Subtitles controls, and confirms the third icon should toggle automatic exit
-rather than exit immediately. Keep all changes local under the existing push hold.
+User requested contextual Audio/Subtitles icons and an automatic-exit toggle, not immediate exit. Added 68-point icons: Audio for >1 nonnegative track, Subtitles for >=1; retained named menus/selection/accessibility, collapsed hidden widths and right-edge accessories. Trial-only inward-arrow toggle used global AutomaticallyExitIframeFullscreen, default ON, green/gray tint without badge per user request.
 
-Replace text track selectors with shared 68-point icon buttons. Show Audio for more
-than one nonnegative track ID; show Subtitles for at least one. Retain named menus,
-selected-track checks and accessibility labels/values. Hidden arranged views use
-collapsible width constraints. Keep transport centered and the track/toggle group
-at the right edge. Show an inward-arrow exit toggle only for experimental iframe
-return-on-end playback. Persist AutomaticallyExitIframeFullscreen globally, default
-ON. Use green/gray icon tint with accessibility ON/OFF; the user explicitly requests
-icons for all three controls rather than a visible textual toggle badge.
-
-At Next/EOF return, apply the setting to parent fullscreen cleanup. Back and failed
-startup still always clean up. The website's own fullscreen decisions are retained;
-no player-specific adapter or synthetic ended event is added.
-
-A generic decoded WebM fixture passed both exit and retain-fullscreen completion
-paths with one trusted ended event, restored audio and duplicate-completion
-rejection. Native replies and the native preference branch were modeled in the
-stand. This verifies bridge compatibility, not UIKit menus, preference persistence,
-focus, native compilation or a specific website's next episode. No native build,
-device work or push. Private evidence: WebKit run
-2026-11-15T14-35-44.494Z-8fdc6fb7, check-fullscreen-completion.mjs.
+Setting applied to Next/EOF parent cleanup; Back/failure always exited. Site fullscreen decisions remained independent. Generic decoded WebM passed exit/retain, trusted ended, restored audio and duplicate rejection (2026-11-15T14-35-44.494Z-8fdc6fb7, check-fullscreen-completion.mjs), with native replies/preference modeled. No UIKit/menu/persistence/site-next verification or build/push; changes remained local. Later per-site Keep fullscreen superseded this global UI.
 
 
 ## 2026-11-15 — Live Teleportal and UASerials HLS capture
@@ -2400,73 +1978,115 @@ Play/Pause focus with the existing panel logic.
 
 ### Expose VLC Night Mode
 
-Reuse the checked compressor factory with the existing fixed preset for a
-session-scoped Night Mode toggle, OFF by default. Keep Debug argument
-diagnostics and make ON available independently of build channel. Reopening
-at the current position shares the quality-change path and does not release
-website ownership or replace the torrent range server. If configuring the
-filter fails, leave the active player unchanged. Native compilation and
-listening checks were not requested; audible behavior remains unverified.
+Added a session-scoped ON/OFF toggle through the checked factory, initially OFF and available across channels. Reopening preserves position, website ownership and torrent transport; failed configuration retains the active player. Source-only; listening unverified.
 
 
 ### Add Night Mode presets and repeatable compressor diagnostics
 
-Create `feature/night-mode-diagnostics-presets` on user request. Keep these
-changes in the existing unreleased 2.22.4 entry. Replace the binary Night Mode
-toggle with the shared native playback-menu pattern: Off, Soft and Hard,
-default Off per session. Soft preserves the previous -11 dB threshold, 4:1
-ratio and +7 dB makeup; Hard uses -18 dB, 8:1 and +10 dB. Both retain 25 ms
-attack, 100 ms release, 5 dB knee and 0.2 RMS/peak. These are implementation
-presets, not listening-validated loudness targets. Restore the previous menu
-selection when replacement-player configuration fails.
+On feature/night-mode-diagnostics-presets, replaced the toggle with Off/Soft/Hard in unreleased 2.22.4. Soft: −11 dB, 4:1, +7 dB; Hard: −18 dB, 8:1, +10 dB. Both: 25 ms attack, 100 ms release, 5 dB knee, 0.2 RMS/peak. Failed replacement restores selection. These were not listening-validated presets.
 
-Inspect the pinned local VLC `src/modules/modules.c` and
-`modules/audio_filter/compressor.c`. Recognize exact module-selected,
-module-removed and initialized messages independently of the context module
-name, with whitespace normalization. Retain only allowlisted numerical facts.
-Repeat accumulated initialization, selection, removal, skip and pipeline-error
-counts plus observed PCM status every 15 seconds and before changing modes.
-This preserves evidence in a later snapshot if an individual outgoing record
-is dropped. A missing callback still cannot prove filter absence, and module
-selection/initialization does not measure samples or audible compression.
+Pinned VLC modules/audio_filter/compressor.c and src/modules/modules.c supplied exact selected/removed/initialized message matching. Added numeric cumulative PCM/filter/error snapshots every 15 s and before toggles to retain evidence across dropped records. They do not measure audible processing.
 
-The preceding capture of beta 2.22.4 Build 66.1 (`3aefa17`) accepted ON,
-reported 48 kHz PCM and continued audio decoding for approximately 15 seconds.
-Its sequence was continuous during the toggle; five dropped records belonged
-to the earlier pre-roll. No compressor initialization marker appeared. Do not
-attribute that missing marker to dropped records during this toggle.
+Earlier Build 66.1 (3aefa17) accepted ON, reported 48 kHz PCM and continued decoding for about 15 s. No initialization marker appeared; the toggle sequence was continuous. Five dropped records belonged to pre-roll and cannot explain that absence. No new build/runtime/listening checks; the proposed Off/Soft/Hard comparison was superseded by the next toggle decision.
 
-No builds, tests, delivery or new runtime checks were requested or performed.
-Next device observation: record Off → Soft → Hard on the same segment at fixed
-volume, allow at least one 15-second summary per enabled mode, and compare
-selection/initialization/removal/error counts with decoded-audio progress.
-Native compilation and subjective listening remain pending.
+### Remember Night Mode between episodes (2.22.4)
+
+User reported reset between episodes: every controller started OFF. Persist successful explicit choices in BrowserPreferencesStore and load them in the common web/torrent initializer. Default remains OFF; failed configuration preserves the saved choice. Persistence includes restarts and is independent of the former Debug arguments. Commit d260198, unreleased 2.22.4, source-only. Episode/new-torrent/restart observations remain pending. Initially local on feature/nignt-mode-fix because no agreed beta PR destination was open.
 
 
 ### Return Night Mode to a single stronger toggle
 
-The user requested removal of Soft/Hard and a single stronger Night Mode
-preset, with internet research. Restore the shared playback toggle and retain
-all cumulative diagnostic counters. Continue the existing unreleased 2.22.4
-entry on `feature/night-mode-diagnostics-presets`.
+User rejected Soft/Hard and requested one stronger toggle. References: [OBS](https://obsproject.com/kb/compressor-filter/) defaults (−18 dB, 10:1, 6 ms attack, 60 ms release), [Audacity](https://www.audacityteam.org/manual/effects/volume-and-compression/compressor/) for smoothing/makeup, and pinned VLC parameter bounds. Audacity lookahead was not copied.
 
-Review [OBS's compressor documentation](https://obsproject.com/kb/compressor-filter/),
-which specifies defaults of -18 dB threshold, 10:1 ratio, 6 ms attack and 60 ms
-release; this is a general compressor reference, not a movie-night preset.
-Review [Audacity's compressor manual](https://www.audacityteam.org/manual/effects/volume-and-compression/compressor/)
-for threshold/ratio, smoothing and makeup behavior, and confirm supported
-parameter bounds in the pinned local VLC compressor source. Do not copy
-Audacity's lookahead or assume its compressor matches VLC's implementation.
+Project preset: −24 dB, 10:1, 6 ms attack, 250 ms release, 4 dB knee, 0.2 RMS/peak, +12 dB makeup. Lower threshold engages more of the mix; longer release smooths recovery; makeup raises quiet and compressed output. Neither a published movie preset nor a brickwall limiter. Initially retained Debug overrides/counters and failure rollback. Same branch/version; source-only. Fixed-volume OFF/ON listening remains unverified.
 
-Adapt the strong OBS baseline to -24 dB threshold, 10:1 ratio, 6 ms attack,
-250 ms release, 4 dB knee, 0.2 RMS/peak and +12 dB makeup. The lower threshold
-engages compression across more of the mix; the longer release is intended
-to smooth recovery between effects. Makeup raises quiet content as well as
-compressed output. This is a project-selected adaptation, not a published
-or listening-validated movie preset, and is not a brickwall limiter.
-Keep Debug makeup overrides, with the new 12 dB default. Restore the old
-active selection if replacement configuration fails.
+### Retain the VLC session across temporary disappearance (2.22.4)
 
-Review the source diff only; no build, automated tests, delivery or listening
-checks were requested or performed. Next observation remains a same-segment
-OFF/ON comparison at fixed playback volume, including compressor summaries.
+User clarified Home → return, not Back → website replay. viewWillDisappear unconditionally stopped VLC/HTTP, invalidated controls and prepared website return; playbackStarted then blocked restart. Restrict teardown to actual dismissal; retain input, session, timer and ownership on temporary disappearance. Deactivation still pauses. Commit ec2c6c8, source-only, same 2.22.4/local branch.
+
+Whether Home invokes that path on the user's TV remains unproven. Pending: Home/return/Play and Back on web/torrent inputs, including already paused media. Linux cannot verify UIKit lifecycle. No persistent web resume storage was added; process termination/new-launch restoration is outside this fix.
+
+
+### Remove routine instrumentation, retain the paired logging transport (2.22.4)
+
+User requested removing existing instrumentation while retaining the sending mechanism. This superseded the rule to retain diagnostic scaffolding. Commit ba39a4c removed app log producers, source-URL sending, compressor parsing/counters, startup polling, website storage/DOM hooks, local files/preferences logs, reports, runtime reflection and background probes/probe-only task requests.
+
+Retained paired HTTPS delivery, certificate pinning, independent switches and bounded async queue. BrowserDebugLog is the shared entry point: paired stream only, no category allowlist/local persistence; uniform 2048-code-unit limit. Old device artifacts are not deleted. Renamed the still-functional authentication token to mediaBridgeToken. Vendor sources stay intact; uBO debug emission is disabled while Coverage remains.
+
+Preserved actual background transfer/checkpoint/expiration behavior, SQLite operations previously inside logging conditions, silent audio and decoder statistics used to reject failed starts. Updated logging/user/torrent guides and agent rules. Source review only: no build, stand, device, transport/menu/playback verification. Same unreleased 2.22.4; initially local pending a Git destination.
+
+
+### Backlog review decisions — 2026-11-29
+
+The user requested individual explanations before deciding each old proposal.
+These were planning decisions, not implementation requests:
+
+| Item | Decision and reason |
+| --- | --- |
+| VLC startup stutter | Closed by user confirmation: forced high bitrate fixed it. This did not change the saved default or constitute an agent A/B test. |
+| Further uBlock expansion | Removed: present behavior meets the user's needs. |
+| Keep Alive | Deferred: currently unused. |
+| Login after restart | Untested; no confirmed account-persistence defect. Earlier controlled cookie fixtures retain their recorded scope. |
+| Generic tab-restoration task | Removed: no concrete user-recognized failure; no claim of exhaustive verification. |
+| History text search | Rejected: typing on TV is inconvenient. |
+| History navigation | Low priority; combine Today/Last 7 Days/All, date headings and return to newest records in one item. |
+| History selection/bulk deletion | Keep as unclear: already implemented, desired improvement unspecified. |
+| Contextual hints and icon explanations on focus | Rejected; existing guide, labels and accessibility names remain. |
+| Nonmodal action feedback | Low priority; e.g. Added to Favorites without OK or focus capture. |
+| Dialog focus and Back/Menu | Removed after user reports they work correctly. |
+| Favorites grid and fallback thumbnails | Medium priority, one item; use site name/domain/icon when no screenshot is available. |
+| Address suggestions | Medium priority; prefix matches from history/favorites, selected with the remote. |
+| Page magnet/.torrent list | Medium priority; choose links without precise pointer targeting. |
+| Generic WebKit reorganization | Removed: DOM/navigation services, input/tab/menu/page coordinators, external media bridge and shared playback session/panel already exist. Further source splitting has no requested scope. |
+
+Current priorities are maintained in [ROADMAP.md](ROADMAP.md). Old plan
+Next/Remaining instructions do not reactivate work.
+
+### Stop resetting cursor shape between asynchronous hover replies (2.22.4)
+
+User accepted movement smoothness but reported cursor-type blinking and requested
+an immediate fix. handleTouchesMoved reset to the arrow before each asynchronous
+hover reply restored the hand. Commit 7aad6f3 removes that intermediate reset;
+retains coalescing, point/generation guards, movement and edge scrolling. Native
+tab overview sets its final shape directly. Source-only; TV symptom unverified.
+Same unreleased 2.22.4. Initially local because no agreed beta PR was open.
+
+
+## Documentation maintenance — 2026-11-29
+
+The user requests shorter current documentation while preserving useful history.
+Retain all existing history entries and historical-plan bodies; add navigation
+and historical status labels. Shorten the index, handoff, backlog and current
+cleanup/transport/compressor references. Correct the guide's stale version line.
+Do not duplicate records in new archive/index files. The user requests concise,
+formal wording and a Git push after completion. No app code, version, build,
+test, device operation or release change is included in this documentation stage.
+
+Review confirmed retention of the complete pre-cleanup history and unchanged
+bodies of 25 historical plans. Six current references total 123 lines, previously
+279. Local Markdown destinations and whitespace were reviewed. No app checks
+were run; the documentation stage is committed separately before the requested
+Git push of the current branch.
+
+
+### Remove the failing graphify hook
+
+The user requests removal of the failing PreToolUse hook. Delete the single-hook
+.codex/hooks.json and its AGENTS.md description. The configured command was
+graphify hook-check; graphify was absent from the observed PATH, but the hook's
+own error output was unavailable. Optional graphify skills/data are retained.
+
+### Correct the development version to 2.22.5
+
+The user identified the missing increment. GitHub confirms v2.22.4 was published
+on 2026-11-29 at 13:28:44Z from 1d80d079dead43f0f50c5bce8d91b29e95cedf6a.
+Earlier unreleased-2.22.4 assumptions in this branch were therefore incorrect.
+Set both marketing versions to 2.22.5. Restore the published 2.22.4 changelog;
+place stronger compression, persistence/cursor/VLC fixes and logging removal in
+2.22.5. Technical build number unchanged. No tests, build or release performed.
+
+### Remove the separate session handoff
+
+User requested deleting SESSION_HANDOFF.md because the development log already
+serves continuation. Removed the file and index link. Its current state was
+already covered by history, backlog and delivery guides; no replacement created.

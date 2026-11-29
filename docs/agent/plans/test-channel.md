@@ -1,5 +1,7 @@
 # Automatic Apple TV test channel
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Outcome and acceptance
 
 PRs with the exact label `deploy to develop` build Apple TV Release without

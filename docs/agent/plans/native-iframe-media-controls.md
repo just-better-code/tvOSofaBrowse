@@ -1,5 +1,7 @@
 # Native fullscreen iframe media controls
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Request: 2026-10-11. Implementation: 2.19.0. Runtime observation pending.
 
 ## Direction decision — 2026-10-11

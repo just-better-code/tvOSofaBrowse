@@ -1,7 +1,6 @@
 #import "BrowserTorrentLibraryViewController.h"
 
 #import "BrowserTorrentManager.h"
-#import "BrowserPreferencesStore.h"
 #import "BrowserVLCPlayerViewController.h"
 #import "BrowserWebView.h"
 #import "BrowserTVAppearance.h"
@@ -23,7 +22,6 @@ static NSArray<NSHTTPCookie *> *BrowserTorrentCookiesForURL(NSArray<NSHTTPCookie
 }
 
 static NSInteger const kTorrentRowActionIconTag = 9902;
-
 
 @interface BrowserTorrentDownloadDelegate : NSObject <NSURLSessionTaskDelegate>
 @property (nonatomic, copy) NSArray<NSHTTPCookie *> *cookies;
@@ -266,7 +264,6 @@ completionHandler:(void (^)(NSURLRequest *))completionHandler {
     self.visibleEntries = [sortedFolders arrayByAddingObjectsFromArray:files];
     if (self.visibleEntries.count == 0 && self.files.count > 0) {
         self.visibleEntries = self.files;
-        BrowserDebugLog(@"[TorrentState] folder grouping fallback files=%lu", (unsigned long)self.files.count);
     }
 }
 
@@ -306,7 +303,7 @@ completionHandler:(void (^)(NSURLRequest *))completionHandler {
     if (self.displayedRowCount != count || ![(self.displayedIdentifier ?: @"") isEqualToString:displayKey]) {
         self.displayedRowCount = count;
         self.displayedIdentifier = displayKey;
-        if (details) BrowserDebugLog(@"[TorrentState] library files=%lu visible=%lu", (unsigned long)self.files.count, (unsigned long)self.visibleEntries.count);
+
         [self.tableView reloadData];
     } else {
         for (UITableViewCell *cell in self.tableView.visibleCells) {

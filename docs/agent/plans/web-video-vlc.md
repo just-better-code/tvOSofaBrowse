@@ -1,5 +1,7 @@
 # Direct web video in the existing VLC container
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Request: 2026-10-11. The user chose automatic VLC playback when requesting fullscreen for a video exposing a direct HTTP(S) URL. Retain website playback/unified controls for blob/MSE or inaccessible sources; retain torrent VLC. Do not restore the removed AVPlayer or its menu toggle.
 
 ## Work

@@ -1,5 +1,7 @@
 # Iframe streams in VLC: retained investigation
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Date: 2026-10-11. Final user decision: keep iframe playback in the website player and stop repeat playback tests. The iframe-to-VLC experiment is disabled in 2.21.3. Do not resume it without a new request.
 
 Follow-up request, 2026-11-10: investigate automatic stream discovery as the

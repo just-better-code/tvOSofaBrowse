@@ -1,5 +1,7 @@
 # Unified playback controls, episode routing and metadata
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Goal and invariants
 
 Unify app-owned controls and website episode routing while keeping WebKit and VLC as separate playback engines. Website controls and playlist ownership remain unchanged. Do not force website auto-advance or fullscreen retention. Preserve the 0.1 s capture threshold, immediate visible VLC, paused mid-Back return, separate genuine EOF path, native focus/held seeking and per-site preferences.

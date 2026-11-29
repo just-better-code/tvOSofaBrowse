@@ -1,5 +1,7 @@
 # Branch stabilization and maintenance
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Authorized scope: fix preparation reloads, retain native protection on failure, preserve ordered Center clicks; then extract Ad Block service, reduce per-frame rule data, and provide pinned uAssets refresh/cache maintenance. Build/install/launch on Simulator after each completed stage and commit separately. No physical TV work, remote push, merge or application tests requested.
 
 1. Stabilize asynchronous preparation and ordered input. Build/deliver before documentation; retain unreleased 2.21.0.

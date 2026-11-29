@@ -1,5 +1,4 @@
 #import "BrowserTorrentManager.h"
-#import "BrowserPreferencesStore.h"
 
 #import <libtorrent/add_torrent_params.hpp>
 #import <libtorrent/download_priority.hpp>
@@ -69,7 +68,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
 @property (nonatomic) NSMutableSet<NSString *> *appliedFileSelections;
 @property (nonatomic) NSMutableSet<NSString *> *pendingFileSelections;
 @property (nonatomic) NSMutableDictionary<NSString *, NSNumber *> *activePlaybackFiles;
-@property (nonatomic) NSMutableDictionary<NSString *, NSNumber *> *lastLoggedFilePercent;
 @property (nonatomic) NSTimer *resumeTimer;
 @property (nonatomic) NSMutableDictionary<NSString *, NSDate *> *lastResumeRequest;
 @property (nonatomic) NSMutableSet<NSString *> *completedResumeRequested;
@@ -98,7 +96,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         _appliedFileSelections = [NSMutableSet set];
         _pendingFileSelections = [NSMutableSet set];
         _activePlaybackFiles = [NSMutableDictionary dictionary];
-        _lastLoggedFilePercent = [NSMutableDictionary dictionary];
         _lastResumeRequest = [NSMutableDictionary dictionary];
         _completedResumeRequested = [NSMutableSet set];
         _pendingResetSources = [NSMutableDictionary dictionary];
@@ -139,12 +136,10 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         {(char const *)data.bytes, (std::ptrdiff_t)data.length}, ec);
     NSString *savedHash = BrowserTorrentHashString(saved.ti ? saved.ti->info_hash() : saved.info_hash);
     if (ec || ![savedHash isEqualToString:hash]) {
-        BrowserDebugLog(@"[TorrentState] resume rejected code=%d", ec.value());
         return NO;
     }
     params = std::move(saved);
     params.save_path = self.storagePath.UTF8String;
-    BrowserDebugLog(@"[TorrentState] resume loaded bytes=%lu", (unsigned long)data.length);
     return YES;
 }
 
@@ -164,33 +159,14 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
             if (!sources[hash]) continue;
             std::vector<char> bytes = lt::write_resume_data_buf(saved->params);
             NSData *data = [NSData dataWithBytes:bytes.data() length:bytes.size()];
-            BOOL written = [data writeToFile:[self resumePathForHash:hash] atomically:YES];
-            BrowserDebugLog(@"[TorrentState] resume saved=%d bytes=%lu", written, (unsigned long)data.length);
-        } else if (auto *failed = lt::alert_cast<lt::save_resume_data_failed_alert>(alert)) {
-            BrowserDebugLog(@"[TorrentState] resume save failed code=%d", failed->error.value());
+            [data writeToFile:[self resumePathForHash:hash] atomically:YES];
         }
     }
     for (lt::torrent_handle const& handle : _session->get_torrents()) {
         if (!handle.is_valid()) continue;
         [self applyStoredFileSelectionsForHandle:handle];
         lt::torrent_status status = handle.status();
-        BrowserDebugLog(@"[TorrentState] tick metadata=%d progress=%.4f down=%d peers=%d paused=%d",
-            status.has_metadata, status.progress, status.download_payload_rate,
-            status.num_peers, bool(status.flags & lt::torrent_flags::paused));
         if (!status.has_metadata) continue;
-        auto info = handle.torrent_file();
-        if (info) {
-            std::vector<std::int64_t> fileProgress;
-            handle.file_progress(fileProgress);
-            int count = std::min(3, info->files().num_files());
-            for (int index = 0; index < count; ++index) {
-                lt::file_index_t fileIndex(index);
-                std::int64_t size = info->files().file_size(fileIndex);
-                std::int64_t downloaded = index < fileProgress.size() ? fileProgress[index] : 0;
-                BrowserDebugLog(@"[TorrentState] tick fileIndex=%d priority=%d downloaded=%lld size=%lld",
-                    index, int(handle.file_priority(fileIndex)), (long long)downloaded, (long long)size);
-            }
-        }
         NSString *hash = BrowserTorrentHashString(handle.info_hash());
         if (!sources[hash]) continue;
         BOOL complete = status.state == lt::torrent_status::finished || status.state == lt::torrent_status::seeding;
@@ -271,7 +247,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         lt::torrent_handle restored = [self handleForIdentifier:hash];
         if (restored.is_valid()) restored.force_recheck();
     }
-    BrowserDebugLog(@"[TorrentState] reset completed success=%d", deletionError == nil);
     if (completion) completion(deletionError);
 }
 
@@ -300,7 +275,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
                 [entry removeObjectForKey:@"resetPending"];
                 updated[hash] = entry;
                 [updated writeToFile:self.indexPath atomically:YES];
-                BrowserDebugLog(@"[TorrentState] interrupted reset recovered with recheck");
             }
         }
     }];
@@ -443,7 +417,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
                 source[@"selectionPolicy"] = @"manual";
                 sources[hash] = source;
                 [sources writeToFile:self.indexPath atomically:YES];
-                BrowserDebugLog(@"[TorrentState] restored manual start for single-file torrent");
             }
         }
         skipped = [self.skippedFilesByHash[hash] copy];
@@ -534,7 +507,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
     [order exchangeObjectAtIndex:current withObjectAtIndex:(NSUInteger)((NSInteger)current + direction)];
     if (![order writeToFile:self.orderPath atomically:YES]) return NO;
     [self applyStoredQueueOrder];
-    BrowserDebugLog(@"[TorrentState] moved torrent priority direction=%ld", (long)direction);
     return YES;
 }
 
@@ -547,7 +519,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
     lt::file_storage const& storage = info->files();
     std::vector<std::int64_t> progress;
     handle.file_progress(progress);
-    lt::torrent_status torrentStatus = handle.status();
     NSMutableArray *result = [NSMutableArray array];
     for (int i = 0; i < storage.num_files(); ++i) {
         lt::file_index_t index(i);
@@ -557,16 +528,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         file.name = file.path.lastPathComponent;
         file.size = storage.file_size(index);
         file.downloaded = i < progress.size() ? progress[i] : 0;
-        NSInteger percent = file.size > 0 ? (NSInteger)(100.0 * file.downloaded / file.size) : 0;
-        NSString *logKey = [NSString stringWithFormat:@"%@:%d", identifier, i];
-        NSNumber *lastPercent = self.lastLoggedFilePercent[logKey];
-        if (!lastPercent || percent >= lastPercent.integerValue + 5 || percent <= lastPercent.integerValue - 5 ||
-            (percent == 100 && lastPercent.integerValue != 100)) {
-            BrowserDebugLog(@"[TorrentState] fileIndex=%d progress=%ld downloaded=%lld size=%lld state=%d rate=%d",
-                i, (long)percent, (long long)file.downloaded, (long long)file.size,
-                (int)torrentStatus.state, torrentStatus.download_payload_rate);
-            self.lastLoggedFilePercent[logKey] = @(percent);
-        }
         file.padFile = BrowserTorrentIsPaddingFile(storage, index);
         @synchronized (self) {
             file.downloadEnabled = !file.padFile && ![self.skippedFilesByHash[identifier] containsObject:@(i)];
@@ -622,7 +583,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         if (!handle.have_piece(lt::piece_index_t(piece)))
             handle.set_piece_deadline(lt::piece_index_t(piece), (piece - tailFirst) * 250 + 2000);
     }
-    BrowserDebugLog(@"[TorrentState] playback pieces head=%d tail=%d length=%d", first, last, pieceLength);
 }
 
 - (BOOL)setDownloadEnabled:(BOOL)enabled forTorrent:(NSString *)identifier fileIndex:(NSInteger)index {
@@ -668,7 +628,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         handle.resume();
         [self applyStoredQueueOrder];
     }
-    BrowserDebugLog(@"[TorrentState] selected %lu files enabled=%d", (unsigned long)indexes.count, enabled);
     return YES;
 }
 
@@ -699,7 +658,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
     }
     handle.resume();
     [self applyStoredQueueOrder];
-    BrowserDebugLog(@"[TorrentState] enabled all files count=%d", info->files().num_files());
     return YES;
 }
 
@@ -840,7 +798,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         return NO;
     }
     _session->remove_torrent(handle, lt::session::delete_files);
-    BrowserDebugLog(@"[TorrentState] reset requested");
     [self performSelector:@selector(pollResetAlerts) withObject:nil afterDelay:1.0 inModes:@[NSRunLoopCommonModes]];
     return YES;
 }
@@ -899,7 +856,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         BOOL recreated = [manager createDirectoryAtPath:self.storagePath
                             withIntermediateDirectories:YES attributes:nil error:nil];
         if (!removed || !recreated) {
-            BrowserDebugLog(@"[TorrentState] clear failed code=%ld", (long)storageError.code);
             lt::settings_pack settings;
             settings.set_int(lt::settings_pack::alert_mask, int(lt::alert_category::error | lt::alert_category::storage));
             _session = std::make_unique<lt::session>(settings);
@@ -919,7 +875,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         [self.appliedFileSelections removeAllObjects];
         [self.pendingFileSelections removeAllObjects];
         [self.activePlaybackFiles removeAllObjects];
-        [self.lastLoggedFilePercent removeAllObjects];
         [self.lastResumeRequest removeAllObjects];
         [self.completedResumeRequested removeAllObjects];
         [NSUserDefaults.standardUserDefaults removeObjectForKey:BrowserTorrentPlaybackPositionsKey];
@@ -929,8 +884,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         [self restoreSources];
         if (removedCount) *removedCount = count;
         uint64_t after = [self totalTorrentCacheBytes];
-        BrowserDebugLog(@"[TorrentState] cleared downloads files=%lu freed=%llu", (unsigned long)count,
-            (unsigned long long)(before > after ? before - after : 0));
         return before > after ? before - after : 0;
     }
 }
@@ -984,7 +937,6 @@ static NSString *BrowserTorrentHashString(lt::sha1_hash const& hash) {
         if (!handle.is_valid() || !handle.torrent_file()) continue;
         handle.save_resume_data(lt::torrent_handle::save_info_dict);
     }
-    BrowserDebugLog(@"[TorrentState] background resume checkpoint requested");
 }
 
 @end

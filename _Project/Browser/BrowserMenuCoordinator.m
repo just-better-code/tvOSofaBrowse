@@ -17,8 +17,6 @@ static UIColor *MenuTextColor(void) {
     }
 }
 
-static NSString * const kBrowserMediaDiagnosticsLogPrefix = @"[MediaDiagnostics]";
-static NSString * const kBrowserWebKitMediaPrefsLogPrefix = @"[WebKitMediaPrefs]";
 static NSUInteger const kBrowserNavigationToolbarItemCount = 4;
 
 typedef void (^BrowserAdvancedMenuItemHandler)(void);
@@ -1685,182 +1683,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     [self.host browserPresentViewController:alert];
 }
 
-- (NSString *)mediaDiagnosticsJavaScript {
-    return @"(function(){"
-            "function canPlay(type){"
-                "try {"
-                    "var video=document.createElement('video');"
-                    "if (!video || typeof video.canPlayType!=='function') { return 'n/a'; }"
-                    "var value=video.canPlayType(type);"
-                    "return value ? String(value) : '';"
-                "} catch (error) { return 'error'; }"
-            "}"
-            "function mse(type){"
-                "try {"
-                    "if (typeof MediaSource==='undefined' || typeof MediaSource.isTypeSupported!=='function') { return 'n/a'; }"
-                    "return MediaSource.isTypeSupported(type) ? 'yes' : 'no';"
-                "} catch (error) { return 'error'; }"
-            "}"
-            "function probeGlobal(name){"
-                "try {"
-                    "var value=window[name];"
-                    "if (typeof value==='undefined') { return 'undefined'; }"
-                    "if (value === null) { return 'null'; }"
-                    "return typeof value;"
-                "} catch (error) { return 'error'; }"
-            "}"
-            "var video=document.querySelector('video');"
-            "var result={"
-                "href:(window.location && window.location.href) ? String(window.location.href) : '',"
-                "title:(document && document.title) ? String(document.title) : '',"
-                "userAgent:(navigator && navigator.userAgent) ? String(navigator.userAgent) : '',"
-                "platform:(navigator && navigator.platform) ? String(navigator.platform) : '',"
-                "mediaSource:(typeof MediaSource!=='undefined') ? 'yes' : 'no',"
-                "managedMediaSource:(typeof ManagedMediaSource!=='undefined') ? 'yes' : 'no',"
-                "mediaCapabilities:(typeof navigator.mediaCapabilities!=='undefined') ? 'yes' : 'no',"
-                "videoElement:video ? 'yes' : 'no',"
-                "videoSrc:video ? String(video.currentSrc||video.src||'') : '',"
-                "globalMediaSource:probeGlobal('MediaSource'),"
-                "globalManagedMediaSource:probeGlobal('ManagedMediaSource'),"
-                "globalWebKitMediaSource:probeGlobal('WebKitMediaSource'),"
-                "globalSourceBuffer:probeGlobal('SourceBuffer'),"
-                "globalManagedSourceBuffer:probeGlobal('ManagedSourceBuffer'),"
-                "globalWebKitSourceBuffer:probeGlobal('WebKitSourceBuffer'),"
-                "hls:canPlay('application/vnd.apple.mpegurl'),"
-                "mp4H264:canPlay('video/mp4; codecs=\"avc1.42E01E, mp4a.40.2\"'),"
-                "mp4Hevc:canPlay('video/mp4; codecs=\"hvc1.1.6.L93.B0, mp4a.40.2\"'),"
-                "webmVp9:canPlay('video/webm; codecs=\"vp9\"'),"
-                "mp4Av1:canPlay('video/mp4; codecs=\"av01.0.05M.08, mp4a.40.2\"'),"
-                "webmAv1:canPlay('video/webm; codecs=\"av01.0.05M.08\"'),"
-                "mseMp4H264:mse('video/mp4; codecs=\"avc1.42E01E, mp4a.40.2\"'),"
-                "mseWebmVp9:mse('video/webm; codecs=\"vp9\"'),"
-                "mseMp4Av1:mse('video/mp4; codecs=\"av01.0.05M.08, mp4a.40.2\"'),"
-                "mseWebmAv1:mse('video/webm; codecs=\"av01.0.05M.08\"')"
-            "};"
-            "return JSON.stringify(result);"
-           "})()";
-}
-
-- (NSString *)stringValueForDiagnosticsKey:(NSString *)key dictionary:(NSDictionary *)dictionary fallback:(NSString *)fallback {
-    id value = dictionary[key];
-    if ([value isKindOfClass:[NSString class]] && [self stringHasVisibleContent:value]) {
-        return value;
-    }
-    if ([value respondsToSelector:@selector(stringValue)]) {
-        NSString *stringValue = [value stringValue];
-        if ([self stringHasVisibleContent:stringValue]) {
-            return stringValue;
-        }
-    }
-    return fallback;
-}
-
-- (void)presentMediaDiagnostics {
-    BrowserWebView *webView = [self.host browserWebView];
-    if (webView == nil) {
-        UIAlertController *alert = [self browserAlertControllerWithTitle:@"Media Diagnostics"
-                                                                message:@"The page did not return diagnostics data."];
-        [alert addAction:[self browserCancelAction]];
-        [self.host browserPresentViewController:alert];
-        return;
-    }
-    NSUInteger generation = webView.documentGeneration;
-    NSURL *URL = webView.request.URL;
-    [webView evaluateJavaScript:[self mediaDiagnosticsJavaScript] completionHandler:^(NSString *resultString, NSError *error) {
-        NSURL *currentURL = webView.request.URL;
-        if ([self.host browserWebView] != webView || webView.documentGeneration != generation ||
-            !(URL == currentURL || [URL isEqual:currentURL])) { return; }
-        if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) { return; }
-        NSData *data = [resultString dataUsingEncoding:NSUTF8StringEncoding];
-        id object = data != nil && error == nil ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-        NSDictionary *diagnostics = [object isKindOfClass:[NSDictionary class]] ? object : nil;
-        if (diagnostics == nil) {
-            UIAlertController *alertController = [self browserAlertControllerWithTitle:@"Media Diagnostics"
-                                                                               message:@"The page did not return diagnostics data."];
-            [alertController addAction:[self browserCancelAction]];
-            [self.host browserPresentViewController:alertController];
-            return;
-        }
-
-        BOOL mobileModeEnabled = self.preferencesStore.mobileModeEnabled;
-        NSString *message = [NSString stringWithFormat:
-                             @"Mode: %@\n"
-                              "URL: %@\n"
-                              "UA: %@\n\n"
-                              "MediaSource: %@\n"
-                              "ManagedMediaSource: %@\n"
-                              "MediaCapabilities: %@\n"
-                              "Video Element: %@\n"
-                              "Video Src: %@\n\n"
-                              "Global MediaSource: %@\n"
-                              "Global ManagedMediaSource: %@\n"
-                              "Global WebKitMediaSource: %@\n"
-                              "Global SourceBuffer: %@\n"
-                              "Global ManagedSourceBuffer: %@\n"
-                              "Global WebKitSourceBuffer: %@\n\n"
-                              "canPlay HLS: %@\n"
-                              "canPlay MP4 H.264: %@\n"
-                              "canPlay MP4 HEVC: %@\n"
-                              "canPlay WebM VP9: %@\n"
-                              "canPlay MP4 AV1: %@\n"
-                              "canPlay WebM AV1: %@\n\n"
-                              "MSE MP4 H.264: %@\n"
-                              "MSE WebM VP9: %@\n"
-                              "MSE MP4 AV1: %@\n"
-                              "MSE WebM AV1: %@",
-                             mobileModeEnabled ? @"Mobile" : @"Desktop",
-                             [self stringValueForDiagnosticsKey:@"href" dictionary:diagnostics fallback:@"Unavailable"],
-                             [self stringValueForDiagnosticsKey:@"userAgent" dictionary:diagnostics fallback:@"Unavailable"],
-                             [self stringValueForDiagnosticsKey:@"mediaSource" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"managedMediaSource" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mediaCapabilities" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"videoElement" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"videoSrc" dictionary:diagnostics fallback:@"Unavailable"],
-                             [self stringValueForDiagnosticsKey:@"globalMediaSource" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"globalManagedMediaSource" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"globalWebKitMediaSource" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"globalSourceBuffer" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"globalManagedSourceBuffer" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"globalWebKitSourceBuffer" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"hls" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mp4H264" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mp4Hevc" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"webmVp9" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mp4Av1" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"webmAv1" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mseMp4H264" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mseWebmVp9" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mseMp4Av1" dictionary:diagnostics fallback:@"n/a"],
-                             [self stringValueForDiagnosticsKey:@"mseWebmAv1" dictionary:diagnostics fallback:@"n/a"]];
-
-        BrowserLog(@"%@ %@", kBrowserMediaDiagnosticsLogPrefix, message);
-
-        UIAlertController *alertController = [self browserAlertControllerWithTitle:@"Media Diagnostics"
-                                                                           message:message];
-        [alertController addAction:[self browserCancelAction]];
-        [self.host browserPresentViewController:alertController];
-    }];
-}
-
-- (void)presentWebKitRuntimeMediaPreferences {
-    NSString *report = [[self.host browserWebView] runtimeMediaPreferenceReport];
-    if (![self stringHasVisibleContent:report]) {
-        report = @"No runtime WebKit media preference information was returned.";
-    }
-
-    BrowserLog(@"%@ %@", kBrowserWebKitMediaPrefsLogPrefix, report);
-
-    NSString *message = report;
-    if (message.length > 1800) {
-        message = [[message substringToIndex:1800] stringByAppendingString:@"\n\nFull report logged to console."];
-    }
-
-    UIAlertController *alertController = [self browserAlertControllerWithTitle:@"WebKit Media Prefs"
-                                                                       message:message];
-    [alertController addAction:[self browserCancelAction]];
-    [self.host browserPresentViewController:alertController];
-}
-
 - (BrowserAdvancedMenuItem *)usageGuideMenuItem {
     return [self advancedMenuItemWithTitle:@"Usage Guide"
                                      style:UIAlertActionStyleDefault
@@ -2030,7 +1852,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         toggleEnabled:^{
             BrowserMenuCoordinator *strongSelf = weakSelf;
             strongSelf.preferencesStore.debugEnabled = !strongSelf.preferencesStore.debugEnabled;
-        } activateRow:^(NSString *identifier) { [weakSelf presentDebugReport:identifier.integerValue]; }];
+        } activateRow:nil];
     settings.toggleTitle = @"Debug";
     __weak BrowserOptionsViewController *weakSettings = settings;
     settings.leadingToggleTitle = @"Live Diagnostics";
@@ -2044,13 +1866,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             [weakSelf confirmLiveDiagnosticsReceiver];
         }];
     };
-    settings.dismissBeforeRowAction = YES;
-    settings.rows = @[
-        @{ @"id": @"0", @"title": @"Recent Diagnostic Logs", @"action": @"yes" },
-        @{ @"id": @"1", @"title": @"Media Diagnostics", @"action": @"yes" },
-        @{ @"id": @"2", @"title": @"Background Probe", @"action": @"yes" },
-        @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs", @"action": @"yes" },
-    ];
     [self.host browserPresentViewController:settings];
 }
 
@@ -2118,58 +1933,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         }];
     item.toggleStateProvider = ^BOOL { return BrowserPreferencesStore.automaticWebVLCEnabled; };
     return item;
-}
-
-- (void)presentDebugReport:(NSUInteger)index {
-    switch (index) {
-    case 0: {
-        NSArray<NSString *> *recent = BrowserDebugRecentLogs();
-        NSString *message = recent.count ? [recent componentsJoinedByString:@"\n"] : @"No diagnostic logs yet.";
-        UIAlertController *result = [self browserAlertControllerWithTitle:@"Recent Diagnostic Logs" message:message];
-        [result addAction:[self browserCancelAction]];
-        [self.host browserPresentViewController:result];
-        break;
-    }
-    case 1: {
-        if (!self.preferencesStore.debugEnabled) {
-            UIAlertController *result = [self browserAlertControllerWithTitle:@"Debug is off"
-                message:@"Turn Debug on to collect diagnostics."];
-            [result addAction:[self browserCancelAction]];
-            [self.host browserPresentViewController:result];
-            return;
-        }
-        [self presentMediaDiagnostics];
-        break;
-    }
-    case 2: {
-        NSDictionary *probe = [[NSUserDefaults standardUserDefaults] dictionaryForKey:@"BrowserBackgroundProbeSummary"];
-        NSString *message = @"No background probe result yet.";
-        if ([probe isKindOfClass:NSDictionary.class]) {
-            NSString *state = [probe[@"running"] boolValue] ? @"running" :
-                [probe[@"interrupted"] boolValue] ? @"interrupted" : @"finished";
-            NSString *mode = [probe[@"keepAlive"] boolValue] ? @"Keep Alive on" : @"Keep Alive off";
-            message = [NSString stringWithFormat:@"%@ • %@\n%.0f s elapsed • %.0f s active • %.0f s longest gap • %lu ticks",
-                mode, state, [probe[@"elapsed"] doubleValue], [probe[@"active"] doubleValue],
-                [probe[@"maxGap"] doubleValue], (unsigned long)[probe[@"ticks"] unsignedIntegerValue]];
-        }
-        UIAlertController *result = [self browserAlertControllerWithTitle:@"Background Probe" message:message];
-        [result addAction:[self browserCancelAction]];
-        [self.host browserPresentViewController:result];
-        break;
-    }
-    case 3: {
-        if (!self.preferencesStore.debugEnabled) {
-            UIAlertController *result = [self browserAlertControllerWithTitle:@"Debug is off"
-                message:@"Turn Debug on to collect diagnostics."];
-            [result addAction:[self browserCancelAction]];
-            [self.host browserPresentViewController:result];
-            return;
-        }
-        [self presentWebKitRuntimeMediaPreferences];
-        break;
-    }
-    default: break;
-    }
 }
 
 - (NSArray<BrowserAdvancedMenuSection *> *)advancedMenuSections {

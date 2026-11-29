@@ -2,11 +2,27 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.5 - 2026-11-29
+
+### Changed
+
+- Strengthen Night Mode compression to reduce loud effects and raise quiet dialogue ([Video](docs/USER_GUIDE.md#video)).
+
+### Removed
+
+- Remove routine runtime logging, website storage probes and diagnostic reports while retaining opt-in LAN log delivery for focused investigations ([Live Diagnostics](docs/agent/LIVE_DIAGNOSTICS.md)).
+
+### Fixed
+
+- Keep the pointer shape stable while moving over links instead of flashing the arrow between hover replies ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
+- Keep the VLC input and playback position when the player temporarily disappears without being closed ([Video](docs/USER_GUIDE.md#video)).
+- Remember Night Mode across episodes and app restarts for web video and torrents ([Video](docs/USER_GUIDE.md#video)).
+
 ## 2.22.4 - 2026-11-29
 
 ### Added
 
-- Turn on stronger Night Mode compression in the VLC panel to reduce the difference between loud effects and quiet dialogue on supported audio output ([Video](docs/USER_GUIDE.md#video)).
+- Turn on Night Mode in the VLC panel to reduce the difference between loud effects and quiet dialogue on supported audio output ([Video](docs/USER_GUIDE.md#video)).
 - Change playback speed from the VLC panel during web video or torrent playback ([Video](docs/USER_GUIDE.md#video)).
 
 ### Fixed

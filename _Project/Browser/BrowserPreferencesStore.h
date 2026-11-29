@@ -12,10 +12,11 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 
 + (NSString *)desktopUserAgent;
 + (NSString *)mobileUserAgent;
-+ (BOOL)websiteLoggingEnabled;
 + (BOOL)debugEnabled;
 + (BOOL)automaticWebVLCEnabled;
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled;
++ (BOOL)nightModeEnabled;
++ (void)setNightModeEnabled:(BOOL)enabled;
 
 @property (nonatomic, copy) NSString *userAgent;
 @property (nonatomic) BOOL mobileModeEnabled;
@@ -36,7 +37,6 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 @property (nonatomic) BOOL adBlockEnabled;
 @property (nonatomic) BOOL cursorMagnifierEnabled;
 @property (nonatomic) BOOL dontShowHintsOnLaunch;
-@property (nonatomic) BOOL websiteLoggingEnabled;
 @property (nonatomic) BOOL debugEnabled;
 @property (nonatomic, copy) NSString *homePageURLString;
 
@@ -44,13 +44,10 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 
 @end
 
-// App-owned console logging follows the Debug master switch.
-#define BrowserLog(...) do { if (BrowserPreferencesStore.debugEnabled) NSLog(__VA_ARGS__); } while (0)
 FOUNDATION_EXPORT NSNotificationName const BrowserDebugEnabledDidChangeNotification;
 
-/// Numeric torrent/background diagnostics; never pass URLs, headers, or page content.
+/// Temporary, sanitized events for the opt-in paired LAN receiver. No disk log.
+/// See docs/agent/LIVE_DIAGNOSTICS.md before adding a producer.
 FOUNDATION_EXPORT void BrowserDebugLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
-FOUNDATION_EXPORT NSString * _Nullable BrowserDebugLastLog(void);
-FOUNDATION_EXPORT NSArray<NSString *> *BrowserDebugRecentLogs(void);
 
 NS_ASSUME_NONNULL_END
