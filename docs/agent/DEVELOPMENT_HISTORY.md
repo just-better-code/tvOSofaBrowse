@@ -2075,3 +2075,12 @@ The user requests removal of the failing PreToolUse hook. Delete the single-hook
 .codex/hooks.json and its AGENTS.md description. The configured command was
 graphify hook-check; graphify was absent from the observed PATH, but the hook's
 own error output was unavailable. Optional graphify skills/data are retained.
+
+### Correct the development version to 2.22.5
+
+The user identified the missing increment. GitHub confirms v2.22.4 was published
+on 2026-11-29 at 13:28:44Z from 1d80d079dead43f0f50c5bce8d91b29e95cedf6a.
+Earlier unreleased-2.22.4 assumptions in this branch were therefore incorrect.
+Set both marketing versions to 2.22.5. Restore the published 2.22.4 changelog;
+place stronger compression, persistence/cursor/VLC fixes and logging removal in
+2.22.5. Technical build number unchanged. No tests, build or release performed.

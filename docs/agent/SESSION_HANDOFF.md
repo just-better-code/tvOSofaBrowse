@@ -4,7 +4,7 @@ Updated 2026-11-29. Read [AGENTS.md](../../AGENTS.md), inspect `git status` and
 recent commits, then consult the [backlog](ROADMAP.md). Do not resume old plan
 instructions without a current request.
 
-- Development version: 2.22.4. Confirm both project settings before version changes.
+- Development version: 2.22.5. Confirm both project settings before version changes.
 - Fixes pending TV verification: Night Mode persistence, VLC session retention
   on temporary view disappearance, cursor-shape flicker.
 - Routine logging is removed. Paired delivery remains; see [logging](LIVE_DIAGNOSTICS.md).
