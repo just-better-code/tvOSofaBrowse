@@ -1,4 +1,5 @@
 #import "BrowserMenuCoordinator.h"
+#import "BrowserLiveDiagnostics.h"
 #import "BrowserFavoriteEditorViewController.h"
 #import "BrowserHistoryViewController.h"
 #import "BrowserHistoryStore.h"
@@ -2031,14 +2032,51 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             strongSelf.preferencesStore.debugEnabled = !strongSelf.preferencesStore.debugEnabled;
         } activateRow:^(NSString *identifier) { [weakSelf presentDebugReport:identifier.integerValue]; }];
     settings.toggleTitle = @"Debug";
+    settings.leadingToggleTitle = @"Live Diagnostics";
+    settings.leadingEnabledProvider = ^BOOL { return BrowserLiveDiagnostics.enabled; };
+    settings.toggleLeadingEnabled = ^{
+        [BrowserLiveDiagnostics setEnabled:!BrowserLiveDiagnostics.enabled];
+    };
     settings.dismissBeforeRowAction = YES;
     settings.rows = @[
         @{ @"id": @"0", @"title": @"Recent Diagnostic Logs" },
         @{ @"id": @"1", @"title": @"Media Diagnostics" },
         @{ @"id": @"2", @"title": @"Background Probe" },
         @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs" },
+        @{ @"id": @"4", @"title": @"Pair Diagnostics Receiver" },
     ];
     [self.host browserPresentViewController:settings];
+}
+
+- (void)presentLiveDiagnosticsPairing {
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Pair Diagnostics Receiver"
+        message:@"Enter the HTTPS address and pairing code displayed by the local receiver."];
+    [dialog addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"https://192.168.1.10:47443";
+        field.text = BrowserLiveDiagnostics.receiver;
+        field.keyboardType = UIKeyboardTypeURL;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+    }];
+    [dialog addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Pairing code";
+        field.secureTextEntry = YES;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+    }];
+    __weak typeof(self) weakSelf = self;
+    __weak UIAlertController *weakDialog = dialog;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSArray<UITextField *> *fields = weakDialog.textFields;
+        if (![BrowserLiveDiagnostics configureReceiver:fields.firstObject.text ?: @"" pairing:fields.lastObject.text ?: @""]) {
+            UIAlertController *failure = [weakSelf browserAlertControllerWithTitle:@"Invalid Pairing"
+                message:@"Use the HTTPS address and full pairing code printed by the receiver."];
+            [failure addAction:[weakSelf browserCancelAction]];
+            [weakSelf.host browserPresentViewController:failure];
+        }
+    }]];
+    [dialog addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:dialog];
 }
 
 - (BrowserAdvancedMenuItem *)automaticWebVLCToggleMenuItem {
@@ -2053,6 +2091,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 }
 
 - (void)presentDebugReport:(NSUInteger)index {
+    if (index == 4) { [self presentLiveDiagnosticsPairing]; return; }
     switch (index) {
     case 0: {
         NSArray<NSString *> *recent = BrowserDebugRecentLogs();

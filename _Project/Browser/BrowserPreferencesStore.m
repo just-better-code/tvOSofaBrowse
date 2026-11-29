@@ -1,4 +1,5 @@
 #import "BrowserPreferencesStore.h"
+#import "BrowserLiveDiagnostics.h"
 #import <math.h>
 
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
@@ -52,6 +53,7 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 - (void)setDebugEnabled:(BOOL)enabled {
     [[self defaults] setBool:enabled forKey:kDebugEnabledDefaultsKey];
+    [BrowserLiveDiagnostics settingsChanged];
     [[self defaults] synchronize];
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserDebugEnabledDidChangeNotification object:self];
 }
@@ -238,6 +240,7 @@ void BrowserDebugLog(NSString *format, ...) {
     if (![message hasPrefix:@"[TorrentState]"] && ![message hasPrefix:@"[TorrentVLC]"] &&
         ![message hasPrefix:@"[TorrentHTTP]"] && ![message hasPrefix:@"[BackgroundTask]"] &&
         ![message hasPrefix:@"[BackgroundProbe]"] && ![message hasPrefix:@"[WebVLC]"]) return;
+    [BrowserLiveDiagnostics record:message];
     if ([message hasPrefix:@"[TorrentState] tick "]) {
         NSLog(@"%@", message);
         return;

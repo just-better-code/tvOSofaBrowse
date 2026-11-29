@@ -596,7 +596,8 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         if (!video.paused) return false;
         request.accepted = true;
         holdVLCWebsiteLoader(request);
-        request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id), episode:episodeMetadata(video)};
+        request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id),
+            hlsHeld:!!request.heldLoader, episode:episodeMetadata(video)};
         if (window === window.top) acceptEpisodeMetadata(id, request.handoff.episode);
         if (window === window.top && !request.automatic) window.__browserTVExitFullscreen();
         return true;
@@ -715,6 +716,7 @@ window.addEventListener('message', function(event) {
         } else {
             if (!window.__browserTVVLCRequestIsCurrent(data.id)) return;
             pending.handoff = {accepted:!!(data.result && data.result.accepted),
+                hlsHeld:!!(data.result && data.result.hlsHeld),
                 time:data.result && Number.isFinite(data.result.time) ? data.result.time : 0,
                 episode:validatedEpisodeMetadata(data.result && data.result.episode)};
             if (window === window.top && pending.handoff.accepted) acceptEpisodeMetadata(data.id, pending.handoff.episode);

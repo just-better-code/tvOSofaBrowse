@@ -2300,3 +2300,14 @@ picture stall. The direct-input and controlled PlayerJS fixtures passed;
 live Teleportal natural EOF still used one Next. See the
 [milestone evidence](plans/web-vlc-startup-buffering.md#acceptance-and-checkpoint).
 No native build or Apple TV verification was performed.
+
+### Add an opt-in LAN diagnostics stream
+
+The user selected a separate Live Diagnostics switch under Debug and
+confirmed that the Linux receiver and Apple TV are on the same LAN.
+Use outbound HTTPS with an explicitly paired certificate fingerprint and
+receiver token, a bounded in-memory pre-roll, and owner-private JSONL files.
+The first payload is the current diagnostic events plus numeric HLS
+handoff and VLC startup measurements; no automatic website credentials
+are collected. The [runbook](LIVE_DIAGNOSTICS.md) describes pairing and
+capture. No native build or real paired capture was performed locally.
