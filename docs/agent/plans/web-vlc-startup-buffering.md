@@ -1,7 +1,9 @@
 # Web VLC startup buffering
 
-## Next milestone
+## Playback fix
 
+- Treat the work as a playback bug fix for the next patch after stable 2.22.2,
+  not a separate feature. Do not advance the version before a fix is in place.
 - **Teleportal:** remove the reported interruption around the tenth second.
 - **UASerials:** reproduce and remove the reported interruption on episode 4.
   The series and the exact point in the episode or transition are not yet known.
@@ -45,6 +47,20 @@
   applicable; check cancellation during buffering and normal episode completion.
 - Confirm on Apple TV separately once authorized. The Linux stand cannot verify
   UIKit presentation or tvOS decoder timing.
-- Planning only: no playback change, build, device check, or new reproduction
-  has been performed for this milestone. Next input: exact UASerials series and
-  whether the failure is during episode 4 or on switching to it.
+- Research branch: `research/web-vlc-startup-buffering`. Unshaped Teleportal
+  episode 92, run `2026-11-29T08-18-34.205Z-4f89beb8`: WebKit paused at
+  0.371 s; first displayed frame after about 1.07 s. At 20.4 s wall time VLC
+  reported 19.66 s of media progress and 470 displayed pictures, with no gap
+  over 700 ms between frame-counter advances sampled at 250 ms. The reported
+  tenth-second interruption did not reproduce in this run. WebKit completed
+  24 segment requests in the first 3.62 s after VLC started; completion
+  timestamps alone do not distinguish new requests from in-flight requests.
+- Reference source `7912887` (`PlaylistManager::doControl`): VOD adaptive
+  input re-enables the buffering thread after a pause, unlike live HLS.
+  VLCKit reference `319ed2c` forwards the Buffering state but does not forward
+  the raw cache percentage in that callback. A VOD startup hold remains
+  plausible; neither source observation proves enough buffered media or
+  uninterrupted playback on this app's pinned TVVLCKit.
+- No playback change, app build or device check yet. Next input: exact
+  UASerials series and whether the failure is during episode 4 or on switching
+  to it.
