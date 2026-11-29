@@ -1,4 +1,3 @@
-#import "BrowserPreferencesStore.h"
 #import <UIKit/UIKit.h>
 #import "BrowserFullscreenMediaControlsController.h"
 #import <objc/message.h>
@@ -179,7 +178,6 @@ static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication
 
     for (UIPress *press in presses) {
         if (press.type == UIPressTypeSelect && press.phase == UIPressPhaseEnded) {
-            BrowserLog(@"[InputTrace][App] post BrowserGlobalSelectPressEndedNotification");
             dispatch_async(dispatch_get_main_queue(), ^{
                 [[NSNotificationCenter defaultCenter] postNotificationName:BrowserGlobalSelectPressEndedNotification object:nil];
             });

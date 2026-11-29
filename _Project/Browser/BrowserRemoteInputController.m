@@ -1,4 +1,3 @@
-#import "BrowserPreferencesStore.h"
 #import "BrowserRemoteInputController.h"
 #import "BrowserTorrentLibraryViewController.h"
 #include <math.h>
@@ -30,30 +29,6 @@ static NSTimeInterval const kBrowserVerticalHoldDelay = 0.38;
 static CGFloat const kBrowserVerticalHoldInitialSpeed = 560.0;
 static CGFloat const kBrowserVerticalHoldMaximumSpeed = 1800.0;
 static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
-
-static NSString *BrowserPressTypeString(UIPressType type) {
-    switch (type) {
-        case UIPressTypeMenu: return @"Menu";
-        case UIPressTypePlayPause: return @"PlayPause";
-        case UIPressTypeSelect: return @"Select";
-        case UIPressTypeUpArrow: return @"Up";
-        case UIPressTypeDownArrow: return @"Down";
-        case UIPressTypeLeftArrow: return @"Left";
-        case UIPressTypeRightArrow: return @"Right";
-        default: return [NSString stringWithFormat:@"Type-%ld", (long)type];
-    }
-}
-
-static NSString *BrowserPressPhaseString(UIPressPhase phase) {
-    switch (phase) {
-        case UIPressPhaseBegan: return @"Began";
-        case UIPressPhaseChanged: return @"Changed";
-        case UIPressPhaseStationary: return @"Stationary";
-        case UIPressPhaseEnded: return @"Ended";
-        case UIPressPhaseCancelled: return @"Cancelled";
-        default: return [NSString stringWithFormat:@"Phase-%ld", (long)phase];
-    }
-}
 
 @interface BrowserRemoteInputController ()
 
@@ -584,12 +559,7 @@ static NSString *BrowserPressPhaseString(UIPressPhase phase) {
     if (press.type == UIPressTypeUpArrow || press.type == UIPressTypeDownArrow) {
         [self beginVerticalHoldForPressType:press.type];
     }
-    if (press != nil && (press.type == UIPressTypeMenu || press.type == UIPressTypePlayPause || press.type == UIPressTypeSelect)) {
-        BrowserLog(@"[InputTrace][Root] pressesBegan type=%@ phase=%@ presented=%@",
-              BrowserPressTypeString(press.type),
-              BrowserPressPhaseString(press.phase),
-              [self.host browserRemoteInputControllerPresentedViewController] == nil ? @"(nil)" : NSStringFromClass([[self.host browserRemoteInputControllerPresentedViewController] class]));
-    }
+
     (void)event;
 }
 
@@ -619,13 +589,6 @@ static NSString *BrowserPressPhaseString(UIPressPhase phase) {
     }
     if (![self.host browserRemoteInputControllerTabOverviewVisible] || press.type != UIPressTypeUpArrow) {
         self.lastTabOverviewUpPressTimestamp = 0.0;
-    }
-    if (press.type == UIPressTypeMenu || press.type == UIPressTypePlayPause || press.type == UIPressTypeSelect) {
-        BrowserLog(@"[InputTrace][Root] pressesEnded type=%@ phase=%@ presented=%@ tabOverview=%@",
-              BrowserPressTypeString(press.type),
-              BrowserPressPhaseString(press.phase),
-              [self.host browserRemoteInputControllerPresentedViewController] == nil ? @"(nil)" : NSStringFromClass([[self.host browserRemoteInputControllerPresentedViewController] class]),
-              [self.host browserRemoteInputControllerTabOverviewVisible] ? @"YES" : @"NO");
     }
 
     UIViewController *presentedViewController = [self.host browserRemoteInputControllerPresentedViewController];

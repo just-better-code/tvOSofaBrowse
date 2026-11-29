@@ -2513,3 +2513,49 @@ web VLC and a torrent, including an already paused input. Process termination
 and restoration after a new launch are outside this retained-session fix.
 Keep the existing unreleased 2.22.4 version. No remote push: there is no agreed
 open beta PR destination. Do not claim the reported TV symptom is verified.
+
+
+### Remove routine instrumentation, retain the paired logging transport (2.22.4)
+
+The user requested retaining the mechanism for sending logs, removing existing
+logging and its scaffolding, documenting how to add focused events, and cleaning
+out stale documentation/backlog. This supersedes the old instruction to retain
+torrent/VLC diagnostic scaffolding after feature completion.
+
+Remove all installed BrowserLog/BrowserDebugLog call sites in app-owned source,
+the exact-source URL sender, compressor verbose logging/message parsing/counters,
+startup decoder sampling and periodic snapshots. Remove website storage hooks,
+DOM polling, cache log writing, preferences-backed recent logs, media capability
+and runtime-reflection reports, and the corresponding Debug report actions.
+Remove background diagnostic timers, summaries, and no-torrent probe-only task
+requests. Keep actual torrent refresh/processing tasks and their checkpoint,
+expiration and permission behavior. Preserve SQLite writes/deletes/synchronization
+that previously appeared inside a logging condition, and preserve silent-audio
+playback. Decoder statistics used to reject a failed startup remain functional.
+
+Retain the existing Debug options style, independent Live Diagnostics toggle,
+pairing/reuse flow, certificate pinning and bounded asynchronous delivery.
+BrowserDebugLog remains the single native entry point and now forwards only to
+the enabled paired stream, with no category allowlist or disk/preferences log.
+Remove the oversized-source-URL exception; all messages have a 2048-code-unit
+limit. No existing logs are collected automatically. Old on-device artifacts
+are not migrated or deleted. Keep user-facing adblock status/coverage counts;
+disable upstream uBO debug observations without modifying vendor sources.
+The media bridge authentication token remains functional and is renamed to
+mediaBridgeToken to distinguish it from the deleted diagnostics bootstrap.
+
+Update the Live Diagnostics guide with native examples, disabled-path collection
+costs, payload limits, sensitive-data boundaries and removal conditions. Refresh
+the user guide, torrent runbook and durable agent rules. Replace obsolete
+compressor experiment and initial diagnostics plans with current references.
+Reduce ROADMAP.md to current reports and explicit user decisions; remove the
+long catalogue of speculative work from the active queue without claiming
+those ideas were implemented. Questions about old startup/cookies/tabs/Keep
+Alive issues and retaining optional ideas remain pending a user answer.
+
+Source review only: inspect the diff, search app-owned source for remaining
+producers/deleted symbols, and run git diff --check. No build, tests, WebKit run,
+device access or delivery was requested or performed. Native transport, menu and
+playback behavior remain unverified by this cleanup. Keep the existing unreleased
+2.22.4 with both marketing versions unchanged. No agreed open beta PR destination
+is available, so the stage remains local on feature/nignt-mode-fix.

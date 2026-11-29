@@ -12,8 +12,6 @@ static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
 static NSString * const kNightModeDefaultsKey = @"BrowserVLCNightMode";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
-static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
-static NSString * const kDebugRecentLogsDefaultsKey = @"BrowserDebugRecentLogs";
 static NSString * const kExitIframeFullscreenByHostDefaultsKey = @"AutomaticallyExitIframeFullscreenByHost";
 static NSString * const kWebQualityByHostDefaultsKey = @"WebQualityByHost";
 static NSString * const kHomepageDefaultsKey = @"homepage";
@@ -32,10 +30,6 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 + (NSString *)mobileUserAgent {
     return @"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
-}
-
-+ (BOOL)websiteLoggingEnabled {
-    return self.debugEnabled;
 }
 
 + (BOOL)automaticWebVLCEnabled {
@@ -66,14 +60,6 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     [BrowserLiveDiagnostics settingsChanged];
     [[self defaults] synchronize];
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserDebugEnabledDidChangeNotification object:self];
-}
-
-- (BOOL)websiteLoggingEnabled {
-    return BrowserPreferencesStore.websiteLoggingEnabled;
-}
-
-- (void)setWebsiteLoggingEnabled:(BOOL)enabled {
-    self.debugEnabled = enabled;
 }
 
 - (NSUserDefaults *)defaults {
@@ -264,35 +250,10 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 @end
 
 void BrowserDebugLog(NSString *format, ...) {
-    if (!BrowserPreferencesStore.debugEnabled) return;
+    if (!BrowserPreferencesStore.debugEnabled || !BrowserLiveDiagnostics.enabled) return;
     va_list arguments;
     va_start(arguments, format);
     NSString *message = [[NSString alloc] initWithFormat:format arguments:arguments];
     va_end(arguments);
-    if (![message hasPrefix:@"[TorrentState]"] && ![message hasPrefix:@"[TorrentVLC]"] &&
-        ![message hasPrefix:@"[TorrentHTTP]"] && ![message hasPrefix:@"[BackgroundTask]"] &&
-        ![message hasPrefix:@"[BackgroundProbe]"] && ![message hasPrefix:@"[WebVLC]"]) return;
     [BrowserLiveDiagnostics record:message];
-    if ([message hasPrefix:@"[TorrentState] tick "]) {
-        NSLog(@"%@", message);
-        return;
-    }
-    NSString *entry = [NSString stringWithFormat:@"%@ %@", NSDate.date, message];
-    @synchronized (BrowserPreferencesStore.class) {
-        NSArray<NSString *> *previous = [NSUserDefaults.standardUserDefaults arrayForKey:kDebugRecentLogsDefaultsKey];
-        NSMutableArray<NSString *> *recent = [previous mutableCopy] ?: [NSMutableArray array];
-        [recent addObject:entry];
-        if (recent.count > 10) [recent removeObjectsInRange:NSMakeRange(0, recent.count - 10)];
-        [NSUserDefaults.standardUserDefaults setObject:recent forKey:kDebugRecentLogsDefaultsKey];
-        [NSUserDefaults.standardUserDefaults setObject:entry forKey:kDebugLastLogDefaultsKey];
-    }
-    NSLog(@"%@", message);
-}
-
-NSString *BrowserDebugLastLog(void) {
-    return [NSUserDefaults.standardUserDefaults stringForKey:kDebugLastLogDefaultsKey];
-}
-
-NSArray<NSString *> *BrowserDebugRecentLogs(void) {
-    return [NSUserDefaults.standardUserDefaults arrayForKey:kDebugRecentLogsDefaultsKey] ?: @[];
 }

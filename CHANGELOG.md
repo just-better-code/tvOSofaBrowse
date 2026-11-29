@@ -9,6 +9,10 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 - Turn on stronger Night Mode compression in the VLC panel to reduce the difference between loud effects and quiet dialogue on supported audio output ([Video](docs/USER_GUIDE.md#video)).
 - Change playback speed from the VLC panel during web video or torrent playback ([Video](docs/USER_GUIDE.md#video)).
 
+### Removed
+
+- Remove routine runtime logging, website storage probes and diagnostic reports while retaining opt-in LAN log delivery for focused investigations ([Live Diagnostics](docs/agent/LIVE_DIAGNOSTICS.md)).
+
 ### Fixed
 
 - Keep the VLC input and playback position when the player temporarily disappears without being closed ([Video](docs/USER_GUIDE.md#video)).
