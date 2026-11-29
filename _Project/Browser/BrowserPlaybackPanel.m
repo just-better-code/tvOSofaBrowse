@@ -6,6 +6,26 @@
 #include <math.h>
 
 static const CGFloat BrowserPlaybackAccessoryDiameter = 68;
+static const CGFloat BrowserPlaybackToggleIndicatorDiameter = 52;
+
+@interface BrowserPlaybackToggleButton ()
+@property (nonatomic) UIView *onIndicator;
+- (void)updateGlyphForFocus:(BOOL)focused;
+@end
+
+@implementation BrowserPlaybackToggleButton
+- (void)setOn:(BOOL)on {
+    _on = on;
+    self.onIndicator.hidden = !on;
+    self.accessibilityValue = on ? @"On" : @"Off";
+    [self updateGlyphForFocus:self.focused];
+}
+
+- (void)updateGlyphForFocus:(BOOL)focused {
+    UIImageView *image = (UIImageView *)[self viewWithTag:BrowserPlaybackPanelIconTag];
+    image.tintColor = self.isOn || focused ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
+}
+@end
 
 static UIVisualEffectView *BrowserPlaybackGlass(void) {
     UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:BrowserTVPanelEffect()];
@@ -39,12 +59,14 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 @end
 
 @implementation BrowserPlaybackPanel
-- (instancetype)initWithPlayerIcon:(UIImage *)icon accessoryButtons:(NSArray<UIButton *> *)accessories {
+- (instancetype)initWithPlayerIcon:(UIImage *)icon
+           leadingAccessoryButtons:(NSArray<UIButton *> *)leading
+            trailingAccessoryButtons:(NSArray<UIButton *> *)trailing {
     self = [super initWithFrame:CGRectZero];
     if (!self) return nil;
     self.backgroundColor = UIColor.clearColor;
     self.detailedHeader = icon != nil;
-    self.accessories = accessories;
+    self.accessories = [leading arrayByAddingObjectsFromArray:trailing];
     self.header = [UIView new]; self.header.translatesAutoresizingMaskIntoConstraints = NO;
     self.controls = [UIView new]; self.controls.translatesAutoresizingMaskIntoConstraints = NO;
     self.header.hidden = YES; self.controls.hidden = YES;
@@ -135,13 +157,21 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         [volume.leadingAnchor constraintEqualToAnchor:transport.trailingAnchor constant:34],
         [volume.centerYAnchor constraintEqualToAnchor:transport.centerYAnchor],
     ]];
-    if (accessories.count) {
-        for (UIButton *button in accessories) {
-            NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter];
-            width.priority = UILayoutPriorityDefaultHigh; width.active = YES;
-            [button.heightAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter].active = YES;
-        }
-        UIStackView *extra = row(accessories);
+    for (UIButton *button in self.accessories) {
+        NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter];
+        width.priority = UILayoutPriorityDefaultHigh; width.active = YES;
+        [button.heightAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter].active = YES;
+    }
+    if (leading.count) {
+        UIStackView *extra = row(leading);
+        [NSLayoutConstraint activateConstraints:@[
+            [extra.leadingAnchor constraintEqualToAnchor:self.controls.leadingAnchor constant:80],
+            [extra.trailingAnchor constraintLessThanOrEqualToAnchor:transport.leadingAnchor constant:-34],
+            [extra.centerYAnchor constraintEqualToAnchor:transport.centerYAnchor],
+        ]];
+    }
+    if (trailing.count) {
+        UIStackView *extra = row(trailing);
         [NSLayoutConstraint activateConstraints:@[
             [extra.leadingAnchor constraintGreaterThanOrEqualToAnchor:volume.trailingAnchor constant:34],
             [extra.trailingAnchor constraintEqualToAnchor:self.controls.trailingAnchor constant:-80],
@@ -153,6 +183,30 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 + (UIButton *)buttonWithSymbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
     BOOL seek = [symbol isEqualToString:@"backward.fill"] || [symbol isEqualToString:@"forward.fill"] || [symbol hasPrefix:@"arrowtriangle."];
     UIButton *button = seek ? [BrowserSeekButton buttonWithType:UIButtonTypeSystem] : [UIButton buttonWithType:UIButtonTypeSystem];
+    [self configureButton:button symbol:symbol label:label target:target action:action];
+    return button;
+}
++ (BrowserPlaybackToggleButton *)toggleButtonWithSymbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
+    BrowserPlaybackToggleButton *button = [BrowserPlaybackToggleButton buttonWithType:UIButtonTypeSystem];
+    [self configureButton:button symbol:symbol label:label target:target action:action];
+    UIView *indicator = [UIView new];
+    indicator.translatesAutoresizingMaskIntoConstraints = NO;
+    indicator.userInteractionEnabled = NO;
+    indicator.accessibilityElementsHidden = YES;
+    indicator.backgroundColor = BrowserTVFocusedSurfaceColor();
+    indicator.layer.cornerRadius = BrowserPlaybackToggleIndicatorDiameter / 2;
+    [button insertSubview:indicator belowSubview:[button viewWithTag:BrowserPlaybackPanelIconTag]];
+    [NSLayoutConstraint activateConstraints:@[
+        [indicator.centerXAnchor constraintEqualToAnchor:button.centerXAnchor],
+        [indicator.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
+        [indicator.widthAnchor constraintEqualToConstant:BrowserPlaybackToggleIndicatorDiameter],
+        [indicator.heightAnchor constraintEqualToConstant:BrowserPlaybackToggleIndicatorDiameter],
+    ]];
+    button.onIndicator = indicator;
+    button.on = NO;
+    return button;
+}
++ (void)configureButton:(UIButton *)button symbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
     BOOL large = [@[@"playpause.fill",@"backward.end.alt.fill",@"browser.end.fill"] containsObject:symbol];
     BrowserTVConfigureSystemButtonSurface(button, UIColor.clearColor, large ? 40.8 : 34);
     if (!BrowserTVUsesNativeButtonSurface()) {
@@ -171,24 +225,16 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         [image.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
     ]];
     if (target && action) [button addTarget:target action:action forControlEvents:UIControlEventPrimaryActionTriggered];
-    return button;
-}
-- (void)setSelected:(BOOL)selected forAccessoryButton:(UIButton *)button {
-    button.selected = selected;
-    [self updateButtonAppearance:button focused:button.focused];
 }
 - (void)updateButtonAppearance:(UIButton *)button focused:(BOOL)focused {
-    BOOL selected = button.selected;
-    BOOL native = BrowserTVUsesNativeButtonSurface();
-    BOOL inverted = focused || selected;
-    UIColor *legacyColor = inverted ? BrowserTVFocusedSurfaceColor() : UIColor.clearColor;
+    UIColor *legacyColor = focused ? BrowserTVFocusedSurfaceColor() : UIColor.clearColor;
     button.backgroundColor = BrowserTVSystemButtonSurfaceColor(legacyColor);
-    if (!native) {
-        button.layer.borderWidth = selected ? 2 : 0;
-        button.layer.borderColor = BrowserTVFocusedTextColor().CGColor;
+    if ([button isKindOfClass:BrowserPlaybackToggleButton.class]) {
+        [(BrowserPlaybackToggleButton *)button updateGlyphForFocus:focused];
+        return;
     }
     UIImageView *image = (UIImageView *)[button viewWithTag:BrowserPlaybackPanelIconTag];
-    image.tintColor = inverted ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
+    image.tintColor = focused ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
 }
 - (void)setControlsVisible:(BOOL)visible {
     if (!visible) self.needsRevealFocus = NO;
@@ -223,8 +269,7 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         if (!panel.needsRevealFocus || !panel.window || !panel.buttons[4].enabled ||
             !controller || controller.presentedViewController) return;
         UIFocusSystem *focusSystem = [UIFocusSystem focusSystemForEnvironment:controller];
-        // With no focused item, UIKit's initial focus search uses the preference.
-        if (!focusSystem.focusedItem) return;
+        if (!focusSystem.focusedItem) return; // Initial focus uses preferredFocusEnvironments.
         [focusSystem requestFocusUpdateToEnvironment:controller];
         [focusSystem updateFocusIfNeeded];
         panel.needsRevealFocus = NO;

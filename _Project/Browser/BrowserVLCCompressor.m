@@ -1,7 +1,6 @@
 #import "BrowserVLCCompressor.h"
 #import <TVVLCKit/TVVLCKit.h>
 
-#if DEBUG
 #import "BrowserPreferencesStore.h"
 #import "BrowserVLCCoreCompat.h"
 #include <dlfcn.h>
@@ -184,9 +183,10 @@ static BrowserVLCCompressorSetup BrowserVLCConfigureCompressor(VLCMediaPlayer *p
     core.releaseList(children);
     return result;
 }
-#endif
-
-VLCMediaPlayer *BrowserVLCCreatePlayer(void) {
+VLCMediaPlayer *BrowserVLCCreatePlayer(BOOL nightMode, BOOL *configured) {
+    BOOL enabled = nightMode, comparePCM = NO;
+    float makeup = 7.0f;
+    if (configured) *configured = NO;
 #if DEBUG
     // Read only the volatile argument domain; never persist experimental keys.
     NSDictionary *arguments = [NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain];
@@ -194,8 +194,7 @@ VLCMediaPlayer *BrowserVLCCreatePlayer(void) {
     if (enabledValue != nil) {
         NSString *flag = [[enabledValue description] uppercaseString];
         BOOL valid = [@[@"YES", @"NO", @"1", @"0"] containsObject:flag];
-        BOOL enabled = [flag isEqualToString:@"YES"] || [flag isEqualToString:@"1"];
-        float makeup = 7.0f;
+        BOOL argumentEnabled = [flag isEqualToString:@"YES"] || [flag isEqualToString:@"1"];
         id makeupValue = arguments[@"BrowserVLCCompressorMakeupGain"];
         if (makeupValue != nil) {
             NSScanner *scanner = [NSScanner scannerWithString:[makeupValue description]];
@@ -203,30 +202,32 @@ VLCMediaPlayer *BrowserVLCCreatePlayer(void) {
             valid = [scanner scanFloat:&makeup] && scanner.isAtEnd && isfinite(makeup) && makeup >= 0 && makeup <= 24 && valid;
         }
         if (valid) {
-            // Explicit OFF also uses PCM/logging for a comparable A/B baseline.
-            VLCLibrary *library = [[VLCLibrary alloc] initWithOptions:@[@"--no-spdif", @"--verbose=2"]];
-            BrowserVLCCompressorLogger *logger = [BrowserVLCCompressorLogger new];
-            library.loggers = @[logger];
-            VLCMediaPlayer *player = [[VLCMediaPlayer alloc] initWithLibrary:library];
-            player.audio.passthrough = NO;
-            BrowserVLCCompressorSetup setup = !player ? BrowserVLCCompressorInvalidPlayer :
-                (enabled ? BrowserVLCConfigureCompressor(player, makeup) : BrowserVLCCompressorConfigured);
-            // PCM is requested here; actual decoded output is logged separately.
-            // Configuration success is not evidence of filter initialization.
-            if (setup == BrowserVLCCompressorConfigured) {
-                BrowserDebugLog(@"[TorrentVLC] compressor player=%lu configured=1 enabled=%d pcmRequested=1 makeup=%.1f",
-                    (unsigned long)logger.generation, enabled, enabled ? makeup : 0);
-                return player;
-            }
-            BrowserDebugLog(@"[TorrentVLC] compressor player=%lu configured=0 reason=%ld fallback=1",
-                (unsigned long)logger.generation, (long)setup);
-            // Drop the entire unplayed experimental player after partial writes;
-            // the fallback inherits no experimental filters, params or device.
-            [player stop];
+            enabled = argumentEnabled;
+            comparePCM = YES;
         } else {
+            makeup = 7.0f;
             BrowserDebugLog(@"[TorrentVLC] compressor argumentsValid=0 fallback=1");
         }
     }
 #endif
+    if (enabled || comparePCM) {
+        VLCLibrary *library = [[VLCLibrary alloc] initWithOptions:@[@"--no-spdif", @"--verbose=2"]];
+        BrowserVLCCompressorLogger *logger = [BrowserVLCCompressorLogger new];
+        library.loggers = @[logger];
+        VLCMediaPlayer *player = library ? [[VLCMediaPlayer alloc] initWithLibrary:library] : nil;
+        player.audio.passthrough = NO;
+        BrowserVLCCompressorSetup setup = !player ? BrowserVLCCompressorInvalidPlayer :
+            (enabled ? BrowserVLCConfigureCompressor(player, makeup) : BrowserVLCCompressorConfigured);
+        if (setup == BrowserVLCCompressorConfigured) {
+            if (configured) *configured = enabled;
+            BrowserDebugLog(@"[TorrentVLC] compressor player=%lu configured=1 enabled=%d pcmRequested=1 makeup=%.1f",
+                (unsigned long)logger.generation, enabled, enabled ? makeup : 0);
+            return player;
+        }
+        BrowserDebugLog(@"[TorrentVLC] compressor player=%lu configured=0 reason=%ld fallback=1",
+            (unsigned long)logger.generation, (long)setup);
+        // The ordinary replacement must not inherit partial filter writes.
+        [player stop];
+    }
     return [[VLCMediaPlayer alloc] initWithOptions:@[]];
 }
