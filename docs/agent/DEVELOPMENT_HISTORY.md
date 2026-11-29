@@ -2646,3 +2646,10 @@ The user reports that focus after dialogs currently seems fine. Remove the
 speculative focus-restoration backlog item; reopen only for a concrete problem.
 This is a user observation, not an exhaustive focus test. Continue with Back
 behavior as the next separate question. No implementation changes.
+
+
+### Close the Back/Menu backlog question
+
+The user confirms Back/Menu behavior is now correct. Remove the item from the
+backlog without changing input behavior or claiming a new agent-run test.
+Continue with an optional favorites grid as the next individual idea.
