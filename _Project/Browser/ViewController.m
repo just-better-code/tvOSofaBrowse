@@ -1078,6 +1078,8 @@ static UIColor *kTextColor(void) {
                         BrowserDebugLog(@"[WebVLC] pauseAckMissing=1 error=%d", checkpointError != nil);
                         failOffer(@"aborted"); return;
                     }
+                    BrowserDebugLog(@"[WebVLC] handoff=1 hlsHeld=%d hlsState=%ld",
+                        [reply[@"hlsHeld"] boolValue], (long)[reply[@"hlsState"] integerValue]);
                     BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue]);
                     player.returnWebVideoOnEnd = YES;
                     player.webVideoSourceSession = session;
