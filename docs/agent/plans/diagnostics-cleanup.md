@@ -44,6 +44,7 @@ confirmed startup stuttering resolved by forced high bitrate and is satisfied
 with uBlock; further expansion is off the active backlog. Keep Alive is unused
 and deferred. Login persistence after restart is untested. Remove the generic
 tab-restoration task without claiming device validation. Discuss remaining ideas
-one at a time with concrete behavior and purpose; the first is history search.
+one at a time with concrete behavior and purpose. History search is rejected because typing
+on TV is inconvenient; next discuss history period filters without text input.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

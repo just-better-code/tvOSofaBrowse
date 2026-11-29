@@ -2576,3 +2576,11 @@ The user requests that optional ideas be discussed individually and in more
 detail. Preserve them as decisions pending, not implementation work, and start
 with history search by title/domain. No code changes, builds or tests in this
 documentation stage.
+
+
+### Reject history text search
+
+The user rejects history search because typing in the TV browser is inconvenient.
+Remove it from pending ideas; do not implement it. Continue discussing the
+remaining ideas one at a time, starting with history period filters that require
+no keyboard. This is a documentation-only decision.
