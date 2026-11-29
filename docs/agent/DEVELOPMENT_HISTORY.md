@@ -2278,3 +2278,83 @@ first panel reveal. Keep discovered track controls stable during a seek,
 buffering, and briefly inconsistent track lists; clear them for a new input
 and confirm sustained loss before hiding a visible selector. No packaging,
 Simulator or physical-TV verification was requested for these changes.
+
+### Select the next web VLC milestone
+
+The user reports an interruption near the tenth second on Teleportal and on
+episode 4 of UASerials. They prefer immediate fullscreen, visible startup
+buffering while playback is held, and automatic smooth playback when ready.
+The buffering explanation is not yet established. The
+[milestone plan](plans/web-vlc-startup-buffering.md) records the baseline and
+acceptance criteria; no new playback change or verification was performed.
+
+### Suspend the bound website HLS.js loader during VLC (2.22.3)
+
+Keep VLC caching unchanged. On accepted handoff, stop only the HLS.js
+instance already bound to the captured Starlight or PlayerJS video. Restore
+the still-current loader on return, completion, track action or rollback;
+ordinary Back keeps the website video paused. Leave native HLS unchanged.
+The shaped Teleportal stand run eliminated concurrent website segment
+requests and passed through 10 seconds of media without the earlier
+picture stall. The direct-input and controlled PlayerJS fixtures passed;
+live Teleportal natural EOF still used one Next. See the
+[HLS startup investigation](#hls-startup-and-track-turnover).
+No native build or Apple TV verification was performed.
+
+### Add an opt-in LAN diagnostics stream
+
+The user selected a separate Live Diagnostics switch under Debug and
+confirmed that the Linux receiver and Apple TV are on the same LAN.
+Use outbound HTTPS with an explicitly paired certificate fingerprint and
+receiver token, a bounded in-memory pre-roll, and owner-private JSONL files.
+The first payload is the current diagnostic events plus numeric HLS
+handoff and VLC startup measurements; no automatic website credentials
+are collected. The [runbook](LIVE_DIAGNOSTICS.md) describes pairing and
+capture. No native build or real paired capture was performed locally.
+
+### HLS startup and track turnover
+
+The original UASerials report mentioned a fourth episode; the user later
+confirmed the symptom is not episode-specific. Keep fullscreen was also
+reported square when ON on first reveal. The panel was changed to use the
+shared native button style without a separate prominent glass configuration;
+that visual change was not independently verified by the capture.
+
+On the production-bridge Linux stand, the unshaped Teleportal control
+showed no early stall. With synthetic shaping at 2000 kbit/s and +150 ms
+RTT, the same site showed a ten-second gap in displayed pictures beginning
+at roughly 2.56 s of media time. WebKit started four segment requests
+during VLC ownership. With the source-bound HLS.js hold and the same
+shaping, WebKit started none; first picture improved from 8.34 to 4.55 s,
+and VLC displayed 867 versus 83 pictures in comparable 42-second windows.
+A shorter gap remained near 29 s. Back returned paused and Teleportal
+natural completion still submitted one Next. Controlled PlayerJS and
+direct-input round trips passed. UASerials played through the observed
+window and returned paused on the unshaped control. AniTube initially
+timed out but passed VLC handoff and paused Back after explicit Play in
+the embedded player; no dedicated adapter was needed.
+
+A synthetic VOD HLS fixture with Linux libVLC showed continued segment
+requests during pause, including with `:start-paused` before any frame was
+displayed. This did not establish a readiness signal or verify the same
+behavior in TVVLCKit. No startup pause or cache change was shipped in
+this stage.
+
+Paired Live Diagnostics recorded actual Apple TV beta 2.22.3 Builds 53.1,
+54.1 and 55.1. Teleportal repeatedly lost 26 pictures near the track
+turnover around 10–12 s of media time. Build 54.1 showed one audio/video
+pair briefly becoming two, with unchanged output resolution and zero
+reported demux discontinuities. Build 55.1 also showed the active audio
+ID change from 3 to 5 on Teleportal. Two other captured inputs showed
+comparable track turnover without a reported frame-loss increase. All
+three exact sources were identified by bounded response reads as HLS
+master playlists, and none used the software HLS hold on TV.
+
+Linux VLC 3.0.20 opened the captured Starlight master with 2000 ms caching.
+Auto started with the same rendition as `:adaptive-logic=lowest`, then
+requested the second rendition after the first segment and logged a demux
+restart. The fixed-lowest control did not switch or restart in the observed
+window. That was a diagnostic control, not a quality recommendation. The
+beta A/B control was then changed to compare Auto and a fixed highest
+rendition. The Apple TV comparison remains pending; see the
+[current plan](plans/web-vlc-startup-buffering.md).

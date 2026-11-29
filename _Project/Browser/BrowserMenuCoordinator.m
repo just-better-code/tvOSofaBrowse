@@ -1,4 +1,5 @@
 #import "BrowserMenuCoordinator.h"
+#import "BrowserLiveDiagnostics.h"
 #import "BrowserFavoriteEditorViewController.h"
 #import "BrowserHistoryViewController.h"
 #import "BrowserHistoryStore.h"
@@ -2029,16 +2030,98 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         toggleEnabled:^{
             BrowserMenuCoordinator *strongSelf = weakSelf;
             strongSelf.preferencesStore.debugEnabled = !strongSelf.preferencesStore.debugEnabled;
-        } activateRow:^(NSString *identifier) { [weakSelf presentDebugReport:identifier.integerValue]; }];
+        } activateRow:^(NSString *identifier) {
+            if ([identifier isEqualToString:@"fixed-web-hls"]) {
+                if (BrowserPreferencesStore.debugEnabled)
+                    [BrowserPreferencesStore setFixedWebHLSEnabled:!BrowserPreferencesStore.fixedWebHLSEnabled];
+                [weakSelf presentDebugOptions];
+            } else {
+                [weakSelf presentDebugReport:identifier.integerValue];
+            }
+        }];
     settings.toggleTitle = @"Debug";
+    __weak BrowserOptionsViewController *weakSettings = settings;
+    settings.leadingToggleTitle = @"Live Diagnostics";
+    settings.leadingEnabledProvider = ^BOOL { return BrowserLiveDiagnostics.enabled; };
+    settings.toggleLeadingEnabled = ^{
+        if (BrowserLiveDiagnostics.enabled) {
+            [BrowserLiveDiagnostics setEnabled:NO];
+            return;
+        }
+        [weakSettings dismissViewControllerAnimated:YES completion:^{
+            [weakSelf confirmLiveDiagnosticsReceiver];
+        }];
+    };
     settings.dismissBeforeRowAction = YES;
+    settings.rowEnabledProvider = ^BOOL (NSString *identifier) {
+        return [identifier isEqualToString:@"fixed-web-hls"] && BrowserPreferencesStore.fixedWebHLSEnabled;
+    };
+    settings.rowDetailProvider = ^NSString *(NSString *identifier) {
+        return [identifier isEqualToString:@"fixed-web-hls"] ? @"Highest" : @"";
+    };
     settings.rows = @[
-        @{ @"id": @"0", @"title": @"Recent Diagnostic Logs" },
-        @{ @"id": @"1", @"title": @"Media Diagnostics" },
-        @{ @"id": @"2", @"title": @"Background Probe" },
-        @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs" },
+        @{ @"id": @"0", @"title": @"Recent Diagnostic Logs", @"action": @"yes" },
+        @{ @"id": @"1", @"title": @"Media Diagnostics", @"action": @"yes" },
+        @{ @"id": @"2", @"title": @"Background Probe", @"action": @"yes" },
+        @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs", @"action": @"yes" },
+        @{ @"id": @"fixed-web-hls", @"title": @"Fixed HLS Quality" },
     ];
     [self.host browserPresentViewController:settings];
+}
+
+- (void)confirmLiveDiagnosticsReceiver {
+    if (!BrowserLiveDiagnostics.receiver.length) {
+        [self presentLiveDiagnosticsPairing];
+        return;
+    }
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Enable Live Diagnostics"
+        message:@"Use the previously paired receiver or pair a different one."];
+    __weak typeof(self) weakSelf = self;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Use Paired Receiver" style:UIAlertActionStyleDefault
+        handler:^(__unused UIAlertAction *action) { [BrowserLiveDiagnostics setEnabled:YES]; }]];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Pair Again" style:UIAlertActionStyleDefault
+        handler:^(__unused UIAlertAction *action) { [weakSelf presentLiveDiagnosticsPairing]; }]];
+    [dialog addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:dialog];
+}
+
+- (void)presentLiveDiagnosticsPairing {
+    __weak typeof(self) weakSelf = self;
+    [BrowserLiveDiagnostics findPairingReceiver:^(NSString *code, NSString *error) {
+        if (!code) {
+            [BrowserLiveDiagnostics cancelPairing];
+            [weakSelf presentDiagnosticsPairingMessage:error];
+            return;
+        }
+        [weakSelf presentDiagnosticsPairingCode:code retry:NO];
+    }];
+}
+
+- (void)presentDiagnosticsPairingMessage:(NSString *)message {
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Pair Diagnostics Receiver" message:message];
+    [dialog addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:dialog];
+}
+
+- (void)presentDiagnosticsPairingCode:(NSString *)code retry:(BOOL)retry {
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:code
+        message:retry ? @"Confirm the same code on the computer first, then select Confirm on the TV." :
+                        @"If the computer shows the same six digits, confirm there first, then select Confirm here."];
+    __weak typeof(self) weakSelf = self;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Confirm" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [BrowserLiveDiagnostics confirmPairing:^(NSString *error) {
+            if (error && BrowserLiveDiagnostics.pairingInProgress) {
+                [weakSelf presentDiagnosticsPairingCode:code retry:YES];
+                return;
+            }
+            if (!error) [BrowserLiveDiagnostics setEnabled:YES];
+            [weakSelf presentDiagnosticsPairingMessage:error ?: @"Receiver paired and Live Diagnostics enabled."];
+        }];
+    }]];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
+        [BrowserLiveDiagnostics cancelPairing];
+    }]];
+    [self.host browserPresentViewController:dialog];
 }
 
 - (BrowserAdvancedMenuItem *)automaticWebVLCToggleMenuItem {

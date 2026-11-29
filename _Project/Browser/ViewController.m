@@ -10,6 +10,7 @@
 #import "BrowserFullscreenMediaControlsController.h"
 #import "BrowserDOMInteractionService.h"
 #import "BrowserHistoryStore.h"
+#import "BrowserLiveDiagnostics.h"
 #import "BrowserNavigationService.h"
 #import "BrowserNativeStartPageView.h"
 #import "BrowserPageActionCoordinator.h"
@@ -1078,6 +1079,12 @@ static UIColor *kTextColor(void) {
                         BrowserDebugLog(@"[WebVLC] pauseAckMissing=1 error=%d", checkpointError != nil);
                         failOffer(@"aborted"); return;
                     }
+                    BrowserDebugLog(@"[WebVLC] handoff=1 hlsHeld=%d hlsState=%ld",
+                        [reply[@"hlsHeld"] boolValue], (long)[reply[@"hlsState"] integerValue]);
+                    // Source context is sent only through the explicitly paired
+                    // stream, never through BrowserDebugLog or system logging.
+                    if (URL.absoluteString.length && BrowserLiveDiagnostics.enabled && BrowserPreferencesStore.debugEnabled)
+                        [BrowserLiveDiagnostics record:[@"[WebVLC] sourceURL=" stringByAppendingString:URL.absoluteString]];
                     BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue]);
                     player.returnWebVideoOnEnd = YES;
                     player.webVideoSourceSession = session;

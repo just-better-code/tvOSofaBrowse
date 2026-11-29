@@ -1,4 +1,5 @@
 #import "BrowserPreferencesStore.h"
+#import "BrowserLiveDiagnostics.h"
 #import <math.h>
 
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
@@ -10,6 +11,7 @@ static NSString * const kCursorMagnifierEnabledDefaultsKey = @"CursorMagnifierEn
 static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
+static NSString * const kFixedWebHLSDefaultsKey = @"BrowserDebugFixedWebHLS";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
 static NSString * const kDebugRecentLogsDefaultsKey = @"BrowserDebugRecentLogs";
 static NSString * const kExitIframeFullscreenByHostDefaultsKey = @"AutomaticallyExitIframeFullscreenByHost";
@@ -43,6 +45,14 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kAutomaticWebVLCDefaultsKey];
 }
 
++ (BOOL)fixedWebHLSEnabled {
+    return self.debugEnabled && [NSUserDefaults.standardUserDefaults boolForKey:kFixedWebHLSDefaultsKey];
+}
+
++ (void)setFixedWebHLSEnabled:(BOOL)enabled {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kFixedWebHLSDefaultsKey];
+}
+
 + (BOOL)debugEnabled {
     NSNumber *value = [NSUserDefaults.standardUserDefaults objectForKey:kDebugEnabledDefaultsKey];
     return value == nil ? YES : value.boolValue;
@@ -52,6 +62,7 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 - (void)setDebugEnabled:(BOOL)enabled {
     [[self defaults] setBool:enabled forKey:kDebugEnabledDefaultsKey];
+    [BrowserLiveDiagnostics settingsChanged];
     [[self defaults] synchronize];
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserDebugEnabledDidChangeNotification object:self];
 }
@@ -238,6 +249,7 @@ void BrowserDebugLog(NSString *format, ...) {
     if (![message hasPrefix:@"[TorrentState]"] && ![message hasPrefix:@"[TorrentVLC]"] &&
         ![message hasPrefix:@"[TorrentHTTP]"] && ![message hasPrefix:@"[BackgroundTask]"] &&
         ![message hasPrefix:@"[BackgroundProbe]"] && ![message hasPrefix:@"[WebVLC]"]) return;
+    [BrowserLiveDiagnostics record:message];
     if ([message hasPrefix:@"[TorrentState] tick "]) {
         NSLog(@"%@", message);
         return;
