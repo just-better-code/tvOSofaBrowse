@@ -63,6 +63,17 @@
   playback under shaping but did not reach the tenth media second, and does
   not establish the TV cause. Repeat with a longer observation across the
   tenth media second and count request starts separately from completions.
+- Extended shaped run `2026-11-29T08-20-45.139Z-84997951`: first frame at
+  8.34 s wall time; first 10-second picture-counter gap began near 2.56 s
+  media time. The clock crossed 10 s while frame progress was already badly
+  degraded (just four additional displayed pictures from about 3 to 17.44 s
+  media time). VLC continued reporting Playing. WebKit initiated four new
+  segment requests after handoff despite the website video being paused.
+  This establishes concurrent site fetching and inadequate frame cadence in
+  the shaped run, not a repeatable stall starting at exactly 10 s of media.
+  Next Teleportal experiment: independently vary the startup hold and the
+  bound website loader's post-handoff traffic; compare frame cadence and
+  media progress, not player state alone.
 - Unshaped UASerials control, run `2026-11-29T08-19-04.660Z-7366d55e`:
   actual WebKit HLS and libVLC advanced 10.98 s in 11.53 s with no sampled
   buffering state. This used the previously known series at its initial
