@@ -2489,3 +2489,27 @@ active selection if replacement configuration fails.
 Review the source diff only; no build, automated tests, delivery or listening
 checks were requested or performed. Next observation remains a same-segment
 OFF/ON comparison at fixed playback volume, including compressor summaries.
+
+### Retain the VLC session across temporary disappearance (2.22.4)
+
+The user reports a position reset after Home on Apple TV and returning to
+the app, rather than closing VLC with Back and reopening website playback.
+Source inspection found unconditional teardown in viewWillDisappear: it
+stopped VLC and the torrent HTTP server, invalidated playback controls and
+prepared a website-close response, even without dismissal. The existing
+playbackStarted guard then prevented starting the stopped input on reappearance.
+Restrict teardown to actual dismissal of the player or its presenter. Retain
+the input, controls session, timer and website ownership on temporary
+disappearance; the existing app-deactivation handler still pauses playback.
+This fixes that source-level lifecycle defect, but no runtime evidence yet
+establishes that Home invokes this path on the user's device.
+
+Review the diff only; no builds, tests or delivery were requested or run.
+Linux WebKit cannot establish UIKit/Home lifecycle behavior, so no stand
+scenario was run for this native-only change. Required native observation:
+play past a recognizable position, press Home, return and press Play; confirm
+the position remains and that Back still closes correctly. Repeat with
+web VLC and a torrent, including an already paused input. Process termination
+and restoration after a new launch are outside this retained-session fix.
+Keep the existing unreleased 2.22.4 version. No remote push: there is no agreed
+open beta PR destination. Do not claim the reported TV symptom is verified.

@@ -433,6 +433,11 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     [super viewWillDisappear:animated];
     self.arrowSeekDirection = 0;
     [self stopHeldSeek];
+    // A temporary disappearance (including a system transition) must keep
+    // the input and its clock. App deactivation pauses it separately.
+    BOOL closing = self.webVideoDismissalInProgress || self.isBeingDismissed ||
+        self.presentingViewController.isBeingDismissed;
+    if (!closing) return;
     [self.playbackSession invalidate];
     [self savePlaybackPosition];
     if (self.webVideoURL && self.webVideoDidClose) {
