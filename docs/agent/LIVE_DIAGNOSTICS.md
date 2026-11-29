@@ -39,8 +39,10 @@ python3 scripts/live-diagnostics.py --bind 192.168.1.10 --pair
 
 Receiver identity and capture files are ignored under `.data/live-diagnostics/`.
 Do not expose the port beyond the trusted LAN or attach raw logs to an issue.
-The current sender includes existing diagnostic events and numerical HLS/VLC
-telemetry; it does not automatically collect cookies, URLs or page content.
+The current sender includes existing diagnostic events, numerical HLS/VLC
+telemetry and the exact media URL accepted by VLC (which may include a
+temporary signature). The media URL is private-stream only. It does not
+collect site cookies or page content.
 Use `stream` and `sequence` to identify a duplicate batch or dropped events.
 If the LAN address or receiver identity changes, pair again. The previous
 manual pairing code is no longer accepted.

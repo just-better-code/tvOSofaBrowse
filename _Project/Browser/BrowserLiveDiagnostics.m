@@ -226,7 +226,8 @@ static BrowserDiagnosticsPairing *activePairing;
     if (!self.canSend) return;
     BrowserLiveDiagnostics *stream = self.shared;
     NSTimeInterval timestamp = NSDate.date.timeIntervalSince1970;
-    if (message.length > 2048) return;
+    NSUInteger messageLimit = [message hasPrefix:@"[WebVLC] sourceURL="] ? 8220 : 2048;
+    if (message.length > messageLimit) return;
     dispatch_async(stream.queue, ^{
         if (![self canSend]) return;
         // Bound pre-roll by age as well as count. A disconnected receiver
@@ -265,7 +266,9 @@ static BrowserDiagnosticsPairing *activePairing;
         self.dropped++;
     }
     if (!self.records.count) return;
-    NSArray *batch = [self.records subarrayWithRange:NSMakeRange(0, MIN(16, self.records.count))];
+    // Worst-case JSON escaping for a long source URL must stay inside the
+    // receiver's 256 KiB request cap. Normal numeric records are short.
+    NSArray *batch = [self.records subarrayWithRange:NSMakeRange(0, MIN(4, self.records.count))];
     NSUInteger last = [batch.lastObject[@"sequence"] unsignedIntegerValue];
     NSUInteger dropped = self.dropped;
     NSData *body = [NSJSONSerialization dataWithJSONObject:@{@"dropped":@(dropped), @"records":batch} options:0 error:nil];

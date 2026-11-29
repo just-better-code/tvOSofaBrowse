@@ -194,3 +194,27 @@ state query threw. These are numerical diagnostics; no website URLs are sent.
 Next capture one Teleportal startup on the new beta and correlate the
 11–12-second window before trying a fixed rendition. No cache tuning in this
 stage.
+
+Device capture, beta 2.22.3 Build 54.1 (`c0468fb`): 63 unique records;
+the first attempt stopped short of the symptom window. In the second,
+at 9.993 s media time (11.695 s wall time), VLC reported `ESAdded` and the
+audio/video track counts rose from one each to two each. By 11.994 s
+media time both counts returned to one, with 26 lost pictures
+(previously zero). Output remained 854×480 and the demux discontinuity
+counter remained zero across this window. Both attempts reported
+`hlsState=3`, a direct URL with no `.m3u8` suffix recognized by the current
+heuristic; the actual input format is unknown in this trace. This
+narrows the investigation to stream turnover but does not establish
+whether it is a rendition change, track replacement within a rendition
+or another input behavior. Identify the input format and correlate
+stream IDs/codec metadata or an adaptive switch event before selecting
+a fixed-rendition test.
+
+Next capture refinement: add the active audio/video IDs to startup samples
+and send the accepted media URL only over opted-in, paired Live Diagnostics.
+Do not put the URL in tracked evidence, app-local recent logs or NSLog.
+After the next user-driven TV capture, use only a bounded read of that
+media response to recognize HLS master/media playlists or a direct media
+container by content. If the URL expires or needs additional context, report
+that limitation rather than inferring the format or collecting cookies by
+default. Compare ID changes around 10 seconds before choosing an A/B.

@@ -592,10 +592,11 @@
     NSUInteger audioTracks = 0, videoTracks = 0;
     for (NSNumber *index in player.audioTrackIndexes) if (index.intValue >= 0) audioTracks++;
     for (NSNumber *index in player.videoTrackIndexes) if (index.intValue >= 0) videoTracks++;
-    BrowserDebugLog(@"[WebVLC] startupMs=%lld mediaMs=%lld state=%ld streamAdded=%d decodedVideo=%d shown=%d lost=%d decodedAudio=%d width=%.0f height=%.0f audioTracks=%lu videoTracks=%lu discontinuities=%d",
+    BrowserDebugLog(@"[WebVLC] startupMs=%lld mediaMs=%lld state=%ld streamAdded=%d decodedVideo=%d shown=%d lost=%d decodedAudio=%d width=%.0f height=%.0f audioTracks=%lu videoTracks=%lu audioID=%d videoID=%d discontinuities=%d",
         llround(wall * 1000), player.time.value.longLongValue, (long)state, streamAdded,
         stats.decodedVideo, stats.displayedPictures, stats.lostPictures, stats.decodedAudio,
-        size.width, size.height, (unsigned long)audioTracks, (unsigned long)videoTracks, stats.demuxDiscontinuity);
+        size.width, size.height, (unsigned long)audioTracks, (unsigned long)videoTracks,
+        player.currentAudioTrackIndex, player.currentVideoTrackIndex, stats.demuxDiscontinuity);
 }
 
 - (void)refreshProgress {
