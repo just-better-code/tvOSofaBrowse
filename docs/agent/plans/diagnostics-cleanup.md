@@ -45,7 +45,8 @@ with uBlock; further expansion is off the active backlog. Keep Alive is unused
 and deferred. Login persistence after restart is untested. Remove the generic
 tab-restoration task without claiming device validation. Discuss remaining ideas
 one at a time with concrete behavior and purpose. History search is rejected because typing
-on TV is inconvenient. Period filters are deferred at low priority, without an
-implementation request; next discuss date grouping separately.
+on TV is inconvenient. Period filters and date grouping are combined as one
+low-priority future item, with no implementation request. Next discuss a shortcut
+to the top of a long history list.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

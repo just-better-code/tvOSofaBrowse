@@ -2592,3 +2592,11 @@ The user retains Today / Last 7 Days / All history filters as a low-priority
 future idea. This does not authorize implementation now or decide the separate
 ideas of date grouping and returning to the top of a long history list.
 Continue with date grouping as the next individual question.
+
+
+### Combine date-based history navigation at low priority
+
+The user also defers date grouping at low priority. Combine period filters and
+date headings under one future history-navigation item rather than maintaining
+two separate backlog decisions. No implementation requested. Next discuss the
+separate shortcut to the top of a long history list.
