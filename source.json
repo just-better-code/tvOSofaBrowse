@@ -11,10 +11,10 @@
       "versions": [
         {
           "version": "2.22.3",
-          "buildVersion": "48.1",
-          "date": "2026-11-29T08:44:38Z",
-          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-22-46243815998-1/tvOSofaBrowse-test-2.22.3-48.1-unsigned.ipa",
-          "size": 22550085
+          "buildVersion": "50.1",
+          "date": "2026-11-29T09:00:29Z",
+          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-22-46244867698-1/tvOSofaBrowse-test-2.22.3-50.1-unsigned.ipa",
+          "size": 22549765
         }
       ]
     }
@@ -22,9 +22,9 @@
   "_tvOSofaBrowse": {
     "channel": "develop",
     "pullRequest": 22,
-    "commit": "32c061a405e04487510889ee8d9103749752c5f6",
-    "headCommit": "ba0cba31414b72dd832d924ff62c214b9aa7f92a",
-    "runNumber": 48,
+    "commit": "7585bc0c97fe33c0f7069c004cae4cb16a538b1a",
+    "headCommit": "c0544a27dd5a143c69c5a06da84cfb1fbcf15d32",
+    "runNumber": 50,
     "runAttempt": 1,
     "publicationAttempt": 1
   }
