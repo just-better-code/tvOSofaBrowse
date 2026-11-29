@@ -1,4 +1,3 @@
-#import "BrowserPreferencesStore.h"
 #import "BrowserHistoryStore.h"
 #import <sqlite3.h>
 #import <limits.h>
@@ -66,10 +65,9 @@ static BOOL RestoreDatabase(NSString *path) {
         for (NSString *suffix in moved) [manager moveItemAtPath:[preserved stringByAppendingString:suffix]
             toPath:[path stringByAppendingString:suffix] error:nil];
         [manager removeItemAtPath:staging error:nil];
-    } else BrowserLog(@"[History] Restored complete local backup at %@", path);
+    }
     return restored;
 }
-
 
 @interface BrowserHistoryStore ()
 @property (nonatomic) sqlite3 *database;
@@ -97,7 +95,6 @@ static BOOL RestoreDatabase(NSString *path) {
                              "CREATE TABLE IF NOT EXISTS session_tabs (position INTEGER PRIMARY KEY, identifier TEXT NOT NULL UNIQUE, state BLOB NOT NULL);"
                              "CREATE TABLE IF NOT EXISTS tab_navigation (tab_identifier TEXT NOT NULL, position INTEGER NOT NULL, url TEXT NOT NULL, PRIMARY KEY(tab_identifier,position));";
         NSFileManager *fileManager = [NSFileManager defaultManager];
-        NSString *openedPath = nil;
         BOOL existingDatabaseFailed = NO;
         // Open an existing database before creating a new one in a preferred directory.
         for (NSUInteger pass = 0; pass < 2 && _database == NULL; pass++) {
@@ -110,14 +107,12 @@ static BOOL RestoreDatabase(NSString *path) {
                 NSError *directoryError = nil;
                 if (![fileManager createDirectoryAtURL:directory withIntermediateDirectories:YES
                                            attributes:nil error:&directoryError]) {
-                    BrowserLog(@"[History] Directory %@ unavailable: %@", directory.path, directoryError);
                     continue;
                 }
                 BOOL exists = [fileManager fileExistsAtPath:path];
                 BOOL hasBackup = [NSUserDefaults.standardUserDefaults objectForKey:DatabaseBackupKey] != nil;
                 BOOL emptyFile = exists && [[fileManager attributesOfItemAtPath:path error:nil][NSFileSize] unsignedLongLongValue] == 0;
                 if ((!exists || emptyFile) && hasBackup && !RestoreDatabase(path)) {
-                    BrowserLog(@"[History] Backup unavailable; preserving it instead of creating an empty database");
                     continue;
                 }
                 BOOL opened = sqlite3_open(path.UTF8String, &_database) == SQLITE_OK;
@@ -127,18 +122,14 @@ static BOOL RestoreDatabase(NSString *path) {
                     opened = RestoreDatabase(path) && sqlite3_open(path.UTF8String, &_database) == SQLITE_OK;
                 }
                 if (opened && sqlite3_exec(_database, schema, NULL, NULL, NULL) == SQLITE_OK) {
-                    openedPath = path;
                     break;
                 }
                 if (exists) existingDatabaseFailed = YES;
-                BrowserLog(@"[History] Cannot open or initialize %@: %s", path,
-                      _database ? sqlite3_errmsg(_database) : "open failed");
                 sqlite3_close(_database);
                 _database = NULL;
             }
         }
         if (_database == NULL) return self;
-        BrowserLog(@"[History] Opened database at %@", openedPath);
         [self migrateLegacyFavorites];
         [self syncHistoryBackup];
     }
@@ -213,7 +204,6 @@ static BOOL RestoreDatabase(NSString *path) {
     success = success && result == SQLITE_DONE;
     sqlite3_finalize(statement);
     if (!success) {
-        BrowserLog(@"[Session] Cannot read SQLite session: %s", sqlite3_errmsg(self.database));
         return nil;
     }
     return @{@"version": version, @"activeTabIndex": activeIndex, @"tabs": tabs};
@@ -271,7 +261,6 @@ static BOOL RestoreDatabase(NSString *path) {
     sqlite3_finalize(navigation);
     if (success) success = sqlite3_exec(self.database, "COMMIT", NULL, NULL, NULL) == SQLITE_OK;
     if (!success) {
-        BrowserLog(@"[Session] Cannot save SQLite session: %s", sqlite3_errmsg(self.database));
         sqlite3_exec(self.database, "ROLLBACK", NULL, NULL, NULL);
     }
     if (success) [self syncHistoryBackup];
@@ -317,33 +306,31 @@ static BOOL RestoreDatabase(NSString *path) {
     NSData *encoded = [NSPropertyListSerialization dataWithPropertyList:domain
         format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
     if (encoded == nil || encoded.length > 450 * 1024) {
-        BrowserLog(@"[History] Local backup exceeds preferences budget; existing snapshot retained");
         return;
     }
     [defaults setObject:backup forKey:DatabaseBackupKey];
     [defaults removeObjectForKey:DatabaseBackupPendingKey];
     [defaults removeObjectForKey:@"HISTORY_BACKUP_V2"];
     [defaults removeObjectForKey:@"HISTORY"];
-    if (![defaults synchronize]) BrowserLog(@"[History] Cannot synchronize local backup");
+    [defaults synchronize];
 }
 
 - (void)recordURLString:(NSString *)URLString title:(NSString *)title {
     if (self.database == NULL || URLString.length == 0) {
-        if (self.database == NULL) BrowserLog(@"[History] Cannot save visit: database unavailable");
+
         return;
     }
     NSURL *url = [NSURL URLWithString:URLString];
     if (url.host.length == 0 || ![@[@"http", @"https"] containsObject:url.scheme.lowercaseString]) return;
     sqlite3_stmt *statement = NULL;
     if (sqlite3_prepare_v2(self.database, "INSERT INTO visits (url,title,visited_at) VALUES (?,?,?)", -1, &statement, NULL) != SQLITE_OK) {
-        BrowserLog(@"[History] Cannot prepare visit insert: %s", sqlite3_errmsg(self.database));
         return;
     }
     sqlite3_bind_text(statement, 1, URLString.UTF8String, -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(statement, 2, (title ?: @"").UTF8String, -1, SQLITE_TRANSIENT);
     sqlite3_bind_double(statement, 3, [NSDate date].timeIntervalSince1970);
     BOOL success = sqlite3_step(statement) == SQLITE_DONE;
-    if (!success) BrowserLog(@"[History] Cannot save visit: %s", sqlite3_errmsg(self.database));
+
     sqlite3_finalize(statement);
     if (success) [self syncHistoryBackup];
 }
@@ -352,7 +339,6 @@ static BOOL RestoreDatabase(NSString *path) {
     if (self.database == NULL) return @[];
     sqlite3_stmt *statement = NULL;
     if (sqlite3_prepare_v2(self.database, SQL, -1, &statement, NULL) != SQLITE_OK) {
-        BrowserLog(@"[History] Cannot read visits: %s", sqlite3_errmsg(self.database));
         return @[];
     }
     if (limit > 0) sqlite3_bind_int64(statement, 1, (sqlite3_int64)limit);
@@ -400,7 +386,6 @@ static BOOL RestoreDatabase(NSString *path) {
     if (success) success = sqlite3_exec(self.database, "COMMIT", NULL, NULL, NULL) == SQLITE_OK;
     if (!success) {
         sqlite3_exec(self.database, "ROLLBACK", NULL, NULL, NULL);
-        BrowserLog(@"[History] Cannot delete visits: %s", sqlite3_errmsg(self.database));
     }
     [self syncHistoryBackup];
 }
@@ -411,8 +396,7 @@ static BOOL RestoreDatabase(NSString *path) {
     if (sqlite3_prepare_v2(self.database, "DELETE FROM visits WHERE url=?", -1, &statement, NULL) != SQLITE_OK) return;
     [self beginBackupMutation];
     sqlite3_bind_text(statement, 1, URLString.UTF8String, -1, SQLITE_TRANSIENT);
-    if (sqlite3_step(statement) != SQLITE_DONE)
-        BrowserLog(@"[History] Cannot delete URL visits: %s", sqlite3_errmsg(self.database));
+    sqlite3_step(statement);
     sqlite3_finalize(statement);
     [self syncHistoryBackup];
 }
@@ -436,8 +420,7 @@ static BOOL RestoreDatabase(NSString *path) {
 - (void)deleteAllVisits {
     if (self.database == NULL) return;
     [self beginBackupMutation];
-    if (sqlite3_exec(self.database, "DELETE FROM visits", NULL, NULL, NULL) != SQLITE_OK)
-        BrowserLog(@"[History] Cannot clear visits: %s", sqlite3_errmsg(self.database));
+    sqlite3_exec(self.database, "DELETE FROM visits", NULL, NULL, NULL);
     [self syncHistoryBackup];
 }
 

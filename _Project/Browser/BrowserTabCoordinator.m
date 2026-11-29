@@ -143,7 +143,6 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
         [webView stopLoading];
         [webView removeFromSuperview];
         unloaded = YES;
-        BrowserLog(@"[Tabs] inactive web view unloaded after TTL");
     }
     if (unloaded) [self persistSession];
     [self scheduleInactiveTabExpiry];
@@ -295,7 +294,6 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
         [self.activeWebView loadRequest:homePageRequest];
     }
 }
-
 
 - (void)showNewTabPageInWebView:(BrowserWebView *)webView tab:(BrowserTabViewModel *)tab {
     if (webView == nil || tab == nil) return;
@@ -989,14 +987,11 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
     // Keep the budget across successful loads: a page can crash again just after
     // didFinishNavigation. Only a quiet interval allows another recovery burst.
     if (tab.webContentProcessCrashCount > kMaximumWebContentProcessReloads) {
-        BrowserLog(@"[WebKit] automatic recovery stopped after repeated process termination");
         return;
     }
 
     tab.pendingNavigationIndex = NSNotFound;
     tab.needsScrollRestore = tab.hasSavedScrollOffset;
-    BrowserLog(@"[WebKit] recovering active tab attempt=%lu",
-               (unsigned long)tab.webContentProcessCrashCount);
     [webView reload];
 }
 

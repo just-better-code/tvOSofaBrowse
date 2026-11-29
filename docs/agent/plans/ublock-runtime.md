@@ -1,5 +1,7 @@
 # Full uBO adaptation
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 **Current status — 2026-10-11:** user finalized the delivered scope at 2.21.0. Historical intermediate version headings below are development evidence, not separate releases. Deferred work is recorded in ROADMAP.md and is no longer active under the earlier autonomous authorization.
 
 

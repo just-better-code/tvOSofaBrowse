@@ -10,7 +10,6 @@
 #import "BrowserFullscreenMediaControlsController.h"
 #import "BrowserDOMInteractionService.h"
 #import "BrowserHistoryStore.h"
-#import "BrowserLiveDiagnostics.h"
 #import "BrowserNavigationService.h"
 #import "BrowserNativeStartPageView.h"
 #import "BrowserPageActionCoordinator.h"
@@ -186,7 +185,6 @@ static UIColor *kTextColor(void) {
     if (launchURL.host.length && [@[@"http", @"https"] containsObject:launchURL.scheme.lowercaseString]) {
         BOOL opened = [self.tabCoordinator createNewTabWithRequest:[NSURLRequest requestWithURL:launchURL]];
         self.displayedHintsOnLaunch = opened;
-        BrowserLog(@"[DebugLaunch] openURLAccepted=%d", opened);
     }
 #endif
     self.remoteInputController.magnifierEnabled = self.preferencesStore.cursorMagnifierEnabled;
@@ -1066,25 +1064,16 @@ static UIColor *kTextColor(void) {
             NSString *acceptScript = [NSString stringWithFormat:@"window.__browserTVVLCResponse && window.__browserTVVLCResponse(%@[0],'accepted',0,0,false)", sessionJSON];
             [view evaluateVideoJavaScript:acceptScript frame:nil completionHandler:^(NSString *submitted, NSError *submitError) {
                 if (submitError || ![submitted boolValue]) {
-                    BrowserDebugLog(@"[WebVLC] acceptSubmissionFailed=1 error=%d", submitError != nil);
                     failOffer(stillActive() ? @"aborted" : @"cancelled"); return;
                 }
                 [owner finishWebVideoHandoff:view sessionJSON:sessionJSON generation:generation deadline:[NSDate timeIntervalSinceReferenceDate] + 2 completion:^(NSString *checkpoint, NSError *checkpointError) {
                     NSDictionary *reply = [checkpoint isKindOfClass:NSString.class] ? [NSJSONSerialization JSONObjectWithData:[checkpoint dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
                     if (!stillActive()) {
-                        BrowserDebugLog(@"[WebVLC] handoffCancelled=1");
                         failOffer(@"cancelled"); return;
                     }
                     if (checkpointError || ![reply isKindOfClass:NSDictionary.class] || ![reply[@"accepted"] boolValue]) {
-                        BrowserDebugLog(@"[WebVLC] pauseAckMissing=1 error=%d", checkpointError != nil);
                         failOffer(@"aborted"); return;
                     }
-                    BrowserDebugLog(@"[WebVLC] handoff=1 hlsHeld=%d hlsState=%ld",
-                        [reply[@"hlsHeld"] boolValue], (long)[reply[@"hlsState"] integerValue]);
-                    // Source context is sent only through the explicitly paired
-                    // stream, never through BrowserDebugLog or system logging.
-                    if (URL.absoluteString.length && BrowserLiveDiagnostics.enabled && BrowserPreferencesStore.debugEnabled)
-                        [BrowserLiveDiagnostics record:[@"[WebVLC] sourceURL=" stringByAppendingString:URL.absoluteString]];
                     BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue]);
                     player.returnWebVideoOnEnd = YES;
                     player.webVideoSourceSession = session;
@@ -1108,12 +1097,9 @@ static UIColor *kTextColor(void) {
                                 NSDictionary *reply = [result isKindOfClass:NSString.class] ?
                                     [NSJSONSerialization JSONObjectWithData:[result dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
                                 NSString *track = [reply isKindOfClass:NSDictionary.class] ? reply[@"track"] : nil;
-                                BrowserDebugLog(@"[WebVLC] next=%d adapterSubmitted=%d boundary=%d adapterUnavailable=%d",
-                                    next, [track isEqual:@"submitted"], [track isEqual:@"boundary"], [track isEqual:@"unavailable"]);
                                 if ([track isEqual:@"unavailable"]) {
                                     [page sendSystemMediaTrackCommand:next unavailableCompletion:^(BOOL unavailable) {
                                         if (!stillActive()) { respond(@"released", 0, 0, NO); return; }
-                                        BrowserDebugLog(@"[WebVLC] next=%d systemUnavailable=%d websiteEnd=%d", next, unavailable, next && unavailable);
                                         sendResponse(next && unavailable ? @"trackEnd" : @"trackDone", 0, 0, NO, exitFullscreen, nil);
                                     }];
                                 } else {
@@ -1124,9 +1110,7 @@ static UIColor *kTextColor(void) {
                     };
                     [view setFullscreenMediaControlsSuspended:YES];
                     [owner removeFullscreenMediaControls];
-                    BrowserDebugLog(@"[WebVLC] presenting=1");
                     [owner presentViewController:player animated:NO completion:^{
-                        BrowserDebugLog(@"[WebVLC] presented=1");
                         finishOffer();
                     }];
                     // UIKit may refuse presentation during a transition and
@@ -1135,7 +1119,6 @@ static UIColor *kTextColor(void) {
                         if (![owner.webVideoHandoffSession isEqualToString:session]) return;
                         if (owner.presentedViewController != player && !player.presentingViewController) {
                             [owner handleApplicationDidBecomeActive:nil];
-                            BrowserDebugLog(@"[WebVLC] presentationRefused=1");
                             failOffer(@"aborted");
                         } else finishOffer();
                     });

@@ -1,4 +1,3 @@
-#import "BrowserPreferencesStore.h"
 #import "BrowserTorrentHTTPServer.h"
 
 #import "BrowserTorrentManager.h"
@@ -98,7 +97,6 @@ static NSString *BrowserTorrentSafeURLName(NSString *name) {
     self.requestPath = [NSString stringWithFormat:@"/%@/%@", token, filename];
     self.mediaURL = [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%u%@", ntohs(address.sin_port), self.requestPath]];
     @synchronized (self) { self.listenFD = fd; self.running = YES; }
-    BrowserDebugLog(@"[TorrentHTTP] listening fileIndex=%ld size=%lld", (long)self.fileIndex, (long long)self.fileSize);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         [self acceptConnections];
     });
@@ -215,7 +213,6 @@ static NSString *BrowserTorrentSafeURLName(NSString *name) {
         ranged ? @"206 Partial Content" : @"200 OK", contentType, (long long)(end - start + 1), rangeHeader];
     NSData *headerData = [header dataUsingEncoding:NSUTF8StringEncoding];
     if (!BrowserTorrentSendAll(client, headerData.bytes, headerData.length) || head) return;
-    BrowserDebugLog(@"[TorrentHTTP] range start=%lld end=%lld", (long long)start, (long long)end);
     BrowserTorrentManager *manager = [BrowserTorrentManager sharedManager];
     int64_t offset = start;
     NSDate *lastProgress = NSDate.date;
@@ -233,7 +230,6 @@ static NSString *BrowserTorrentSafeURLName(NSString *name) {
             usleep(200000);
         }
     }
-    BrowserDebugLog(@"[TorrentHTTP] range sent=%lld requested=%lld", (long long)(offset - start), (long long)(end - start + 1));
 }
 
 - (void)dealloc { [self stop]; }

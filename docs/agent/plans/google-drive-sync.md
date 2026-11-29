@@ -1,5 +1,7 @@
 # Google Drive browser data transfer
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Goal
 
 Automatically synchronize the app's Favorites and visit history across Apple TVs, and publish ordinary tabs for opening on another TV, through private per-device files in Google Drive. Keep website storage local. Use the Google OAuth device flow with the narrow `drive.appdata` scope and no server companion.

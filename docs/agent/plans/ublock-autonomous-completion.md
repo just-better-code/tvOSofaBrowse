@@ -1,5 +1,7 @@
 # Autonomous uBlock completion
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Status: current scope finalized in 2.21.0 by the user on 2026-10-11; remaining stages are deferred to ROADMAP.md and require a new request. The earlier authorization to complete the entire roadmap autonomously no longer makes them active work. No physical-TV work or Git remote pushes. Avoid optional clarification and repeated failed actions; record concrete remaining host limitations rather than claiming completion.
 
 Historical baseline: feature/ublock, c98ad11, development artifact 2.21.16. Current unreleased version is consolidated at 2.21.0. The matching core, document fetch/async XHR, same-realm classic/module/nested Blob worker adapters, scriptlet library and procedural actions exist. Session-cookie restart work and rejected iframe-VLC/custom-filter editor directions remain outside scope.

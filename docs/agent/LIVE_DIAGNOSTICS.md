@@ -39,24 +39,60 @@ python3 scripts/live-diagnostics.py --bind 192.168.1.10 --pair
 
 Receiver identity and capture files are ignored under `.data/live-diagnostics/`.
 Do not expose the port beyond the trusted LAN or attach raw logs to an issue.
-The current sender includes existing diagnostic events, numerical HLS/VLC
-telemetry and the exact media URL accepted by VLC (which may include a
-temporary signature). The media URL is private-stream only. It does not
-collect site cookies or page content.
-Use `stream` and `sequence` to identify a duplicate batch or dropped events.
-If the LAN address or receiver identity changes, pair again. The previous
-manual pairing code is no longer accepted.
+The application has no built-in event producers after the diagnostics cleanup.
+Enabling the switches alone produces no traffic. Pairing and the transport remain
+available for focused investigations; add a temporary producer as described below.
+The transport does not save logs in the app container or preferences. Existing
+files from older versions are not automatically deleted.
 
+Use `stream` and `sequence` to identify duplicate batches or dropped events.
+If the LAN address or receiver identity changes, pair again.
 
-## Night Mode audio-filter evidence
+## Add a temporary event
 
-`[TorrentVLC] compressor` uses `mode=0` for Off and `mode=1` for On.
-The configuration event includes the selected preset's threshold, ratio and
-makeup gain. Configuration read-back alone does not establish filter operation.
-Exact upstream module-selection, initialization and removal messages produce
-`selected=1`, `initialized=1` and `removed=1`. A periodic `snapshot=1` repeats
-cumulative counts for that player generation, plus skip/pipeline-error counts
-and the latest observed output format's PCM status. Counts are cumulative,
-not a direct inspection of the current filter graph. Compare them across
-snapshots and with decoded-audio progress. Even successful initialization and
-decoding do not measure sample processing or establish audible improvement.
+Import `BrowserPreferencesStore.h` in the native source being investigated and
+call the existing entry point at a meaningful state transition:
+
+```objc
+BrowserDebugLog(@"[Playback] deactivated positionMs=%lld state=%ld",
+    (long long)positionMs, (long)state);
+```
+
+This is an example, not an installed producer. `BrowserDebugLog` formats and
+queues the message only while both Debug and Live Diagnostics are ON. The
+transport adds time, app version/build, revision, stream and sequence metadata.
+There is no category allowlist to edit and no need for a second logger, file,
+network client, report screen or background task. Messages over 2048 UTF-16 code
+units are discarded. The pre-roll is bounded to 128 events and 60 seconds;
+delivery is asynchronous and an unavailable receiver does not block playback.
+
+Prefer numeric facts and fixed event/category names. Do not pass raw error
+objects, VLC messages, request headers, cookies, page content, storage values,
+file paths or signed media URLs. If a specific investigation requires private
+context, agree the exact scope with the user first and use only the paired
+stream; never commit that context or publish it in console/CI output.
+
+Function arguments are evaluated even when logging is disabled. For expensive
+observations, guard collection at the call site:
+
+```objc
+#import "BrowserLiveDiagnostics.h"
+
+if (BrowserPreferencesStore.debugEnabled && BrowserLiveDiagnostics.enabled) {
+    // Collect only the bounded, sanitized facts needed for this investigation.
+    BrowserDebugLog(@"[Playback] decodedVideo=%d", player.media.statistics.decodedVideo);
+}
+```
+
+Use an existing event callback where possible. Add polling only for a concrete
+measurement, with a bounded lifetime and cleanup on every exit. For page-side
+facts, use Safari Web Inspector first. If native correlation is needed, add a
+small temporary message handler with source/document validation and a fixed
+payload schema; do not reinstall generic storage or DOM interception.
+
+Record the question, producer locations and removal condition in development
+history or a task plan. During an authorized capture, distinguish configuration
+success from actual decoding, sound, UI behavior and device verification. Remove
+the temporary producer and its counters/timers after the investigation, keeping
+this shared transport available. Stand and deployment tools retain their own
+private run artifacts; this cleanup concerns app-owned runtime logging.

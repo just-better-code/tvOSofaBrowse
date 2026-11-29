@@ -63,7 +63,6 @@ FOUNDATION_EXPORT NSString * const BrowserAdBlockSourceStatusDidChangeNotificati
 // Evaluate only in the WKFrameInfo that supplied the video offer; never fall back to top.
 - (void)evaluateVideoJavaScript:(NSString *)script frame:(nullable id)frame
     completionHandler:(void (^)(NSString * _Nullable result, NSError * _Nullable error))completion;
-- (NSString * _Nonnull)runtimeMediaPreferenceReport;
 - (void)setUserAgent:(NSString * _Nullable)userAgent;
 - (void)pauseAllMediaPlayback;
 - (void)setFullscreenMediaControlsSuspended:(BOOL)suspended;

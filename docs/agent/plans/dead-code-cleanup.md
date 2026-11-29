@@ -1,5 +1,7 @@
 # Dead-code cleanup proposal
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Purpose and acceptance
 
 Reduce maintenance and binary surface without changing browsing, playback, or diagnostics behavior. Completion requires evidence that each removed path has no supported entry point, that the Xcode target no longer references removed files, and that the user-facing controls still work in the simulator. This document proposes investigation; it does not authorize removal or claim that any candidate is dead.
