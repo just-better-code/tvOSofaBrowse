@@ -2278,3 +2278,25 @@ first panel reveal. Keep discovered track controls stable during a seek,
 buffering, and briefly inconsistent track lists; clear them for a new input
 and confirm sustained loss before hiding a visible selector. No packaging,
 Simulator or physical-TV verification was requested for these changes.
+
+### Select the next web VLC milestone
+
+The user reports an interruption near the tenth second on Teleportal and on
+episode 4 of UASerials. They prefer immediate fullscreen, visible startup
+buffering while playback is held, and automatic smooth playback when ready.
+The buffering explanation is not yet established. The
+[milestone plan](plans/web-vlc-startup-buffering.md) records the baseline and
+acceptance criteria; no new playback change or verification was performed.
+
+### Suspend the bound website HLS.js loader during VLC (2.22.3)
+
+Keep VLC caching unchanged. On accepted handoff, stop only the HLS.js
+instance already bound to the captured Starlight or PlayerJS video. Restore
+the still-current loader on return, completion, track action or rollback;
+ordinary Back keeps the website video paused. Leave native HLS unchanged.
+The shaped Teleportal stand run eliminated concurrent website segment
+requests and passed through 10 seconds of media without the earlier
+picture stall. The direct-input and controlled PlayerJS fixtures passed;
+live Teleportal natural EOF still used one Next. See the
+[milestone evidence](plans/web-vlc-startup-buffering.md#acceptance-and-checkpoint).
+No native build or Apple TV verification was performed.

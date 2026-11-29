@@ -24,7 +24,11 @@ export default async function(lab) {
       const video = document.querySelector('video');
       video.id = 'bound-player';
       const bytes = await (await fetch('/one.webm')).arrayBuffer();
-      const hls = {url:new URL('/one.webm', location.href).href,media:video,config:{emeEnabled:false}};
+      const loaderEvents = [];
+      const hls = {url:new URL('/one.webm', location.href).href,media:video,config:{emeEnabled:false},
+        loadingEnabled:true,
+        stopLoad() { loaderEvents.push('stop'); this.loadingEnabled = false; },
+        startLoad() { loaderEvents.push('start'); this.loadingEnabled = true; }};
       window.Playerjs = function() {
         this.api = command => command === 'id' ? 'bound-player' : command === 'hls' ? hls :
           command === 'playlist_id' ? 'one' : command === 'playlist_length' ? 2 : null;
@@ -35,6 +39,7 @@ export default async function(lab) {
       new window.Playerjs();
       video.src = URL.createObjectURL(new Blob([bytes], {type:'video/webm'}));
       window.__warmVideo = video;
+      window.__warmLoaderEvents = loaderEvents;
       video.play().catch(() => {});
     }, initiallyEnabled);
     await leaf.waitForFunction(() => window.__warmVideo.currentTime > 0.3);
@@ -57,9 +62,14 @@ export default async function(lab) {
     assert.equal(await warm.evaluate(() => window.__webkitLabDocumentToken), documentToken);
     const stats = await host.decoder.status();
     assert(stats.displayedPictures > 0);
+    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), ['stop']);
+    await host.close('closed');
+    await waitFor(() => leaf.evaluate(() => window.__warmLoaderEvents.length === 2));
+    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), ['stop', 'start']);
+    assert(await leaf.evaluate(() => window.__warmVideo.paused));
     console.log(JSON.stringify({runDirectory:lab.runDirectory,actualBlobVideo:true,actualLinuxLibVLC:true,
       captureEnabledAfterPlayerConstruction:!initiallyEnabled,sameDocumentAndVideo:true,offers,
-      playerJSCapability:'controlled',UIKitAndTabOwnership:'modeled'}));
+      playerJSCapability:'controlled',loaderStoppedAndRestored:true,UIKitAndTabOwnership:'modeled'}));
   } finally {
     host.receive = receive;
     await host.dispose();
