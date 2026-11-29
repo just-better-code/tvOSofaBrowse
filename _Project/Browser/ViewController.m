@@ -962,7 +962,7 @@ static UIColor *kTextColor(void) {
 - (void)webView:(BrowserWebView *)webView didRequestVLCPlayback:(NSDictionary *)info {
     NSString *session = info[@"session"];
     id videoFrame = info[@"frame"];
-    BOOL iframeExperiment = [info[@"iframeExperiment"] boolValue];
+    BOOL websiteHandoff = [info[@"websiteHandoff"] boolValue];
     NSUInteger generation = webView.playbackDocumentGeneration;
     NSURL *pageURL = webView.request.URL;
     __block NSUInteger offer = 0;
@@ -1043,7 +1043,7 @@ static UIColor *kTextColor(void) {
                     volume:[savedVolume ?: info[@"volume"] doubleValue] muted:[info[@"muted"] boolValue]
                     requestHeaders:headers cookies:mediaCookies];
             };
-            if (!iframeExperiment) {
+            if (!websiteHandoff) {
                 BrowserVLCPlayerViewController *player = makePlayer([info[@"currentTime"] doubleValue]);
                 player.webVideoDidClose = ^(double time, double volume, BOOL muted, __unused NSString *action) { respond(@"closed", time, volume, muted); };
                 respond(@"accepted", 0, 0, NO);
@@ -1058,7 +1058,7 @@ static UIColor *kTextColor(void) {
                 return host && target && target.window && host.viewIfLoaded.window &&
                     target == host.webview && target.playbackDocumentGeneration == generation &&
                     offer == host.webVideoOfferSerial && !host.presentedViewController && !host.tabOverviewController.visible &&
-                    UIApplication.sharedApplication.applicationState == UIApplicationStateActive && BrowserPreferencesStore.iframeVLCExperimentEnabled;
+                    UIApplication.sharedApplication.applicationState == UIApplicationStateActive && BrowserPreferencesStore.automaticWebVLCEnabled;
             };
             // Pause the bound source once; buffer visibly in the presented player.
             if (!stillActive()) { failOffer(@"cancelled"); return; }

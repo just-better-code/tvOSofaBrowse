@@ -1,8 +1,9 @@
 # Automatic website video discovery and VLC handoff
 
 Date: 2026-11-10. Branch: `research/automatic-web-video-vlc`, based on `70f74eb`.
-Status: initial source research followed by the opt-in single-source experiment
-recorded in the 2026-11-15 checkpoint below. Default iframe playback is unchanged.
+Status: implemented as an opt-in feature shared by stable and beta in 2.22.2.
+Default iframe playback is unchanged. Earlier channel restrictions in the
+checkpoints below describe historical builds only.
 
 ## User outcome and current decision
 

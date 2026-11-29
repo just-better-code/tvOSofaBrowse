@@ -43,7 +43,7 @@ export default async function(lab){
        window.__labInactiveOnVisiblePage=document.visibilityState==='visible';
      });
     });
-    await lab.page.evaluate(()=>window.__browserTVSetIframeVLCExperiment(true,false));
+    await lab.page.evaluate(()=>window.__browserTVSetAutomaticVLCCapture(true,false));
     await leaf.waitForFunction(()=>window.__labInactiveOnVisiblePage);
    }
    await leaf.evaluate(()=>{document.querySelector('video').play().catch(()=>{})});

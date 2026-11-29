@@ -7,7 +7,7 @@ static NSString * const kTextFontSizeDefaultsKey = @"TextFontSize";
 static NSString * const kPageZoomByHostDefaultsKey = @"PageZoomByHost";
 static NSString * const kAdBlockEnabledDefaultsKey = @"AdBlockEnabled";
 static NSString * const kCursorMagnifierEnabledDefaultsKey = @"CursorMagnifierEnabled";
-static NSString * const kIframeVLCExperimentDefaultsKey = @"BrowserIframeVLCExperiment";
+static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
@@ -35,12 +35,12 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     return self.debugEnabled;
 }
 
-+ (BOOL)iframeVLCExperimentEnabled {
-    return [NSUserDefaults.standardUserDefaults boolForKey:kIframeVLCExperimentDefaultsKey];
++ (BOOL)automaticWebVLCEnabled {
+    return [NSUserDefaults.standardUserDefaults boolForKey:kAutomaticWebVLCDefaultsKey];
 }
 
-+ (void)setIframeVLCExperimentEnabled:(BOOL)enabled {
-    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kIframeVLCExperimentDefaultsKey];
++ (void)setAutomaticWebVLCEnabled:(BOOL)enabled {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kAutomaticWebVLCDefaultsKey];
 }
 
 + (BOOL)debugEnabled {

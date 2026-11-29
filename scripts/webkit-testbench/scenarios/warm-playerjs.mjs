@@ -31,7 +31,7 @@ export default async function(lab) {
       };
       // Observe the factory while capture is OFF, exactly the lifecycle that
       // used to miss already-created private instances.
-      window.__browserTVSetIframeVLCExperiment(initiallyEnabled, false, true);
+      window.__browserTVSetAutomaticVLCCapture(initiallyEnabled, false, true);
       new window.Playerjs();
       video.src = URL.createObjectURL(new Blob([bytes], {type:'video/webm'}));
       window.__warmVideo = video;

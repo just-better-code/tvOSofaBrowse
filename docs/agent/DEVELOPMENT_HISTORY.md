@@ -2256,3 +2256,8 @@ Remove the gate and the stable-only Magnifier menu path. Both channels use
 the same VLC tile and saved OFF-by-default preference; the remote magnifier
 shortcut remains. Preserve the playback handoff and separate publication
 channels. No build or Apple TV interaction was performed for this change.
+
+Name the preference, bridge and handoff after their behavior rather than their
+rollout status. Use the single `BrowserAutomaticWebVLC` preference without a
+legacy key fallback, so users updating from an earlier beta must re-enable VLC
+once. Playback rules and per-site settings are unchanged.
