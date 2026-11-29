@@ -1,5 +1,7 @@
 # Ad Block integration
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Goal: use maintained AdGuard filter conversion inside the tvOS browser and make long Center on the existing Ad Block menu tile open a configuration popup.
 
 1. Keep the SafariConverterLib converter target at v4.3.0 and expose a small Objective-C bridge for native WebKit rule JSON. The source is vendored because the upstream package also links a tvOS 16-only FilterEngine helper.

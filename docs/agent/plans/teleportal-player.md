@@ -1,5 +1,7 @@
 # Player compatibility and unified transport
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Acceptance
 
 - Website double Center produces click detail 1, click detail 2 and dblclick across nested frames; native panel Center/Back behavior stays unchanged.

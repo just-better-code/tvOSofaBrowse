@@ -1,5 +1,7 @@
 # Tab overview preview cache
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Outcome
 
 Opening Tabs must not create web views or load saved inactive websites. Reuse card-sized previews across launches; show the domain and title if tvOS removes the disposable cache. Preserve tab/session/history data and existing controls.

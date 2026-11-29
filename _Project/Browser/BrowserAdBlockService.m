@@ -1,6 +1,5 @@
 #import "BrowserAdBlockService.h"
 #import "BrowserAdBlockPolicy.h"
-#import "BrowserPreferencesStore.h"
 #import <objc/message.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <dlfcn.h>
@@ -77,8 +76,6 @@ static void BrowserPruneSnapshots(NSURL *directory, NSString *prefix, NSURL *cur
         [NSFileManager.defaultManager removeItemAtURL:file error:nil];
     }
 }
-
-
 
 NSString *BrowserAdBlockHost(NSURL *URL) {
     NSString *host = URL.host.lowercaseString;
@@ -263,7 +260,6 @@ static NSArray<NSDictionary *> *BrowserAdBlockRuleChunks(NSString *dynamicPolicy
                 }
                 NSMutableDictionary *stored = [converted mutableCopy]; stored[@"format"] = @"lossless-native-v2"; stored[@"sourceKey"]=sourceKey; stored[@"chunksDigest"]=BrowserFilterDigest([NSJSONSerialization dataWithJSONObject:jsonChunks options:NSJSONWritingSortedKeys error:nil]);
                 [stored writeToURL:cacheURL atomically:YES];
-                BrowserLog(@"[AdBlock] source=%@ chunks=%lu rules=%ld advanced=%ld discarded=%ld errors=%ld", source[@"id"], (unsigned long)jsonChunks.count, (long)[converted[@"rules"] integerValue], (long)[converted[@"advanced"] integerValue], (long)[converted[@"discarded"] integerValue], (long)[converted[@"errors"] integerValue]);
             }
             NSUInteger ordinal = 0;
             for (NSString *baseJSON in jsonChunks) {
@@ -660,7 +656,6 @@ void BrowserLoadUBlockRuntime(void (^completion)(NSDictionary *)) {
     [BrowserNetworkFilterEngine prepareSources:descriptors identity:identifier configuration:configuration completion:^(NSDictionary *network) {
         preparedNetwork=network; networkDuration=NSProcessInfo.processInfo.systemUptime-started;
         if (generation==sBrowserAdBlockRulesGeneration && [network[@"available"] boolValue]) sBrowserNetworkSummary=network;
-        BrowserLog(@"[AdBlock] network available=%d filters=%ld cached=%d snapshot=%d prepare-ms=%ld error=%ld",[network[@"available"] boolValue],(long)[network[@"count"] integerValue],[network[@"cached"] boolValue],[network[@"snapshot"] boolValue],(long)[network[@"prepareMilliseconds"] integerValue],(long)[network[@"error"] integerValue]);
         dispatch_group_leave(preparation);
     }];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
@@ -695,7 +690,6 @@ void BrowserLoadUBlockRuntime(void (^completion)(NSDictionary *)) {
                 NSMutableDictionary *ready=[compiled mutableCopy]; ready[@"artifactIdentity"]=snapshotURL.lastPathComponent; preparedRuntime=ready;
             }
             extendedDuration=NSProcessInfo.processInfo.systemUptime-started;
-            BrowserLog(@"[AdBlock] advanced cached=%d prepare-ms=%ld",restored,(long)(extendedDuration*1000));
         }
         dispatch_group_leave(preparation);
     });
@@ -796,7 +790,6 @@ static void BrowserCheckForAdBlockUpdate(BOOL force) {
                     else if (!notModified) [NSUserDefaults.standardUserDefaults removeObjectForKey:HTTPKey];
                 } else {
                     [sBrowserAdBlockFailedSources addObject:identifier];
-                    BrowserLog(@"[AdBlock] source=%@ update failed: %@",identifier,error.localizedDescription ?: @"invalid filter response");
                 }
                 [NSNotificationCenter.defaultCenter postNotificationName:BrowserAdBlockSourceStatusDidChangeNotification object:nil];
                 if (updated) sBrowserAdBlockPendingDownloadChanges=YES;
@@ -838,7 +831,6 @@ static NSString *BrowserAdBlockSourceRevision(NSURL *url) {
     if (modified.length >= 10) return [NSString stringWithFormat:@"Updated %@", [modified substringToIndex:10]];
     return nil;
 }
-
 
 @implementation BrowserAdBlockService
 + (void)prepareForLaunch {
@@ -1016,7 +1008,6 @@ static NSString *BrowserAdBlockSourceRevision(NSURL *url) {
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserAdBlockRulesDidUpdateNotification object:nil userInfo:@{@"explicitReload":@YES}];
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserAdBlockSourceStatusDidChangeNotification object:nil];
 }
-
 
 + (NSUInteger)generation { return sBrowserAdBlockRulesGeneration; }
 + (BOOL)runtimeCurrent { NSString *identity=BrowserAdBlockFilterIdentifier(YES); return sBrowserUBlockRuntime && [sBrowserUBlockRuntimeIdentifier isEqual:identity] && [sBrowserNetworkSummary[@"available"] boolValue] && [sBrowserNetworkSummary[@"identity"] isEqual:identity] && ![sBrowserNetworkSummary[@"stale"] boolValue]; }

@@ -65,7 +65,7 @@ static void BrowserReplaceScriptComponent(id controller, NSString *name, NSArray
     }
     registry[name] = scripts ?: @[];
     ((void (*)(id, SEL))objc_msgSend)(controller, remove);
-    for (NSString *component in @[@"diagnostics", @"interaction-media-fullscreen", @"network-requests", @"ublock"]) {
+    for (NSString *component in @[@"interaction-media-fullscreen", @"network-requests", @"ublock"]) {
         for (id script in registry[component]) ((void (*)(id, SEL, id))objc_msgSend)(controller, add, script);
     }
 }
@@ -141,107 +141,6 @@ static NSString *BrowserStringFromJavaScriptResult(id result) {
     return [result description];
 }
 
-static BOOL BrowserSelectorNameMatchesMediaFilter(NSString *selectorName) {
-    static NSArray<NSString *> *keywords = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        keywords = @[
-            @"mediasource",
-            @"managedmediasource",
-            @"sourcebuffer",
-            @"media",
-            @"video",
-            @"inline",
-            @"autoplay",
-            @"fullscreen",
-            @"pictureinpicture",
-            @"airplay",
-            @"webm",
-            @"vp9",
-            @"av1",
-            @"hls",
-            @"mse",
-            @"codec",
-        ];
-    });
-
-    NSString *lowercaseSelectorName = selectorName.lowercaseString;
-    for (NSString *keyword in keywords) {
-        if ([lowercaseSelectorName containsString:keyword]) {
-            return YES;
-        }
-    }
-    return NO;
-}
-
-static NSArray<NSString *> *BrowserFilteredSelectorNamesForClass(Class klass) {
-    if (klass == Nil) {
-        return @[];
-    }
-
-    NSMutableOrderedSet<NSString *> *selectorNames = [NSMutableOrderedSet orderedSet];
-    for (Class currentClass = klass; currentClass != Nil && currentClass != [NSObject class]; currentClass = class_getSuperclass(currentClass)) {
-        unsigned int methodCount = 0;
-        Method *methods = class_copyMethodList(currentClass, &methodCount);
-        for (unsigned int methodIndex = 0; methodIndex < methodCount; methodIndex += 1) {
-            SEL selector = method_getName(methods[methodIndex]);
-            NSString *selectorName = NSStringFromSelector(selector);
-            if (selectorName.length > 0 && BrowserSelectorNameMatchesMediaFilter(selectorName)) {
-                [selectorNames addObject:selectorName];
-            }
-        }
-        free(methods);
-    }
-
-    return [selectorNames.array sortedArrayUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
-}
-
-static NSString *BrowserGetterNameFromSetterName(NSString *setterName) {
-    if (![setterName hasPrefix:@"set"] || ![setterName hasSuffix:@":"] || setterName.length <= 4) {
-        return nil;
-    }
-
-    NSString *propertyStem = [setterName substringWithRange:NSMakeRange(3, setterName.length - 4)];
-    if (propertyStem.length == 0) {
-        return nil;
-    }
-
-    NSString *firstCharacter = [[propertyStem substringToIndex:1] lowercaseString];
-    if (propertyStem.length == 1) {
-        return firstCharacter;
-    }
-
-    return [firstCharacter stringByAppendingString:[propertyStem substringFromIndex:1]];
-}
-
-static NSString *BrowserBooleanValueDescriptionForObjectAndSelector(id object, NSString *selectorName) {
-    if (object == nil || selectorName.length == 0) {
-        return nil;
-    }
-
-    SEL selector = NSSelectorFromString(selectorName);
-    if (![object respondsToSelector:selector]) {
-        return nil;
-    }
-
-    NSMethodSignature *signature = [object methodSignatureForSelector:selector];
-    if (signature == nil || signature.numberOfArguments != 2) {
-        return nil;
-    }
-
-    const char *returnType = signature.methodReturnType;
-    if (returnType == NULL) {
-        return nil;
-    }
-
-    if (returnType[0] != 'B' && returnType[0] != 'c') {
-        return nil;
-    }
-
-    BOOL value = ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
-    return value ? @"YES" : @"NO";
-}
-
 static id BrowserObjectResultForGetter(id object, NSString *selectorName) {
     if (object == nil || selectorName.length == 0) {
         return nil;
@@ -263,93 +162,6 @@ static id BrowserObjectResultForGetter(id object, NSString *selectorName) {
     }
 
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
-}
-
-static NSString *BrowserPreviewString(NSString *string, NSUInteger maxLength) {
-    if (string.length <= maxLength) {
-        return string;
-    }
-    return [[string substringToIndex:maxLength] stringByAppendingString:@"\n…"];
-}
-
-static NSString *BrowserStringValueForKnownSelectors(id object, NSArray<NSString *> *selectorNames) {
-    for (NSString *selectorName in selectorNames) {
-        id result = BrowserObjectResultForGetter(object, selectorName);
-        if (result == nil || result == [NSNull null]) {
-            continue;
-        }
-        NSString *stringResult = nil;
-        if ([result isKindOfClass:[NSString class]]) {
-            stringResult = result;
-        } else if ([result respondsToSelector:@selector(stringValue)]) {
-            stringResult = [result stringValue];
-        } else {
-            stringResult = [result description];
-        }
-
-        if (stringResult.length > 0) {
-            return stringResult;
-        }
-    }
-    return nil;
-}
-
-static NSArray<NSDictionary<NSString *, NSString *> *> *BrowserFeatureEntriesForPreferences(id preferences) {
-    if (preferences == nil) {
-        return @[];
-    }
-
-    NSArray<NSString *> *collectionSelectors = @[
-        @"_experimentalFeatures",
-        @"_internalDebugFeatures",
-        @"_features",
-    ];
-
-    NSMutableArray<NSDictionary<NSString *, NSString *> *> *entries = [NSMutableArray array];
-    for (NSString *collectionSelectorName in collectionSelectors) {
-        id collection = BrowserObjectResultForGetter(preferences, collectionSelectorName);
-        if (![collection conformsToProtocol:@protocol(NSFastEnumeration)]) {
-            continue;
-        }
-
-        for (id feature in collection) {
-            NSString *name = BrowserStringValueForKnownSelectors(feature, @[@"name", @"key", @"identifier", @"title", @"details"]);
-            if (name.length == 0) {
-                continue;
-            }
-
-            NSString *lowercaseName = name.lowercaseString;
-            if (![lowercaseName containsString:@"media"] &&
-                ![lowercaseName containsString:@"source"] &&
-                ![lowercaseName containsString:@"vp9"] &&
-                ![lowercaseName containsString:@"av1"] &&
-                ![lowercaseName containsString:@"webm"] &&
-                ![lowercaseName containsString:@"video"] &&
-                ![lowercaseName containsString:@"mse"] &&
-                ![lowercaseName containsString:@"managed"]) {
-                continue;
-            }
-
-            NSString *enabledValue = BrowserBooleanValueDescriptionForObjectAndSelector(feature, @"enabled");
-            if (enabledValue == nil) {
-                enabledValue = BrowserBooleanValueDescriptionForObjectAndSelector(feature, @"isEnabled");
-            }
-            if (enabledValue == nil) {
-                enabledValue = @"unknown";
-            }
-
-            NSString *key = BrowserStringValueForKnownSelectors(feature, @[@"key", @"identifier"]);
-            NSString *source = [collectionSelectorName stringByReplacingOccurrencesOfString:@"_" withString:@""];
-            [entries addObject:@{
-                @"source": source ?: @"features",
-                @"name": name,
-                @"enabled": enabledValue,
-                @"key": key ?: @"",
-            }];
-        }
-    }
-
-    return entries;
 }
 
 static void BrowserSetBooleanSelectorIfAvailable(id object, NSString *selectorName, BOOL value) {
@@ -685,85 +497,6 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
             "})();", secret, nativeToken, mediaBridge ?: @"function refreshFullscreenMedia() {} function receiveMediaState() {} function performMediaCommand() {}"];
 }
 
-static void BrowserWriteWebsiteDiagnostic(NSDictionary *entry) {
-    if (!BrowserPreferencesStore.websiteLoggingEnabled) return;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:entry options:0 error:nil];
-    if (data == nil || data.length > 4096) return;
-    NSURL *cache = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask].firstObject;
-    NSString *path = [[cache URLByAppendingPathComponent:@"BrowserWebsiteDiagnostics.log"] path];
-    if (!path) return;
-    NSString *line = [NSString stringWithFormat:@"%@ %@\n", NSDate.date,
-        [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding]];
-    NSFileManager *manager = NSFileManager.defaultManager;
-    if ([[manager attributesOfItemAtPath:path error:nil][NSFileSize] unsignedIntegerValue] > 128 * 1024) {
-        NSString *previous = [path stringByAppendingString:@".previous"];
-        [manager removeItemAtPath:previous error:nil];
-        [manager moveItemAtPath:path toPath:previous error:nil];
-    }
-    if (![manager fileExistsAtPath:path]) [manager createFileAtPath:path contents:nil attributes:nil];
-    NSFileHandle *file = [NSFileHandle fileHandleForWritingAtPath:path];
-    @try {
-        [file seekToEndOfFile];
-        [file writeData:[line dataUsingEncoding:NSUTF8StringEncoding]];
-        [file closeFile];
-    } @catch (NSException *exception) { BrowserLog(@"[WebsiteDiagnostics] Log write failed: %@", exception.name); }
-}
-
-// Shared handler avoids retaining a web view through its message controller.
-@interface BrowserWebsiteDiagnosticsHandler : NSObject
-- (void)userContentController:(id)controller didReceiveScriptMessage:(id)message;
-@end
-@implementation BrowserWebsiteDiagnosticsHandler
-- (void)userContentController:(id)controller didReceiveScriptMessage:(id)message {
-    if (!BrowserPreferencesStore.websiteLoggingEnabled) return;
-    id body = [message valueForKey:@"body"];
-    if (![body isKindOfClass:NSDictionary.class]) return;
-    NSMutableDictionary *entry = [NSMutableDictionary dictionary];
-    for (NSString *key in @[@"event", @"origin", @"episode", @"season", @"seconds",
-                            @"storageCount", @"storageError", @"length"]) {
-        id value = body[key];
-        if ([value isKindOfClass:NSString.class]) entry[key] = [value substringToIndex:MIN([value length], 160)];
-        else if ([value isKindOfClass:NSNumber.class]) entry[key] = value;
-    }
-    if (entry.count) BrowserWriteWebsiteDiagnostic(entry);
-}
-@end
-
-static NSString *BrowserWebsiteDiagnosticsScript(NSString *token, BOOL enabled) {
-    NSString *source = @"/* BrowserWebsiteDiagnostics */"
-        "(function(){"
-        "var token=TOKEN, enabled=false, timer=null, last='', originalGet=null, originalSet=null, hookedGet=null, hookedSet=null;"
-        "function send(e){if(!enabled)return;try{e.origin=location.origin;window.webkit.messageHandlers.browserWebsiteDiagnostics.postMessage(e)}catch(x){}}"
-        "function state(){if(!enabled)return;try{var text=document.body?document.body.innerText:'';"
-        "var episode=text.match(/Серія\\s*\\d+/),season=text.match(/Сезон\\s*\\d+/),video=document.querySelector('video');"
-        "if(!episode&&!video)return;var e={event:'player',episode:episode?episode[0]:'',season:season?season[0]:''};"
-        "if(video)e.seconds=Math.floor(video.currentTime/15)*15;var key=JSON.stringify(e);if(key!==last){last=key;send(e)}}catch(x){}}"
-        "function playerMessage(e){try{var d=e.data&&e.data.payload&&e.data.payload.data;if(!d||typeof d!=='object')return;"
-        "var v={event:'player-info'};if(typeof d.e==='string')v.episode=d.e;if(typeof d.s==='string')v.season=d.s;"
-        "if(typeof d.t==='number')v.seconds=d.t;if(v.episode||v.season||typeof v.seconds==='number')send(v)}catch(x){}}"
-        "function setEnabled(value){value=!!value;if(enabled===value)return;enabled=value;"
-        "if(enabled){last='';try{send({event:'document',storageCount:localStorage.length})}catch(e){send({event:'document',storageError:String(e.name||'Error')})}"
-        "try{var get=Storage.prototype.getItem,set=Storage.prototype.setItem;originalGet=get;originalSet=set;"
-        "hookedGet=function(k){try{var v=get.call(this,k);send({event:'storage-get',length:v===null?0:v.length});return v}catch(e){send({event:'storage-get',storageError:String(e.name||'Error')});throw e}};"
-        "hookedSet=function(k,v){try{var r=set.call(this,k,v);send({event:'storage-set',length:String(v).length});return r}catch(e){send({event:'storage-set',storageError:String(e.name||'Error')});throw e}};"
-        "Storage.prototype.getItem=hookedGet;Storage.prototype.setItem=hookedSet;"
-        "}catch(e){send({event:'storage-hook',storageError:String(e.name||'Error')})}"
-        "timer=setInterval(state,2000);addEventListener('message',playerMessage);"
-        "}else{if(timer!==null)clearInterval(timer);timer=null;removeEventListener('message',playerMessage);"
-        "try{if(Storage.prototype.getItem===hookedGet)Storage.prototype.getItem=originalGet;if(Storage.prototype.setItem===hookedSet)Storage.prototype.setItem=originalSet}catch(x){}}"
-        "}"
-        "function broadcast(value){setEnabled(value);for(var i=0;i<frames.length;i++){try{frames[i].postMessage({browserDiagnostics:token,enabled:enabled},'*')}catch(x){}}}"
-        "addEventListener('message',function(e){var d=e.data;if(!d||d.browserDiagnostics!==token)return;"
-        "if(d.request&&window===window.top){try{e.source.postMessage({browserDiagnostics:token,enabled:enabled},'*')}catch(x){};return}"
-        "if(window!==window.top&&(e.source===window.top||e.source===window.parent)&&typeof d.enabled==='boolean')broadcast(d.enabled);"
-        "});"
-        "if(window===window.top){window[token]=broadcast;broadcast(INITIAL)}"
-        "else{try{window.top.postMessage({browserDiagnostics:token,request:true},'*')}catch(x){}}"
-        "})();";
-    source = [source stringByReplacingOccurrencesOfString:@"TOKEN" withString:[NSString stringWithFormat:@"\"%@\"", token]];
-    return [source stringByReplacingOccurrencesOfString:@"INITIAL" withString:enabled ? @"true" : @"false"];
-}
-
 // tvOS denies WebKit's default Library/WebKit directory. Use one shared
 // persistent store rooted in the app's writable cache directory instead.
 static id BrowserPersistentWebsiteDataStore(void) {
@@ -790,13 +523,8 @@ static id BrowserPersistentWebsiteDataStore(void) {
                 id allocated = ((id (*)(id, SEL))objc_msgSend)((id)storeClass, @selector(alloc));
                 store = ((id (*)(id, SEL, id))objc_msgSend)(allocated, storeInitializer, configuration);
             }
-            if (store) {
-                BrowserLog(@"[WebsiteData] Persistent store at %@", directory.path);
-                BrowserWriteWebsiteDiagnostic(@{@"event": @"store-start", @"directory": directory.path, @"process": @(NSProcessInfo.processInfo.processIdentifier)});
-            }
         }
         if (store == nil && [storeClass respondsToSelector:NSSelectorFromString(@"defaultDataStore")]) {
-            BrowserLog(@"[WebsiteData] Custom persistent store unavailable: %@", error);
             store = ((id (*)(id, SEL))objc_msgSend)((id)storeClass, NSSelectorFromString(@"defaultDataStore"));
         }
     });
@@ -842,8 +570,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
         [owner setFullscreenMediaControlsSuspended:YES];
         return;
     }
-    if ([body[@"vlcRequest"] boolValue])
-        BrowserDebugLog(@"[WebVLC] offer=1 child=%d enabled=%d", !mainFrame, BrowserPreferencesStore.automaticWebVLCEnabled);
+
     BOOL websiteHandoff = mainFrame && ([body[@"iframeRelay"] boolValue] || [body[@"automatic"] boolValue]) && [body[@"vlcRequest"] boolValue];
     if (!mainFrame || (websiteHandoff && !BrowserPreferencesStore.automaticWebVLCEnabled)) return;
     if ([body[@"fullscreenState"] isKindOfClass:NSNumber.class]) {
@@ -860,7 +587,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
         if ((![body[@"iframeRelay"] boolValue] && ![documentURL isEqual:request.URL]) ||
             !documentURL.host.length || documentURL.user.length || documentURL.password.length ||
             ![@[@"http", @"https"] containsObject:documentURL.scheme.lowercaseString]) {
-            BrowserDebugLog(@"[WebVLC] documentMismatch=1 child=%d", !mainFrame); return;
+            return;
         }
         NSString *URLString = [body[@"url"] isKindOfClass:NSString.class] ? body[@"url"] : nil;
         NSURL *URL = URLString.length > 0 && URLString.length <= 8192 ? [NSURL URLWithString:URLString] : nil;
@@ -911,7 +638,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
 }
 @end
 
-static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToken, BrowserWebView *owner) {
+static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeToken, BrowserWebView *owner) {
     if (configuration == nil) {
         return;
     }
@@ -945,18 +672,12 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     SEL addHandler = NSSelectorFromString(@"addScriptMessageHandler:name:");
     if ([userContentController respondsToSelector:addHandler]) {
         BrowserFullscreenMediaHandler *mediaHandler = [BrowserFullscreenMediaHandler new];
-        mediaHandler.owner = owner; mediaHandler.token = diagnosticToken;
+        mediaHandler.owner = owner; mediaHandler.token = mediaBridgeToken;
         ((void (*)(id, SEL, id, id))objc_msgSend)(userContentController, addHandler, mediaHandler, @"browserFullscreenMedia");
-        static BrowserWebsiteDiagnosticsHandler *handler;
-        static dispatch_once_t handlerToken;
-        dispatch_once(&handlerToken, ^{ handler = [BrowserWebsiteDiagnosticsHandler new]; });
-        ((void (*)(id, SEL, id, id))objc_msgSend)(userContentController, addHandler, handler, @"browserWebsiteDiagnostics");
-        id diagnosticScript = BrowserCreateUserScript(BrowserWebsiteDiagnosticsScript(diagnosticToken, BrowserPreferencesStore.websiteLoggingEnabled), 0, NO, nil);
-        if (diagnosticScript) BrowserReplaceScriptComponent(userContentController, @"diagnostics", @[diagnosticScript]);
     }
 
     NSString *frameClickSecret = [NSUUID UUID].UUIDString;
-    id frameClickScript = BrowserCreateUserScript(BrowserFrameClickBridgeScript(frameClickSecret, diagnosticToken), 0, NO, nil);
+    id frameClickScript = BrowserCreateUserScript(BrowserFrameClickBridgeScript(frameClickSecret, mediaBridgeToken), 0, NO, nil);
     if (frameClickScript != nil) {
         // Track edits from document start even before the first filter build,
         // independently in every frame, including cross-origin documents.
@@ -990,7 +711,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
 @property (nonatomic, copy) NSString *userAgent;
 @property (nonatomic) BOOL loading;
 @property (nonatomic, strong) id userContentController;
-@property (nonatomic, copy) NSString *diagnosticToken;
+@property (nonatomic, copy) NSString *mediaBridgeToken;
 @property (nonatomic, strong) NSArray *appliedAdBlockRuleLists;
 @property (nonatomic, readwrite) BOOL adBlockEnabled;
 @property (nonatomic, readwrite, copy) NSString *adBlockStatus;
@@ -1011,14 +732,12 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
 @property (nonatomic) BOOL adBlockReloadCheckPending;
 @property (nonatomic) BOOL adBlockReloadDeferred;
 @property (nonatomic, strong) NSURL *adBlockPolicyURL;
-@property (nonatomic, strong) NSMutableArray<NSDictionary *> *adBlockEvents;
 @property (nonatomic) BOOL adBlockIsolatedAvailable;
 @property (nonatomic) BOOL adBlockRuntimeAvailable;
 @property (nonatomic, copy) NSString *installedUBlockIdentity;
 @property (nonatomic) CGFloat lastAppliedPageZoom;
 @property (nonatomic) CGFloat lastAppliedTextZoom;
 
-- (void)recordUBlockMessage:(NSDictionary *)body;
 - (void)handleUBlockPolicyMarker:(NSDictionary *)body;
 - (BOOL)submitSystemMediaTrackCommand:(BOOL)nextTrack reply:(void (^ _Nullable)(BOOL unavailable))reply;
 @property (nonatomic, copy) NSString *adBlockRecoveredPolicy;
@@ -1039,7 +758,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
         if ([[frame valueForKey:@"mainFrame"] boolValue]) [self.owner handleUBlockPolicyMarker:body];
         return;
     }
-    [self.owner recordUBlockMessage:body];
 }
 @end
 
@@ -1055,8 +773,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     if ([kind isEqual:@"ready"]) {
         owner.networkFetchObserved |= [body[@"fetch"] isKindOfClass:NSNumber.class] && [body[@"fetch"] boolValue];
         owner.networkXHRObserved |= [body[@"xhr"] isKindOfClass:NSNumber.class] && [body[@"xhr"] boolValue];
-        if (BrowserPreferencesStore.websiteLoggingEnabled)
-            BrowserLog(@"[AdBlock] requests installed fetch=%d xhr=%d", owner.networkFetchObserved, owner.networkXHRObserved);
+
         reply(@{@"action":@0}, nil); return;
     }
     if ([kind isEqual:@"event"]) {
@@ -1160,47 +877,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     [self reloadWithPreparedAdBlock];
 }
 
-- (void)recordUBlockMessage:(NSDictionary *)body {
-#if DEBUG
-    if (!BrowserPreferencesStore.websiteLoggingEnabled || ![body[@"token"] isEqual:self.adBlockDocumentToken]) return;
-    NSArray *events = @[@"scriptlet-installed", @"scriptlet-error", @"cosmetic-match", @"cosmetic-error", @"cosmetic-budget", @"cosmetic-deferred"];
-    if (![events containsObject:body[@"event"]]) return;
-    NSString *source = body[@"source"];
-    BOOL known = NO;
-    for (NSDictionary *entry in BrowserAdBlockSources()) if ([entry[@"id"] isEqual:source]) known = YES;
-    if (!known || ![body[@"line"] isKindOfClass:NSNumber.class] || ![body[@"count"] isKindOfClass:NSNumber.class]) return;
-    NSDictionary *event = @{@"event":body[@"event"], @"source":source, @"line":body[@"line"], @"count":body[@"count"]};
-    if (self.adBlockEvents.count >= 128) [self.adBlockEvents removeObjectAtIndex:0];
-    [self.adBlockEvents addObject:event];
-    BrowserLog(@"[AdBlock] observed=%@", event);
-#endif
-}
-
-// WebKit's action callback reports an applied content-rule action, unlike a
-// matcher prediction. Do not retain URL/query/credentials supplied by WebKit.
-- (void)_webView:(id)webView contentRuleListWithIdentifier:(NSString *)identifier performedAction:(id)action forURL:(NSURL *)URL {
-#if DEBUG
-    if (webView != self.runtimeWebView || !BrowserPreferencesStore.websiteLoggingEnabled ||
-        !self.adBlockEffectiveEnabled || ![identifier hasPrefix:BrowserAdBlockRuleListIdentifierPrefix]) return;
-    NSMutableDictionary *event = [@{@"event":@"native-resource-action"} mutableCopy];
-    NSArray *properties = @[@"blockedLoad", @"blockedCookies", @"madeHTTPS", @"redirected", @"modifiedHeaders"];
-    for (NSString *property in properties) {
-        SEL selector = NSSelectorFromString(property);
-        if (![action respondsToSelector:selector]) continue;
-        BOOL applied = ((BOOL (*)(id, SEL))objc_msgSend)(action, selector);
-        event[property] = @(applied);
-        if (applied) {
-            NSString *key = [@"native-" stringByAppendingString:property];
-            self.networkRequestCounts[key] = @(MIN([self.networkRequestCounts[key] unsignedIntegerValue] + 1, 1000000));
-        }
-    }
-    self.networkRequestCounts[@"native-actions"] = @(MIN([self.networkRequestCounts[@"native-actions"] unsignedIntegerValue] + 1, 1000000));
-    if (self.adBlockEvents.count >= 128) [self.adBlockEvents removeObjectAtIndex:0];
-    [self.adBlockEvents addObject:event];
-    BrowserLog(@"[AdBlock] observed=%@", event);
-#endif
-}
-
 + (NSString *)dynamicAdBlockPolicyForHost:(NSString *)host { return [BrowserAdBlockService dynamicAdBlockPolicyForHost:host]; }
 + (NSString *)effectiveDynamicAdBlockPolicyForHost:(NSString *)host { return [BrowserAdBlockService effectiveDynamicAdBlockPolicyForHost:host]; }
 + (void)setDynamicAdBlockPolicy:(NSString *)policy forHost:(NSString *)host { [BrowserAdBlockService setDynamicAdBlockPolicy:policy forHost:host]; }
@@ -1237,7 +913,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     self.adBlockPreparingBadge.hidden = !visible;
     [self setNeedsLayout];
 }
-
 
 - (BOOL)adBlockPolicyPreparing { return [self.adBlockStatus isEqualToString:@"loading"]; }
 
@@ -1285,13 +960,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
             @[@"Fallback / sync XHR bypass", [NSString stringWithFormat:@"%@ / %@", observed(@"fallback"), observed(@"sync-bypass")]],
             @[@"Workers ready", observed(@"worker-ready")],
             @[@"Workers bypassed / unready", [NSString stringWithFormat:@"%@ / %@", observed(@"worker-bypass"), observed(@"worker-unready")]],
-            @[@"Resource interception", @"Partial · WebKit fallback"]]},
-        @{@"title":@"Debug observations · applied native actions", @"metrics":@[
-            @[@"Script / DOM observations", [NSString stringWithFormat:@"%@ / 128", number(self.adBlockEvents.count)]],
-            @[@"Native callbacks", observed(@"native-actions")],
-            @[@"Blocked loads / cookies", [NSString stringWithFormat:@"%@ / %@", observed(@"native-blockedLoad"), observed(@"native-blockedCookies")]],
-            @[@"HTTPS upgrades", observed(@"native-madeHTTPS")],
-            @[@"Redirects", observed(@"native-redirected")], @[@"Header changes", observed(@"native-modifiedHeaders")]]}
+            @[@"Resource interception", @"Partial · WebKit fallback"]]}
     ]];
     NSDictionary *rejected = BrowserAdBlockService.runtime[@"rejected"];
     NSArray *reasons = @[@"syntax", @"response-body", @"response-header", @"scriptlet-name", @"untrusted-scriptlet", @"cosmetic", @"response-filter"];
@@ -1350,7 +1019,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     });
     uint32_t command = nextTrack ? 4 : 5; // MRMediaRemoteCommandNextTrack / PreviousTrack.
     if (!sendCommand) {
-        BrowserLog(@"[FullscreenMedia] systemRoute=0 command=%u", command);
         return NO;
     }
     // NULL origin/app matches WebKit's test helper: the current Now Playing client
@@ -1358,10 +1026,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     Boolean accepted = sendCommand(command, NULL, NULL, NULL, 0, dispatch_get_main_queue(),
         ^(uint32_t error, CFArrayRef statuses) {
             NSArray *results = (__bridge NSArray *)statuses;
-            NSNumber *status = [results.firstObject isKindOfClass:NSNumber.class] ? results.firstObject : nil;
-            BrowserLog(@"[FullscreenMedia] systemReply command=%u error=%u status=%ld", command, error,
-                       status ? (long)status.integerValue : -1L);
-            // WebKit's MediaRemoteSPI.h: NoActionableNowPlayingItem = 10.
+                    // WebKit's MediaRemoteSPI.h: NoActionableNowPlayingItem = 10.
             // NoSuchContent might instead be a legitimate playlist boundary.
             BOOL unavailable = error == 0 && results.count > 0;
             for (id result in results) {
@@ -1369,7 +1034,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
             }
             if (reply) reply(unavailable);
         });
-    BrowserLog(@"[FullscreenMedia] systemRoute=1 command=%u accepted=%d", command, accepted);
     // Do not send a second JS command after an ambiguous system result: that can
     // advance twice if the first command already reached the player.
     return YES;
@@ -1442,8 +1106,8 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     if (dataStore && [configuration respondsToSelector:dataStoreSetter])
         ((void (*)(id, SEL, id))objc_msgSend)(configuration, dataStoreSetter, dataStore);
     BrowserConfigurePrivateMediaPreferences(configuration);
-    self.diagnosticToken = [@"browserDiagnostics_" stringByAppendingString:NSUUID.UUID.UUIDString];
-    BrowserInstallUserScripts(configuration, self.diagnosticToken, self);
+    self.mediaBridgeToken = [@"browserMedia_" stringByAppendingString:NSUUID.UUID.UUIDString];
+    BrowserInstallUserScripts(configuration, self.mediaBridgeToken, self);
     SEL userContentControllerSelector = NSSelectorFromString(@"userContentController");
     if ([configuration respondsToSelector:userContentControllerSelector]) {
         self.userContentController = ((id (*)(id, SEL))objc_msgSend)(configuration, userContentControllerSelector);
@@ -1460,7 +1124,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
             self.networkReplyAvailable = YES;
         }
     }
-    BrowserLog(@"[AdBlock] network reply bridge=%d", self.networkReplyAvailable);
 
     self.uBlockHandler = [BrowserUBlockHandler new]; self.uBlockHandler.owner = self;
     SEL uBlockHandlerSelector = NSSelectorFromString(@"addScriptMessageHandler:name:");
@@ -1499,11 +1162,10 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     [self setUserAgent:userAgent];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(adBlockRulesDidUpdate:)
                                                  name:BrowserAdBlockRulesDidUpdateNotification object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(websiteDiagnosticsDidChange:)
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(debugSettingsDidChange:)
                                                  name:BrowserDebugEnabledDidChangeNotification object:nil];
     [self setAdBlockEnabled:[[NSUserDefaults standardUserDefaults] boolForKey:kBrowserAdBlockEnabledDefaultsKey]];
 }
-
 
 - (void)setInitialPageBackdropVisible:(BOOL)visible {
     self.waitingForInitialWebsitePaint = visible;
@@ -1524,25 +1186,16 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
         [self setInitialPageBackdropVisible:NO];
 }
 
-
-- (void)websiteDiagnosticsDidChange:(NSNotification *)notification {
+- (void)debugSettingsDidChange:(NSNotification *)notification {
     (void)notification;
+#if DEBUG
     if (!NSThread.isMainThread) {
         __weak typeof(self) weakSelf = self;
-        dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf websiteDiagnosticsDidChange:nil]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf debugSettingsDidChange:nil]; });
         return;
     }
-    BOOL enabled = BrowserPreferencesStore.websiteLoggingEnabled;
-#if DEBUG
-    BrowserSetBooleanSelectorIfAvailable(self.runtimeWebView, @"setInspectable:", enabled);
+    BrowserSetBooleanSelectorIfAvailable(self.runtimeWebView, @"setInspectable:", BrowserPreferencesStore.debugEnabled);
 #endif
-    id diagnostics = BrowserCreateUserScript(BrowserWebsiteDiagnosticsScript(self.diagnosticToken, enabled), 0, NO, nil);
-    if (diagnostics) BrowserReplaceScriptComponent(self.userContentController, @"diagnostics", @[diagnostics]);
-    [self replaceUBlockScripts:BrowserAdBlockService.runtime forURL:self.adBlockPolicyURL enabled:self.adBlockEffectiveEnabled];
-    // Existing cross-origin frames receive the setting through the lightweight bootstrap.
-    NSString *script = [NSString stringWithFormat:@"if(typeof window['%@']==='function')window['%@'](%@);",
-        self.diagnosticToken, self.diagnosticToken, enabled ? @"true" : @"false"];
-    [self evaluateJavaScript:script completion:nil];
 }
 
 - (void)adBlockRulesDidUpdate:(NSNotification *)notification {
@@ -1559,11 +1212,10 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     // A last-good callback can race a newly completed full preparation. Bind
     // registration to the actual immutable payload, never a newer global ID.
     NSString *artifact = [runtime[@"artifactIdentity"] isKindOfClass:NSString.class] ? runtime[@"artifactIdentity"] : nil;
-    NSString *identity = [NSString stringWithFormat:@"%@-%@-%d-%d", artifact ?: BrowserAdBlockService.runtimeIdentifier ?: @"", BrowserAdBlockHost(URL), enabled, BrowserPreferencesStore.websiteLoggingEnabled];
+    NSString *identity = [NSString stringWithFormat:@"%@-%@-%d", artifact ?: BrowserAdBlockService.runtimeIdentifier ?: @"", BrowserAdBlockHost(URL), enabled];
     if ([self.installedUBlockIdentity isEqualToString:identity]) return;
     self.installedUBlockIdentity = nil;
     self.adBlockDocumentToken = NSUUID.UUID.UUIDString;
-    self.adBlockEvents = [NSMutableArray array];
     self.networkRequestCounts = [NSMutableDictionary dictionary];
     self.networkFetchObserved = NO; self.networkXHRObserved = NO;
     id controller = self.userContentController;
@@ -1590,7 +1242,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     self.adBlockRuntimeAvailable = runtime != nil;
     if (enabled && runtime) {
         NSDictionary *configuration = @{@"enabled":@YES, @"topHost":BrowserAdBlockHost(URL), @"token":self.adBlockDocumentToken,
-            @"debug":@(BrowserPreferencesStore.websiteLoggingEnabled)};
+            @"debug":@NO};
         NSString *JSON = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:configuration options:0 error:nil] encoding:NSUTF8StringEncoding];
         Class scriptClass = NSClassFromString(kBrowserUserScriptClassName);
         Class worldClass = NSClassFromString(@"WKContentWorld");
@@ -1607,7 +1259,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
         }
         for (NSString *world in @[@"MAIN", @"ISOLATED"]) {
             BOOL isolated = [world isEqualToString:@"ISOLATED"];
-            if (isolated && isolatedWorld == nil) { BrowserLog(@"[AdBlock] isolated-world injection unavailable"); continue; }
+            if (isolated && isolatedWorld == nil) { continue; }
             NSString *source = runtime[@"scripts"][world];
             if (source.length == 0) continue;
             NSString *artifact = [runtime[@"artifactIdentity"] isKindOfClass:NSString.class] ? runtime[@"artifactIdentity"] : nil;
@@ -1710,7 +1362,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
         apply(ruleLists, nil);
         if (!applied) return;
         nativeReady = YES;
-        BrowserLog(@"[AdBlock] native protection applied chunks=%lu", (unsigned long)ruleLists.count);
         finishPreparation();
     });
     // Start full-core and extended preparation without waiting for native
@@ -2246,116 +1897,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     [self evaluateJavaScript:pauseScript completionHandler:^(__unused NSString *result, __unused NSError *error) {}];
 }
 
-- (NSString *)runtimeMediaPreferenceReport {
-    if (self.runtimeWebView == nil) {
-        return @"Runtime web view unavailable.";
-    }
-
-    NSArray<NSDictionary<NSString *, NSString *> *> *objectSelectors = @[
-        @{@"label": @"WKWebView", @"selector": @""},
-        @{@"label": @"Configuration", @"selector": @"configuration"},
-        @{@"label": @"Configuration._preferences", @"selector": @"configuration._preferences"},
-        @{@"label": @"Configuration.preferences", @"selector": @"configuration.preferences"},
-        @{@"label": @"Configuration.defaultWebpagePreferences", @"selector": @"configuration.defaultWebpagePreferences"},
-        @{@"label": @"Configuration.websiteDataStore", @"selector": @"configuration.websiteDataStore"},
-        @{@"label": @"WKWebView._configuration", @"selector": @"_configuration"},
-        @{@"label": @"WKWebView._page", @"selector": @"_page"},
-    ];
-
-    NSMutableDictionary<NSValue *, NSString *> *seenObjects = [NSMutableDictionary dictionary];
-    NSMutableString *report = [NSMutableString string];
-
-    for (NSDictionary<NSString *, NSString *> *entry in objectSelectors) {
-        NSString *label = entry[@"label"] ?: @"Object";
-        NSString *selectorPath = entry[@"selector"] ?: @"";
-        id currentObject = self.runtimeWebView;
-
-        if (selectorPath.length > 0) {
-            NSArray<NSString *> *components = [selectorPath componentsSeparatedByString:@"."];
-            for (NSString *component in components) {
-                currentObject = BrowserObjectResultForGetter(currentObject, component);
-                if (currentObject == nil) {
-                    break;
-                }
-            }
-        }
-
-        if (currentObject == nil) {
-            [report appendFormat:@"[%@] unavailable\n\n", label];
-            continue;
-        }
-
-        NSValue *objectKey = [NSValue valueWithNonretainedObject:currentObject];
-        NSString *previousLabel = seenObjects[objectKey];
-        if (previousLabel != nil) {
-            [report appendFormat:@"[%@] same object as %@ (%@)\n\n", label, previousLabel, NSStringFromClass([currentObject class])];
-            continue;
-        }
-        seenObjects[objectKey] = label;
-
-        NSArray<NSString *> *selectorNames = BrowserFilteredSelectorNamesForClass([currentObject class]);
-        NSMutableArray<NSString *> *booleanLines = [NSMutableArray array];
-        for (NSString *selectorName in selectorNames) {
-            NSString *getterName = nil;
-            if ([selectorName hasPrefix:@"set"] && [selectorName hasSuffix:@":"]) {
-                getterName = BrowserGetterNameFromSetterName(selectorName);
-            } else {
-                getterName = selectorName;
-            }
-
-            NSString *valueDescription = BrowserBooleanValueDescriptionForObjectAndSelector(currentObject, getterName);
-            if (valueDescription != nil) {
-                [booleanLines addObject:[NSString stringWithFormat:@"%@ = %@", getterName, valueDescription]];
-            }
-        }
-
-        [report appendFormat:@"[%@] %@\n", label, NSStringFromClass([currentObject class])];
-        if (booleanLines.count > 0) {
-            [report appendString:@"Boolean getters:\n"];
-            for (NSString *line in booleanLines) {
-                [report appendFormat:@"- %@\n", line];
-            }
-        } else {
-            [report appendString:@"Boolean getters:\n- none resolved\n"];
-        }
-
-        [report appendString:@"Matching selectors:\n"];
-        if (selectorNames.count == 0) {
-            [report appendString:@"- none\n\n"];
-            continue;
-        }
-
-        for (NSString *selectorName in selectorNames) {
-            [report appendFormat:@"- %@\n", selectorName];
-        }
-
-        if ([label isEqualToString:@"Configuration.preferences"]) {
-            NSArray<NSDictionary<NSString *, NSString *> *> *featureEntries = BrowserFeatureEntriesForPreferences(currentObject);
-            [report appendString:@"Feature entries:\n"];
-            if (featureEntries.count == 0) {
-                [report appendString:@"- none\n"];
-            } else {
-                for (NSDictionary<NSString *, NSString *> *featureEntry in featureEntries) {
-                    NSString *featureSource = featureEntry[@"source"] ?: @"features";
-                    NSString *featureName = featureEntry[@"name"] ?: @"Unknown";
-                    NSString *featureEnabled = featureEntry[@"enabled"] ?: @"unknown";
-                    NSString *featureKey = featureEntry[@"key"];
-                    if (featureKey.length > 0) {
-                        [report appendFormat:@"- [%@] %@ (%@) = %@\n", featureSource, featureName, featureKey, featureEnabled];
-                    } else {
-                        [report appendFormat:@"- [%@] %@ = %@\n", featureSource, featureName, featureEnabled];
-                    }
-                }
-            }
-        }
-        [report appendString:@"\n"];
-    }
-
-    return BrowserPreviewString(report, 24000);
-}
-
-
-
 - (void)setUserAgent:(NSString *)userAgent {
     _userAgent = [userAgent copy];
     SEL selector = NSSelectorFromString(@"setCustomUserAgent:");
@@ -2625,7 +2166,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
             [owner webView:webView finishNavigationAction:navigationAction adBlockPrepared:NO decisionHandler:decide];
             return;
         }
-        if (!ready && BrowserPreferencesStore.websiteLoggingEnabled) BrowserLog(@"[AdBlock] early preparation unavailable");
+
         [owner matchAdBlockNavigationAction:navigationAction webView:webView mainFrame:YES
             adBlockPrepared:YES decisionHandler:decide];
     }];
@@ -2649,7 +2190,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
         BrowserWebView *owner = weakSelf;
         if (!owner || owner.documentGeneration != generation || owner.adBlockPolicyGeneration != policyGeneration) { decisionHandler(0); return; }
         BOOL blocked = [result[@"action"] integerValue] == 1 && owner.adBlockEnabled && BrowserAdBlockSiteEnabled(mainFrame ? request.URL : owner.request.URL);
-        if (BrowserPreferencesStore.websiteLoggingEnabled) BrowserLog(@"[AdBlock] navigation main=%d blocked=%d engine=%@", mainFrame, blocked, result[@"engine"] ?: @"timeout");
+
         if (blocked) {
             decisionHandler(0);
             if (mainFrame) {
@@ -2860,7 +2401,7 @@ windowFeatures:(id)windowFeatures {
     };
     dispatch_group_notify(batch, dispatch_get_main_queue(), finish);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (!delivered) BrowserLog(@"[WebKit] cookie restore completion timed out; pending writes continue");
+
         finish();
     });
 }

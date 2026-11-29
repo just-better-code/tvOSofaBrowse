@@ -1,5 +1,7 @@
 # uBlock HTTP(S) workers handoff
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Date: 2026-10-11. User paused work explicitly: “давай тут хендоф. пізніше продовжим”. Resumed on the user's later autonomous-completion instruction; the original pause applies only to that historical checkpoint.
 
 ## Completed baseline

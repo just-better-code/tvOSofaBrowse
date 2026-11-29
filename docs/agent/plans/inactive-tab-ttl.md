@@ -1,5 +1,7 @@
 # Inactive tab lifetime
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Outcome
 
 Release an inactive tab's WebView five minutes after switching to another tab, without waiting for memory warnings. Keep the tab, saved navigation, scroll offset and cached preview. Returning before the deadline cancels expiry; leaving again starts a fresh five-minute interval. Restored tabs without WebViews stay unloaded until selected.

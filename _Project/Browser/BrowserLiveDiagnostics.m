@@ -226,8 +226,7 @@ static BrowserDiagnosticsPairing *activePairing;
     if (!self.canSend) return;
     BrowserLiveDiagnostics *stream = self.shared;
     NSTimeInterval timestamp = NSDate.date.timeIntervalSince1970;
-    NSUInteger messageLimit = [message hasPrefix:@"[WebVLC] sourceURL="] ? 8220 : 2048;
-    if (message.length > messageLimit) return;
+    if (message.length > 2048) return;
     dispatch_async(stream.queue, ^{
         if (![self canSend]) return;
         // Bound pre-roll by age as well as count. A disconnected receiver
