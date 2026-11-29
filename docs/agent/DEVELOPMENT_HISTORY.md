@@ -2600,3 +2600,11 @@ The user also defers date grouping at low priority. Combine period filters and
 date headings under one future history-navigation item rather than maintaining
 two separate backlog decisions. No implementation requested. Next discuss the
 separate shortcut to the top of a long history list.
+
+
+### Defer the history top shortcut with other navigation ideas
+
+The user places returning to the newest history records in the same low-priority
+future item as period filters and date grouping. No implementation requested.
+The next old backlog item concerns selection and bulk deletion, which already
+exist; ask only whether there is a concrete usability problem.
