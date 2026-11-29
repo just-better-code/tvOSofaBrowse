@@ -10,7 +10,9 @@ enum { BrowserPlaybackPanelIconTag = 9797 };
 
 // Shared app-owned chrome; renderers keep their video surfaces and transport.
 @interface BrowserPlaybackPanel : UIView
-- (instancetype)initWithPlayerIcon:(nullable UIImage *)icon accessoryButtons:(NSArray<UIButton *> *)accessories;
+- (instancetype)initWithPlayerIcon:(nullable UIImage *)icon
+           leadingAccessoryButtons:(NSArray<UIButton *> *)leading
+            trailingAccessoryButtons:(NSArray<UIButton *> *)trailing;
 @property (nonatomic, readonly) UIView *header;
 @property (nonatomic, readonly) UIView *controls;
 @property (nonatomic, readonly) UILabel *titleLabel;

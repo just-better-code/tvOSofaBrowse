@@ -59,12 +59,14 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 @end
 
 @implementation BrowserPlaybackPanel
-- (instancetype)initWithPlayerIcon:(UIImage *)icon accessoryButtons:(NSArray<UIButton *> *)accessories {
+- (instancetype)initWithPlayerIcon:(UIImage *)icon
+           leadingAccessoryButtons:(NSArray<UIButton *> *)leading
+            trailingAccessoryButtons:(NSArray<UIButton *> *)trailing {
     self = [super initWithFrame:CGRectZero];
     if (!self) return nil;
     self.backgroundColor = UIColor.clearColor;
     self.detailedHeader = icon != nil;
-    self.accessories = accessories;
+    self.accessories = [leading arrayByAddingObjectsFromArray:trailing];
     self.header = [UIView new]; self.header.translatesAutoresizingMaskIntoConstraints = NO;
     self.controls = [UIView new]; self.controls.translatesAutoresizingMaskIntoConstraints = NO;
     self.header.hidden = YES; self.controls.hidden = YES;
@@ -155,13 +157,21 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         [volume.leadingAnchor constraintEqualToAnchor:transport.trailingAnchor constant:34],
         [volume.centerYAnchor constraintEqualToAnchor:transport.centerYAnchor],
     ]];
-    if (accessories.count) {
-        for (UIButton *button in accessories) {
-            NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter];
-            width.priority = UILayoutPriorityDefaultHigh; width.active = YES;
-            [button.heightAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter].active = YES;
-        }
-        UIStackView *extra = row(accessories);
+    for (UIButton *button in self.accessories) {
+        NSLayoutConstraint *width = [button.widthAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter];
+        width.priority = UILayoutPriorityDefaultHigh; width.active = YES;
+        [button.heightAnchor constraintEqualToConstant:BrowserPlaybackAccessoryDiameter].active = YES;
+    }
+    if (leading.count) {
+        UIStackView *extra = row(leading);
+        [NSLayoutConstraint activateConstraints:@[
+            [extra.leadingAnchor constraintEqualToAnchor:self.controls.leadingAnchor constant:80],
+            [extra.trailingAnchor constraintLessThanOrEqualToAnchor:transport.leadingAnchor constant:-34],
+            [extra.centerYAnchor constraintEqualToAnchor:transport.centerYAnchor],
+        ]];
+    }
+    if (trailing.count) {
+        UIStackView *extra = row(trailing);
         [NSLayoutConstraint activateConstraints:@[
             [extra.leadingAnchor constraintGreaterThanOrEqualToAnchor:volume.trailingAnchor constant:34],
             [extra.trailingAnchor constraintEqualToAnchor:self.controls.trailingAnchor constant:-80],

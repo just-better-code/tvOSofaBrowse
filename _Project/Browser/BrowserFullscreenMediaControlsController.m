@@ -74,7 +74,8 @@
     session.visibilityDidChange = ^(BOOL visible) { [weakSelf refreshVisibility]; };
 }
 - (void)loadView {
-    BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:nil accessoryButtons:@[]];
+    BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:nil
+        leadingAccessoryButtons:@[] trailingAccessoryButtons:@[]];
     self.playbackPanel = panel; self.view = panel;
     self.panel = panel.controls; self.buttons = panel.buttons;
     for (UIButton *button in self.buttons) {

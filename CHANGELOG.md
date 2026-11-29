@@ -4,6 +4,10 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ## 2.22.4 - 2026-11-29
 
+### Added
+
+- Change playback speed from the VLC panel during web video or torrent playback ([Video](docs/USER_GUIDE.md#video)).
+
 ### Fixed
 
 - Focus Play/Pause when playback controls appear, even when Keep fullscreen is on ([Video](docs/USER_GUIDE.md#video)).
