@@ -2616,3 +2616,10 @@ The user requests retaining this backlog item with an unclear status. Selection
 and deletion already exist, but no specific defect or desired improvement is
 defined; do not mark it completed, remove it or start implementation. Continue
 with contextual hints as the next individual idea.
+
+
+### Reject contextual hints
+
+The user removes contextual hints from the backlog. This rejects the proposed
+new reminders; it does not request removing the existing usage guide or existing
+screen labels. Discuss icon explanations next, separately from action feedback.

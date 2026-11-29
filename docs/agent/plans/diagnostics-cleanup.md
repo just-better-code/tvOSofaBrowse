@@ -48,7 +48,7 @@ one at a time with concrete behavior and purpose. History search is rejected bec
 on TV is inconvenient. Period filters, date grouping and returning to the newest records are combined
 as one low-priority history-navigation item, with no implementation request.
 Keep existing history selection/bulk deletion in the backlog as unclear, per
-user instruction; no specific improvement is defined. Next discuss contextual
-hints individually, before icon explanations or action confirmations.
+user instruction; no specific improvement is defined. Contextual hints are rejected and removed from future work. Next discuss icon
+explanations separately from action confirmations.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.
