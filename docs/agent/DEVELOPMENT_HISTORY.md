@@ -2244,3 +2244,37 @@ Firefox TV's `CursorModel` and `CursorView` address a different problem
 (directional-key motion synchronized to drawing). Do not port their frame loop
 for resting-finger noise. This change is part of 2.22.1; the threshold has not
 been tuned or verified on physical hardware.
+
+## 2026-11-29 — Share the opt-in VLC feature between stable and beta (2.22.2)
+
+The user reported that stable 2.22.1 looked unchanged after merging PR #20.
+The downloaded stable IPA matched the published checksum and contained revision
+`a2d0652`, the tagged media bridge, and the new native playback panel. The
+existing Debug/test-name gate, not a stale IPA, hid the VLC toggle in stable.
+
+Remove the gate and the stable-only Magnifier menu path. Both channels use
+the same VLC tile and saved OFF-by-default preference; the remote magnifier
+shortcut remains. Preserve the playback handoff and separate publication
+channels. No build or Apple TV interaction was performed for this change.
+
+Name the preference, bridge and handoff after their behavior rather than their
+rollout status. Use the single `BrowserAutomaticWebVLC` preference without a
+legacy key fallback, so users updating from an earlier beta must re-enable VLC
+once. Playback rules and per-site settings are unchanged.
+
+### Build the stable IPA after merges
+
+At the user's request, build Apple TV Release automatically for each update to
+`master`, including merges. The user clarified that the merge must also publish
+the stable update: CI derives the tag and notes from the source version and
+publishes the IPA, notices archive and checksums after draft asset verification.
+Manual dispatch remains artifact-only and the beta workflow is unchanged. No
+stable publication was attempted before merge.
+
+### Stabilize VLC playback controls on first reveal and during seeking
+
+Install the full native capsule configuration for Keep fullscreen before the
+first panel reveal. Keep discovered track controls stable during a seek,
+buffering, and briefly inconsistent track lists; clear them for a new input
+and confirm sustained loss before hiding a visible selector. No packaging,
+Simulator or physical-TV verification was requested for these changes.

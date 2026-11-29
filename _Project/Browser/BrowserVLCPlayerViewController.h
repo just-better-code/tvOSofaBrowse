@@ -8,7 +8,7 @@
 - (void)closePlayer;
 @property (nonatomic, copy) NSString *webVideoSourceSession;
 - (void)updateWebVideoTitle:(NSString *)title;
-// Enable experimental website episode controls and return VLC EOF to the site.
+// Enable website episode controls and return VLC EOF to the site.
 @property (nonatomic) BOOL returnWebVideoOnEnd;
 @property (nonatomic, copy) void (^webVideoDidClose)(double time, double volume, BOOL muted, NSString *action);
 @end

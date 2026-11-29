@@ -38,6 +38,9 @@
 @property (nonatomic) UIButton *keepFullscreenButton;
 @property (nonatomic, copy) NSString *audioMenuKey;
 @property (nonatomic, copy) NSString *subtitleMenuKey;
+@property (nonatomic) CFTimeInterval audioUnavailableSince;
+@property (nonatomic) CFTimeInterval subtitlesUnavailableSince;
+@property (nonatomic) CFTimeInterval trackRefreshAfterSeek;
 @property (nonatomic) NSTimer *progressTimer;
 @property (nonatomic) NSInteger lastReportedState;
 @property (nonatomic) BOOL playbackEnded;
@@ -278,6 +281,7 @@
 
 - (void)prepareCurrentMedia {
     self.playbackEnded = NO;
+    [self resetTrackControls];
     BrowserTorrentManager *manager = self.webVideoURL ? nil : [BrowserTorrentManager sharedManager];
     // Web inputs seek once through :start-time. VLCKit's cached time may still
     // be null at Playing; treating that as a failed seek flushes the decoder again.
@@ -336,10 +340,6 @@
         self.vlcPlayer.audio.volume = (int)lround(self.initialWebVolume * 100);
         self.vlcPlayer.audio.muted = self.initialWebMuted;
     }
-    self.audioMenuKey = nil;
-    self.subtitleMenuKey = nil;
-    [self updateTrackButton:self.audioTrackButton prefix:@"Audio" indexes:@[] names:@[] selectedIndex:-1];
-    [self updateTrackButton:self.subtitleTrackButton prefix:@"Subtitles" indexes:@[] names:@[] selectedIndex:-1];
     self.lastPlaybackTime = 0;
     self.lastPlaybackProgressTime = NSDate.date.timeIntervalSince1970;
     BrowserDebugLog(@"[TorrentVLC] prepared fileIndex=%ld local=%d", (long)self.fileIndex, mediaURL.isFileURL);
@@ -423,17 +423,36 @@
 }
 
 - (void)refreshTrackControls {
+    // A seek can briefly invalidate VLC's elementary-stream list and selection.
+    // Keep the visible layout and menu intact while playback repositions.
+    if (self.seekHoldKind || self.pendingResumeMs > 0 || CACurrentMediaTime() < self.trackRefreshAfterSeek) return;
     [self updateTrackButton:self.audioTrackButton prefix:@"Audio"
                    indexes:self.vlcPlayer.audioTrackIndexes names:self.vlcPlayer.audioTrackNames
-             selectedIndex:self.vlcPlayer.currentAudioTrackIndex];
+             selectedIndex:self.vlcPlayer.currentAudioTrackIndex reset:NO];
     [self updateTrackButton:self.subtitleTrackButton prefix:@"Subtitles"
                    indexes:self.vlcPlayer.videoSubTitlesIndexes names:self.vlcPlayer.videoSubTitlesNames
-             selectedIndex:self.vlcPlayer.currentVideoSubTitleIndex];
+             selectedIndex:self.vlcPlayer.currentVideoSubTitleIndex reset:NO];
+}
+
+- (void)resetTrackControls {
+    self.trackRefreshAfterSeek = 0;
+    self.audioMenuKey = nil;
+    self.subtitleMenuKey = nil;
+    [self updateTrackButton:self.audioTrackButton prefix:@"Audio" indexes:@[] names:@[] selectedIndex:-1 reset:YES];
+    [self updateTrackButton:self.subtitleTrackButton prefix:@"Subtitles" indexes:@[] names:@[] selectedIndex:-1 reset:YES];
 }
 
 - (void)updateTrackButton:(UIButton *)button prefix:(NSString *)prefix
                   indexes:(NSArray<NSNumber *> *)indexes names:(NSArray<NSString *> *)names
-            selectedIndex:(int)selectedIndex {
+             selectedIndex:(int)selectedIndex reset:(BOOL)reset {
+    BOOL audio = button == self.audioTrackButton;
+    CFTimeInterval *unavailableSince = audio ? &_audioUnavailableSince : &_subtitlesUnavailableSince;
+    VLCMediaPlayerState state = self.vlcPlayer.state;
+    if (!reset && !button.hidden && (state == VLCMediaPlayerStateOpening ||
+            state == VLCMediaPlayerStateBuffering || indexes.count != names.count)) {
+        *unavailableSince = 0;
+        return;
+    }
     NSUInteger count = MIN(indexes.count, names.count);
     NSUInteger realTrackCount = 0;
     NSString *selection = @"Off";
@@ -442,13 +461,19 @@
         if (trackIndex >= 0) realTrackCount++;
         if (trackIndex == selectedIndex) selection = trackIndex < 0 ? @"Off" : names[i];
     }
-    BOOL relevant = button == self.audioTrackButton ? realTrackCount > 1 : realTrackCount > 0;
+    BOOL relevant = audio ? realTrackCount > 1 : realTrackCount > 0;
+    if (!reset && !relevant && !button.hidden) {
+        // Confirm a loss across progress samples before collapsing the row.
+        CFTimeInterval now = CACurrentMediaTime();
+        if (*unavailableSince == 0) *unavailableSince = now;
+        if (now - *unavailableSince < 2.0) return;
+    }
+    *unavailableSince = 0;
     if (button.enabled != relevant) button.enabled = relevant;
     if (button.hidden == relevant) button.hidden = !relevant;
     button.accessibilityLabel = prefix;
     button.accessibilityValue = relevant ? selection : @"Unavailable";
     if (@available(tvOS 17.0, *)) {
-        BOOL audio = button == self.audioTrackButton;
         NSString *menuKey = [NSString stringWithFormat:@"%@|%@|%d", indexes, names, selectedIndex];
         NSString *previousKey = audio ? self.audioMenuKey : self.subtitleMenuKey;
         if (![menuKey isEqualToString:previousKey]) {
@@ -553,16 +578,16 @@
 }
 
 - (void)refreshProgress {
-    [self refreshTrackControls];
     if (self.pendingResumeMs > 0 && self.vlcPlayer.isPlaying && self.vlcPlayer.isSeekable) {
         int64_t target = self.pendingResumeMs;
         self.pendingResumeMs = 0;
         self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
         // Only torrent resume and explicit user seeks reach this queue.
-        self.vlcPlayer.time = [VLCTime timeWithNumber:@(target)];
+        [self applySeekToMilliseconds:target];
         BrowserDebugLog(@"[TorrentVLC] resume seek fileIndex=%ld positionMs=%lld",
             (long)self.fileIndex, (long long)target);
     }
+    [self refreshTrackControls];
     int64_t elapsed = self.vlcPlayer.time.value.longLongValue;
     int64_t duration = self.vlcPlayer.media.length.value.longLongValue;
     int64_t remaining = self.vlcPlayer.remainingTime.value.longLongValue;
@@ -756,8 +781,7 @@
     player.media = media;
     player.audio.volume = volume;
     player.audio.muted = muted;
-    self.audioMenuKey = nil;
-    self.subtitleMenuKey = nil;
+    [self resetTrackControls];
     self.statusLabel.text = @"Opening media…";
     BrowserDebugLog(@"[TorrentVLC] reopen positionMs=%lld", (long long)self.pendingResumeMs);
     [player play];
@@ -777,8 +801,15 @@
         self.pendingResumeMs = target;
     } else {
         self.pendingResumeMs = 0;
-        self.vlcPlayer.time = [VLCTime timeWithNumber:@(target)];
+        [self applySeekToMilliseconds:target];
     }
+}
+
+- (void)applySeekToMilliseconds:(int64_t)target {
+    self.audioUnavailableSince = 0;
+    self.subtitlesUnavailableSince = 0;
+    self.trackRefreshAfterSeek = CACurrentMediaTime() + 1.0;
+    self.vlcPlayer.time = [VLCTime timeWithNumber:@(target)];
 }
 
 - (void)seekByMilliseconds:(int64_t)delta { [self seekByMilliseconds:delta revealControls:YES]; }

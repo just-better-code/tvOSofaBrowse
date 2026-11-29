@@ -15,7 +15,7 @@ var mediaVolumeVideos = new WeakMap();
 var mediaVLCRequests = Object.create(null);
 var mediaVLCSerial = 0;
 // Configuration comes from native at document start and follows the real frame tree.
-var mediaVLCIframeCapture = false;
+var mediaVLCAutomaticCaptureEnabled = false;
 var mediaVLCCaptureActive = false;
 var mediaVLCFrameVisible = false;
 var mediaVLCWatched = new Map();
@@ -69,43 +69,43 @@ function playerJSVideoBinding(video) {
     }
     return null;
 }
-window.__browserTVSetIframeVLCExperiment = function(enabled, active, visible) {
-    mediaVLCIframeCapture = enabled === true;
+window.__browserTVSetAutomaticVLCCapture = function(enabled, active, visible) {
+    mediaVLCAutomaticCaptureEnabled = enabled === true;
     mediaVLCCaptureActive = active !== false;
     mediaVLCFrameVisible = visible !== false;
     function notify(root) {
         Array.prototype.forEach.call(root.querySelectorAll('*'), function(element) {
             if ((element.tagName === 'IFRAME' || element.tagName === 'FRAME') && element.contentWindow)
-                element.contentWindow.postMessage({browserTVVLCConfiguration:secret, enabled:mediaVLCIframeCapture, active:mediaVLCCaptureActive, visible:mediaVLCFrameVisible && visibleVLCCandidate(element)}, '*');
+                element.contentWindow.postMessage({browserTVVLCConfiguration:secret, enabled:mediaVLCAutomaticCaptureEnabled, active:mediaVLCCaptureActive, visible:mediaVLCFrameVisible && visibleVLCCandidate(element)}, '*');
             if (element.shadowRoot) notify(element.shadowRoot);
         });
     }
     notify(document);
     observePlayerJSFactory();
-    if (!mediaVLCIframeCapture || !mediaVLCCaptureActive || !mediaVLCFrameVisible) {
+    if (!mediaVLCAutomaticCaptureEnabled || !mediaVLCCaptureActive || !mediaVLCFrameVisible) {
         stopVLCWatch();
         discardUnacceptedVLCRequests();
     }
     observeVLCResources();
     resumeAbortedVLCVideos();
-    if (mediaVLCIframeCapture) scanAutomaticVLCVideos();
+    if (mediaVLCAutomaticCaptureEnabled) scanAutomaticVLCVideos();
 };
 window.addEventListener('message', function(event) {
     var data = event.data;
     if (!data) return;
     if (window !== window.top && event.source === window.parent && data.browserTVVLCConfiguration === secret)
-        window.__browserTVSetIframeVLCExperiment(data.enabled === true, data.active !== false, data.visible !== false);
+        window.__browserTVSetAutomaticVLCCapture(data.enabled === true, data.active !== false, data.visible !== false);
     else if (data.browserTVVLCConfigurationRequest === secret) {
         var frame = frameForSource(event.source);
-        if (frame && frame.isConnected) event.source.postMessage({browserTVVLCConfiguration:secret, enabled:mediaVLCIframeCapture, active:mediaVLCCaptureActive, visible:mediaVLCFrameVisible && visibleVLCCandidate(frame)}, '*');
+        if (frame && frame.isConnected) event.source.postMessage({browserTVVLCConfiguration:secret, enabled:mediaVLCAutomaticCaptureEnabled, active:mediaVLCCaptureActive, visible:mediaVLCFrameVisible && visibleVLCCandidate(frame)}, '*');
     }
 });
 var mediaVLCVisibilityTimer = null;
 function refreshVLCCaptureVisibility() {
-    if (!mediaVLCIframeCapture || mediaVLCVisibilityTimer) return;
+    if (!mediaVLCAutomaticCaptureEnabled || mediaVLCVisibilityTimer) return;
     mediaVLCVisibilityTimer = setTimeout(function() {
         mediaVLCVisibilityTimer = null;
-        window.__browserTVSetIframeVLCExperiment(mediaVLCIframeCapture, mediaVLCCaptureActive, mediaVLCFrameVisible);
+        window.__browserTVSetAutomaticVLCCapture(mediaVLCAutomaticCaptureEnabled, mediaVLCCaptureActive, mediaVLCFrameVisible);
         if (window !== window.top) window.parent.postMessage({browserTVVLCConfigurationRequest:secret}, '*');
     }, 100);
 }
@@ -138,7 +138,7 @@ function vlcVideoSource(video) {
             // retains/detaches its own source. Never offer that unrelated media.
             if (!adapter || !adapter.mediaSource || adapter.mediaSource !== source) return null;
             if (/^blob:/.test(source)) {
-                if (!mediaVLCIframeCapture || !adapter.isSoftwareHLSAdapter || !adapter.hls ||
+                if (!mediaVLCAutomaticCaptureEnabled || !adapter.isSoftwareHLSAdapter || !adapter.hls ||
                     adapter.hls.media !== video || adapter.hls.config.emeEnabled) return null;
                 source = adapter.currentUrl;
                 if (source !== adapter.hls.url || !engine.source.sources.some(function(stream) {
@@ -158,7 +158,7 @@ function vlcVideoSource(video) {
                 // Only a loader with a source owns this decision.
                 var hlsURL = binding.hls.url;
                 if (typeof hlsURL === 'string' && hlsURL) {
-                    if (!mediaVLCIframeCapture) {
+                    if (!mediaVLCAutomaticCaptureEnabled) {
                         if (/^blob:/.test(source)) return null;
                     } else {
                         if (!/^blob:/.test(source) || binding.hls.media !== video || binding.hls.config.emeEnabled) return null;
@@ -173,7 +173,7 @@ function vlcVideoSource(video) {
     return /^https?:$/.test(source.protocol) && source.hostname && !source.username && !source.password && source.href.length <= 8192 ? source.href : null;
 }
 window.__browserTVOpenControlledVideo = function(element) {
-    if ((window !== window.top && !mediaVLCIframeCapture) || !element || element.tagName !== 'VIDEO' ||
+    if ((window !== window.top && !mediaVLCAutomaticCaptureEnabled) || !element || element.tagName !== 'VIDEO' ||
         !element.controls || element.mediaKeys || !vlcVideoSource(element)) return false;
     enterFullscreen(element);
     return true;
@@ -209,7 +209,7 @@ function saveVLCOffer(id, request) {
     }, 6000);
 }
 function requestVLCVideo(video, automatic) {
-    if ((window !== window.top && !mediaVLCIframeCapture) || !video) return false;
+    if ((window !== window.top && !mediaVLCAutomaticCaptureEnabled) || !video) return false;
     if (hasPendingVLCOffer() || (automatic &&
         (!canWatchVLCVideo(video) || performance.now() < mediaVLCNextOfferAt))) return false;
     var source = vlcVideoSource(video);
@@ -257,7 +257,7 @@ function completingVLCWebsiteEnd(video) {
     return false;
 }
 function canWatchVLCVideo(video) {
-    return mediaVLCIframeCapture && mediaVLCCaptureActive && mediaVLCFrameVisible &&
+    return mediaVLCAutomaticCaptureEnabled && mediaVLCCaptureActive && mediaVLCFrameVisible &&
         document.visibilityState !== 'hidden' && video && video.isConnected && !video.paused && !video.ended &&
         !video.error && !video.mediaKeys && visibleVLCCandidate(video);
 }
@@ -296,10 +296,10 @@ function scanAutomaticVLCVideos() {
         Array.prototype.forEach.call(root.querySelectorAll('video'), automaticVLCVideo);
         Array.prototype.forEach.call(root.querySelectorAll('*'), function(e) { if (e.shadowRoot) scan(e.shadowRoot); });
     }
-    if (mediaVLCIframeCapture) scan(document);
+    if (mediaVLCAutomaticCaptureEnabled) scan(document);
 }
 function observeVLCResources() {
-    if (!mediaVLCIframeCapture || !mediaVLCCaptureActive) {
+    if (!mediaVLCAutomaticCaptureEnabled || !mediaVLCCaptureActive) {
         if (mediaVLCResourceObserver) mediaVLCResourceObserver.disconnect();
         mediaVLCResourceObserver = null;
         return;
@@ -315,7 +315,7 @@ function observeVLCResources() {
     } catch (error) { mediaVLCResourceObserver = null; }
 }
 function requestVLCFullscreen(element) {
-    if (mediaVLCIframeCapture) {
+    if (mediaVLCAutomaticCaptureEnabled) {
         var candidate = element.tagName === 'VIDEO' ? element : element.querySelector('video');
         if (candidate) automaticVLCVideo(candidate);
         return;
@@ -366,7 +366,7 @@ function vlcRequestSourceIsCurrent(request) {
 }
 window.__browserTVVLCRequestIsCurrent = function(id) {
     var request = mediaVLCRequests[id];
-    if (request && request.frame) return mediaVLCIframeCapture && request.frame.isConnected &&
+    if (request && request.frame) return mediaVLCAutomaticCaptureEnabled && request.frame.isConnected &&
         request.frame.contentWindow === request.source && (request.automatic
             ? mediaVLCCaptureActive && mediaVLCFrameVisible && visibleVLCCandidate(request.frame) : mediaFrame() === request.frame);
     return vlcRequestSourceIsCurrent(request) && (request.automatic
@@ -565,11 +565,11 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
     var completed = action === 'ended' || action === 'teleportalEnded';
     if ((action === 'closed' || completed) && request.accepted && vlcRequestSourceIsCurrent(request)) {
         var duration = video.duration;
-        var experimental = request.automatic || window !== window.top;
-        var autoNext = experimental && action === 'teleportalEnded' && mediaVLCIframeCapture &&
+        var websiteHandoff = request.automatic || window !== window.top;
+        var autoNext = websiteHandoff && action === 'teleportalEnded' && mediaVLCAutomaticCaptureEnabled &&
             mediaVLCCaptureActive && mediaVLCFrameVisible && document.visibilityState !== 'hidden' &&
             visibleVLCCandidate(video) && starlightNextTrackRoute(request, 'next');
-        var finish = experimental && Number.isFinite(duration) && duration > 0 &&
+        var finish = websiteHandoff && Number.isFinite(duration) && duration > 0 &&
             (completed || (Number.isFinite(time) && duration - time <= 2));
         if (autoNext) {
             // Use exactly one site command instead of also running HTML EOF.
@@ -586,7 +586,7 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         restoreVLCVideo(request, finish ? duration - 0.1 : time, volume, muted);
         // Remove ownership before Play; its real ended event owns episode advance.
         delete mediaVLCRequests[id];
-        if (experimental && ((!finish && action === 'closed') || exitFullscreen === true)) exitVLCWebsiteFullscreen(video);
+        if (websiteHandoff && ((!finish && action === 'closed') || exitFullscreen === true)) exitVLCWebsiteFullscreen(video);
         if (finish && mediaVLCCaptureActive) playVLCWebsiteEnd(request);
     }
     delete mediaVLCRequests[id];
@@ -637,7 +637,7 @@ window.addEventListener('message', function(event) {
                 source.username || source.password || source.href.length > 8192 ||
                 (!info.iframeRelay && context.origin !== event.origin)) return;
         } catch (error) { return; }
-        if (!mediaVLCIframeCapture || (automatic && (!mediaVLCCaptureActive || !mediaVLCFrameVisible || !visibleVLCCandidate(frame)))) {
+        if (!mediaVLCAutomaticCaptureEnabled || (automatic && (!mediaVLCCaptureActive || !mediaVLCFrameVisible || !visibleVLCCandidate(frame)))) {
             event.source.postMessage({browserTVVLCResponse:secret, id:data.id, action:'deferred'}, '*');
             return;
         }

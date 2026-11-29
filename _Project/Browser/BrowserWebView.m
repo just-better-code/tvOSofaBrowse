@@ -833,8 +833,8 @@ static id BrowserPersistentWebsiteDataStore(void) {
     if (mainFrame && ![body[@"vlcConfigRequest"] boolValue] && ![request.URL isEqual:owner.request.URL]) return;
     if (mainFrame && [body[@"vlcConfigRequest"] boolValue]) {
         BOOL active = !owner.fullscreenMediaSuspended && owner.window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
-        NSString *script = [NSString stringWithFormat:@"window.__browserTVSetIframeVLCExperiment && window.__browserTVSetIframeVLCExperiment(%@,%@)",
-            BrowserPreferencesStore.iframeVLCExperimentEnabled ? @"true" : @"false", active ? @"true" : @"false"];
+        NSString *script = [NSString stringWithFormat:@"window.__browserTVSetAutomaticVLCCapture && window.__browserTVSetAutomaticVLCCapture(%@,%@)",
+            BrowserPreferencesStore.automaticWebVLCEnabled ? @"true" : @"false", active ? @"true" : @"false"];
         [owner evaluateJavaScript:script completionHandler:^(__unused NSString *result, __unused NSError *error) {}];
         return;
     }
@@ -843,16 +843,16 @@ static id BrowserPersistentWebsiteDataStore(void) {
         return;
     }
     if ([body[@"vlcRequest"] boolValue])
-        BrowserDebugLog(@"[WebVLC] offer=1 child=%d enabled=%d", !mainFrame, BrowserPreferencesStore.iframeVLCExperimentEnabled);
-    BOOL iframeExperiment = mainFrame && ([body[@"iframeRelay"] boolValue] || [body[@"automatic"] boolValue]) && [body[@"vlcRequest"] boolValue];
-    if (!mainFrame || (iframeExperiment && !BrowserPreferencesStore.iframeVLCExperimentEnabled)) return;
+        BrowserDebugLog(@"[WebVLC] offer=1 child=%d enabled=%d", !mainFrame, BrowserPreferencesStore.automaticWebVLCEnabled);
+    BOOL websiteHandoff = mainFrame && ([body[@"iframeRelay"] boolValue] || [body[@"automatic"] boolValue]) && [body[@"vlcRequest"] boolValue];
+    if (!mainFrame || (websiteHandoff && !BrowserPreferencesStore.automaticWebVLCEnabled)) return;
     if ([body[@"fullscreenState"] isKindOfClass:NSNumber.class]) {
         [owner updatePageFullscreenActive:[body[@"fullscreenState"] boolValue]];
         return;
     }
     if (owner.loading && ![body[@"vlcRequest"] boolValue]) return;
     if ([body[@"vlcRequest"] boolValue]) {
-        // Direct offers retain exact WebKit document binding. Experimental relay
+        // Direct offers retain exact WebKit document binding. Frame relay
         // context is checked against MessageEvent.origin by the first parent;
         // subsequent hops are restricted to the selected fullscreen frame.
         NSString *documentString = [body[@"documentURL"] isKindOfClass:NSString.class] ? body[@"documentURL"] : nil;
@@ -875,7 +875,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
             @"documentURL": [body[@"documentURL"] isKindOfClass:NSString.class] && [body[@"documentURL"] length] <= 8192 ? body[@"documentURL"] : @"",
             @"referrerPolicy": [body[@"referrerPolicy"] isKindOfClass:NSString.class] && [body[@"referrerPolicy"] length] <= 64 ? body[@"referrerPolicy"] : @"",
             @"crossOrigin": [body[@"crossOrigin"] isKindOfClass:NSString.class] && [body[@"crossOrigin"] length] <= 32 ? body[@"crossOrigin"] : @""} mutableCopy];
-        if (iframeExperiment) info[@"iframeExperiment"] = @YES;
+        if (websiteHandoff) info[@"websiteHandoff"] = @YES;
         info[@"automatic"] = @([body[@"automatic"] boolValue]);
         if ([owner.delegate respondsToSelector:@selector(webView:didRequestVLCPlayback:)]) {
             [owner.delegate webView:owner didRequestVLCPlayback:info];
@@ -1379,8 +1379,8 @@ static void BrowserInstallUserScripts(id configuration, NSString *diagnosticToke
     _fullscreenMediaSuspended = suspended;
     if (suspended) [self evaluateJavaScript:@"window.__browserTVResetClickSequence && window.__browserTVResetClickSequence()" completionHandler:^(__unused NSString *result, __unused NSError *error) {}];
     BOOL active = !suspended && self.window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
-    NSString *script = [NSString stringWithFormat:@"window.__browserTVSetFullscreenMediaSuspended && window.__browserTVSetFullscreenMediaSuspended(%@);window.__browserTVSetIframeVLCExperiment && window.__browserTVSetIframeVLCExperiment(%@,%@)",
-        suspended ? @"true" : @"false", BrowserPreferencesStore.iframeVLCExperimentEnabled ? @"true" : @"false", active ? @"true" : @"false"];
+    NSString *script = [NSString stringWithFormat:@"window.__browserTVSetFullscreenMediaSuspended && window.__browserTVSetFullscreenMediaSuspended(%@);window.__browserTVSetAutomaticVLCCapture && window.__browserTVSetAutomaticVLCCapture(%@,%@)",
+        suspended ? @"true" : @"false", BrowserPreferencesStore.automaticWebVLCEnabled ? @"true" : @"false", active ? @"true" : @"false"];
     [self evaluateJavaScript:script completionHandler:^(__unused NSString *result, __unused NSError *error) {}];
 }
 

@@ -52,14 +52,14 @@ class Decoder {
 export class NativeMediaHost {
  constructor(context,{record,runDirectory,options={}}){
   this.context=context;this.record=record;this.runDirectory=runDirectory;this.options=options;
-  this.enabled=options.experiment!==false;this.active=true;this.page=null;this.presented=false;this.overview=false;this.serial=0;this.phase='idle';this.session=null;this.decoder=null;
+  this.enabled=options.automaticWebVLC!==false;this.active=true;this.page=null;this.presented=false;this.overview=false;this.serial=0;this.phase='idle';this.session=null;this.decoder=null;
  }
- snapshot(){return{phase:this.phase,presented:this.presented,active:this.active,experiment:this.enabled,session:this.session?.body.session,serial:this.serial,decoder:this.options.transport==='desktop'?'desktop VLC CLI':'Linux libVLC',UIKit:'modeled'}}
+ snapshot(){return{phase:this.phase,presented:this.presented,active:this.active,automaticWebVLC:this.enabled,session:this.session?.body.session,serial:this.serial,decoder:this.options.transport==='desktop'?'desktop VLC CLI':'Linux libVLC',UIKit:'modeled'}}
  event(name,extra={}){this.record('native-host',{name,...this.snapshot(),...extra})}
  async bind(){
   await this.context.exposeBinding('__webkitLabTrace',({frame},documentToken,event)=>this.record('bridge-trace',{frameHost:new URL(frame.url()).hostname,documentToken,...event}));
  }
- async configure(page=this.page){if(!page||page.isClosed())return;await page.evaluate(({enabled,active,suspended})=>{window.__browserTVSetFullscreenMediaSuspended?.(suspended);window.__browserTVSetIframeVLCExperiment?.(enabled,active)},{enabled:this.enabled,active:this.active&&page===this.page&&!this.presented,suspended:this.presented||!this.active||page!==this.page})}
+ async configure(page=this.page){if(!page||page.isClosed())return;await page.evaluate(({enabled,active,suspended})=>{window.__browserTVSetFullscreenMediaSuspended?.(suspended);window.__browserTVSetAutomaticVLCCapture?.(enabled,active)},{enabled:this.enabled,active:this.active&&page===this.page&&!this.presented,suspended:this.presented||!this.active||page!==this.page})}
   async setPage(page){const previous=this.page;this.serial++;this.page=page;if(previous&&previous!==page)await this.configure(previous);await this.cancel(false);await this.configure();this.event('active-page')}
   async setActive(active){this.active=!!active;if(!active&&(!this.presented||this.options.invalidateAcceptedOnResign))this.serial++;await this.configure();if(!active)await this.cancel(false);this.event('application-active')}
  async evaluate(session,expression,args=[]){
@@ -141,7 +141,7 @@ export class NativeMediaHost {
   const deliver=async()=>{
    // The app restores JS permission then submits the close command. Native modal
    // state may still be occupied if the callback incorrectly runs too early.
-   await session.frame.page().evaluate(enabled=>{window.__browserTVSetFullscreenMediaSuspended?.(false);window.__browserTVSetIframeVLCExperiment?.(enabled,true)},this.enabled);
+   await session.frame.page().evaluate(enabled=>{window.__browserTVSetFullscreenMediaSuspended?.(false);window.__browserTVSetAutomaticVLCCapture?.(enabled,true)},this.enabled);
    const exitFullscreen=this.options.autoExit!==false&&action!=='previous';
    const sent=await this.response(session,action,(status.timeMs||0)/1000,session.body.volume,session.body.muted,exitFullscreen);
    if(sent&&(action==='next'||action==='previous')){

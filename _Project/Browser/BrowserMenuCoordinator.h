@@ -8,7 +8,6 @@
 @property (nonatomic, readonly) BrowserWebView *browserWebView;
 @property (nonatomic, copy) NSString *browserPreviousURL;
 @property (nonatomic) NSUInteger browserTextFontSize;
-@property (nonatomic) BOOL browserCursorMagnifierEnabled;
 
 - (void)browserPresentViewController:(UIViewController *)viewController;
 - (void)browserLoadHomePage;
