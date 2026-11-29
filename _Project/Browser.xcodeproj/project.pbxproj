@@ -34,6 +34,7 @@
 		A1B49A842D6D2000001D58A1 /* BrowserDOMInteractionService.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A832D6D2000001D58A1 /* BrowserDOMInteractionService.m */; };
 		ADBF00000000000000000006 /* BrowserAdBlockPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = ADBE00000000000000000006; };
 		A1B49A892D700000001D58A1 /* BrowserPreferencesStore.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */; };
+		A1B49A992D700000001D58A1 /* BrowserLiveDiagnostics.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */; };
 		A1B49A8C2D700010001D58A1 /* BrowserTabCoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A8B2D700010001D58A1 /* BrowserTabCoordinator.m */; };
 		A1B49A8F2D700020001D58A1 /* BrowserTabOverviewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A8E2D700020001D58A1 /* BrowserTabOverviewController.m */; };
 		A1B49A922D700030001D58A1 /* BrowserPageActionCoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A912D700030001D58A1 /* BrowserPageActionCoordinator.m */; };
@@ -128,6 +129,8 @@
 		ADBE00000000000000000007 /* BrowserAdBlockPolicy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserAdBlockPolicy.h; sourceTree = "<group>"; };
 		A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserPreferencesStore.h; sourceTree = "<group>"; };
 		A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserPreferencesStore.m; sourceTree = "<group>"; };
+		A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserLiveDiagnostics.h; sourceTree = "<group>"; };
+		A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserLiveDiagnostics.m; sourceTree = "<group>"; };
 		A1B49A8A2D700010001D58A1 /* BrowserTabCoordinator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserTabCoordinator.h; sourceTree = "<group>"; };
 		A1B49A8B2D700010001D58A1 /* BrowserTabCoordinator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserTabCoordinator.m; sourceTree = "<group>"; };
 		A1B49A8D2D700020001D58A1 /* BrowserTabOverviewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserTabOverviewController.h; sourceTree = "<group>"; };
@@ -320,6 +323,8 @@
 				ADB500000000000000000002 /* BrowserAdBlockService.m */,
 				A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */,
 				A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */,
+				A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */,
+				A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */,
 				A1B49A562D6828D4001D58A1 /* BrowserSessionStore.h */,
 				A1B49A572D6828D4001D58A1 /* BrowserSessionStore.m */,
 			);
@@ -600,6 +605,7 @@
 				ADBF00000000000000000006 /* BrowserAdBlockPolicy.m in Sources */,
 				ADB500000000000000000003 /* BrowserAdBlockService.m in Sources */,
 				A1B49A892D700000001D58A1 /* BrowserPreferencesStore.m in Sources */,
+				A1B49A992D700000001D58A1 /* BrowserLiveDiagnostics.m in Sources */,
 				A1B49A582D6828D4001D58A1 /* BrowserSessionStore.m in Sources */,
 				A1B49A682D6AD500001D58A1 /* UIApplication+BrowserSelectPressForwarding.m in Sources */,
 				A1B49A632D6A3800001D58A1 /* BrowserWebView.m in Sources */,
@@ -750,13 +756,13 @@
 					"$(PROJECT_DIR)/../.deps/libtorrent.xcframework/tvos-arm64/Headers",
 					"$(PROJECT_DIR)/../.deps/boost-1.69.0",
 				);
-				OTHER_LDFLAGS = "-lsqlite3 -lz -framework SystemConfiguration";
+				OTHER_LDFLAGS = "-lsqlite3 -lz -framework SystemConfiguration -framework Security";
 				INFOPLIST_FILE = Browser/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.22.2;
+				MARKETING_VERSION = 2.22.3;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			PRODUCT_NAME = "$(TARGET_NAME)";
@@ -783,13 +789,13 @@
 					"$(PROJECT_DIR)/../.deps/libtorrent.xcframework/tvos-arm64/Headers",
 					"$(PROJECT_DIR)/../.deps/boost-1.69.0",
 				);
-				OTHER_LDFLAGS = "-lsqlite3 -lz -framework SystemConfiguration";
+				OTHER_LDFLAGS = "-lsqlite3 -lz -framework SystemConfiguration -framework Security";
 				INFOPLIST_FILE = Browser/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.22.2;
+				MARKETING_VERSION = 2.22.3;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SCAN_ALL_SOURCE_FILES_FOR_INCLUDES = NO;
 			SWIFT_VERSION = 5.0;

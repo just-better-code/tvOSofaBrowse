@@ -364,6 +364,56 @@ function vlcRequestSourceIsCurrent(request) {
         (!request.engineSource || (request.video.engine && request.video.engine.source === request.engineSource)) &&
         vlcVideoSource(request.video) === request.url;
 }
+
+function vlcWebsiteLoader(request) {
+    var video = request.video;
+    if (!video || !video.isConnected || video.mediaKeys || !/^blob:/.test(video.currentSrc || video.src)) return null;
+    try {
+        var loader;
+        if (request.engineSource) {
+            var engine = starlightVideoEngine(video), adapter = engine && engine.attachedAdapter;
+            if (!adapter || engine.source !== request.engineSource || !adapter.isSoftwareHLSAdapter ||
+                adapter.mediaSource !== (video.currentSrc || video.src) || adapter.currentUrl !== request.url) return null;
+            loader = adapter.hls;
+        } else if (request.player) {
+            if (request.player.api('playlist_id') !== request.playlistID ||
+                request.player.api('hls') !== request.hls) return null;
+            loader = request.hls;
+        }
+        return loader && loader.media === video && loader.url === request.url &&
+            typeof loader.stopLoad === 'function' && typeof loader.startLoad === 'function' ? loader : null;
+    } catch (error) { return null; }
+}
+function holdVLCWebsiteLoader(request) {
+    if (!request.automatic && window === window.top) return 0;
+    if (!/^blob:/.test(request.video.currentSrc || request.video.src)) {
+        // Direct URL input is not a bound JavaScript HLS.js loader. A
+        // recognizable HLS URL is evidence of WebKit's native HLS path.
+        var source = request.video.currentSrc || request.video.src;
+        return /\.m3u8(?:$|[?#])/i.test(source) ? 2 : 3;
+    }
+    var loader = vlcWebsiteLoader(request);
+    if (!loader) return 4;
+    try {
+        if (loader.loadingEnabled === false) return 5;
+        loader.stopLoad();
+        request.heldLoader = loader;
+        request.heldMediaSrc = request.video.currentSrc || request.video.src;
+        return 1;
+    } catch (error) { return 6; }
+}
+function releaseVLCWebsiteLoader(request) {
+    var loader = request.heldLoader;
+    if (!loader) return;
+    request.heldLoader = null;
+    if (vlcWebsiteLoader(request) !== loader ||
+        (request.video.currentSrc || request.video.src) !== request.heldMediaSrc) return;
+    // Do not restart an input that was already restarted by the website.
+    if (loader.loadingEnabled === true) return;
+    // Restart loading, not playback. Let HLS.js choose the position from the
+    // current media timeline; the bridge still owns the close/EOF seek.
+    try { loader.startLoad(-1); } catch (error) {}
+}
 window.__browserTVVLCRequestIsCurrent = function(id) {
     var request = mediaVLCRequests[id];
     if (request && request.frame) return mediaVLCAutomaticCaptureEnabled && request.frame.isConnected &&
@@ -515,7 +565,10 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
             document.visibilityState !== 'hidden' && vlcRequestSourceIsCurrent(request);
         request.accepted = false;
         request.handoff = {track:'stale'};
-        if (!valid) return true;
+        if (!valid) {
+            releaseVLCWebsiteLoader(request);
+            return true;
+        }
         request.renderer = 'vlc';
         var route = episodeTrackRoute(request, action);
         if (route && route.run) {
@@ -524,9 +577,11 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
                 video.muted = !!muted;
             } catch (error) {}
             if (exitFullscreen === true) exitVLCWebsiteFullscreen(video);
+            releaseVLCWebsiteLoader(request);
             request.handoff = {track:submitEpisodeRoute(route)};
         } else {
             restoreVLCVideo(request, time, volume, muted);
+            releaseVLCWebsiteLoader(request);
             request.handoff = {track:route && route.boundary ? 'boundary' : 'unavailable'};
         }
         return true;
@@ -548,7 +603,9 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         video.pause();
         if (!video.paused) return false;
         request.accepted = true;
-        request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id), episode:episodeMetadata(video)};
+        var hlsState = holdVLCWebsiteLoader(request);
+        request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id),
+            hlsHeld:!!request.heldLoader, hlsState:hlsState, episode:episodeMetadata(video)};
         if (window === window.top) acceptEpisodeMetadata(id, request.handoff.episode);
         if (window === window.top && !request.automatic) window.__browserTVExitFullscreen();
         return true;
@@ -580,15 +637,18 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
                 video.muted = !!muted;
             } catch (error) {}
             if (exitFullscreen === true) exitVLCWebsiteFullscreen(video);
+            releaseVLCWebsiteLoader(request);
             submitEpisodeRoute(autoNext);
             return true;
         }
         restoreVLCVideo(request, finish ? duration - 0.1 : time, volume, muted);
+        releaseVLCWebsiteLoader(request);
         // Remove ownership before Play; its real ended event owns episode advance.
         delete mediaVLCRequests[id];
         if (websiteHandoff && ((!finish && action === 'closed') || exitFullscreen === true)) exitVLCWebsiteFullscreen(video);
         if (finish && mediaVLCCaptureActive) playVLCWebsiteEnd(request);
     }
+    releaseVLCWebsiteLoader(request);
     delete mediaVLCRequests[id];
     return true;
 };
@@ -598,6 +658,7 @@ function resumeAbortedVLCVideos() {
         if (!request.resumeWhenVisible) return;
         var video = request.video;
         if (!video.paused || video.ended || video.error || !vlcRequestSourceIsCurrent(request) || ownsVLCVideo(video)) {
+            if (!ownsVLCVideo(video)) releaseVLCWebsiteLoader(request);
             delete mediaVLCRequests[id];
             return;
         }
@@ -606,6 +667,7 @@ function resumeAbortedVLCVideos() {
         delete mediaVLCRequests[id];
         // Rate-limit a persistent pause/abort cycle; do not blacklist this video.
         mediaVLCNextOfferAt = performance.now() + 2000;
+        releaseVLCWebsiteLoader(request);
         try {
             var play = video.play();
             if (play && play.catch) play.catch(function() {});
@@ -662,6 +724,9 @@ window.addEventListener('message', function(event) {
         } else {
             if (!window.__browserTVVLCRequestIsCurrent(data.id)) return;
             pending.handoff = {accepted:!!(data.result && data.result.accepted),
+                hlsHeld:!!(data.result && data.result.hlsHeld),
+                hlsState:data.result && Number.isInteger(data.result.hlsState) &&
+                    data.result.hlsState >= 0 && data.result.hlsState <= 6 ? data.result.hlsState : 0,
                 time:data.result && Number.isFinite(data.result.time) ? data.result.time : 0,
                 episode:validatedEpisodeMetadata(data.result && data.result.episode)};
             if (window === window.top && pending.handoff.accepted) acceptEpisodeMetadata(data.id, pending.handoff.episode);

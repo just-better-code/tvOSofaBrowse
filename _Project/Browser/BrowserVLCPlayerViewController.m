@@ -47,6 +47,8 @@
 @property (nonatomic) BOOL webVideoFinished;
 @property (nonatomic, copy) NSString *webVideoCompletionAction;
 @property (nonatomic) NSTimeInterval lastDurationLogTime;
+@property (nonatomic) CFTimeInterval webStartupStartedAt;
+@property (nonatomic) CFTimeInterval webStartupNextSampleAt;
 @property (nonatomic) UIView *videoView;
 @property (nonatomic) int64_t lastPlaybackTime;
 @property (nonatomic) NSTimeInterval lastPlaybackProgressTime;
@@ -357,6 +359,7 @@
 - (void)startPlaybackIfNeeded {
     if (self.playbackStarted) return;
     self.playbackStarted = YES;
+    if (self.webVideoURL && self.vlcPlayer) self.webStartupStartedAt = CACurrentMediaTime();
     if (self.vlcPlayer) [self.vlcPlayer play];
     self.progressTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(refreshProgress) userInfo:nil repeats:YES];
     [self refreshProgress];
@@ -577,6 +580,25 @@
     self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
 }
 
+- (void)logWebStartupState:(VLCMediaPlayerState)state streamAdded:(BOOL)streamAdded {
+    if (self.webStartupStartedAt <= 0 || !BrowserPreferencesStore.debugEnabled) return;
+    CFTimeInterval now = CACurrentMediaTime();
+    CFTimeInterval wall = now - self.webStartupStartedAt;
+    if (wall > 45 || (!streamAdded && now < self.webStartupNextSampleAt)) return;
+    if (!streamAdded) self.webStartupNextSampleAt = now + 1;
+    VLCMediaPlayer *player = self.vlcPlayer;
+    VLCMediaStats stats = player.media.statistics;
+    CGSize size = player.videoSize;
+    NSUInteger audioTracks = 0, videoTracks = 0;
+    for (NSNumber *index in player.audioTrackIndexes) if (index.intValue >= 0) audioTracks++;
+    for (NSNumber *index in player.videoTrackIndexes) if (index.intValue >= 0) videoTracks++;
+    BrowserDebugLog(@"[WebVLC] startupMs=%lld mediaMs=%lld state=%ld streamAdded=%d decodedVideo=%d shown=%d lost=%d decodedAudio=%d width=%.0f height=%.0f audioTracks=%lu videoTracks=%lu audioID=%d videoID=%d discontinuities=%d",
+        llround(wall * 1000), player.time.value.longLongValue, (long)state, streamAdded,
+        stats.decodedVideo, stats.displayedPictures, stats.lostPictures, stats.decodedAudio,
+        size.width, size.height, (unsigned long)audioTracks, (unsigned long)videoTracks,
+        player.currentAudioTrackIndex, player.currentVideoTrackIndex, stats.demuxDiscontinuity);
+}
+
 - (void)refreshProgress {
     if (self.pendingResumeMs > 0 && self.vlcPlayer.isPlaying && self.vlcPlayer.isSeekable) {
         int64_t target = self.pendingResumeMs;
@@ -604,6 +626,7 @@
     double completion = self.webVideoURL ? -1 : [[BrowserTorrentManager sharedManager] downloadProgressForTorrent:self.identifier
                                                                                  fileIndex:self.fileIndex];
     VLCMediaPlayerState state = self.vlcPlayer.state;
+    [self logWebStartupState:state streamAdded:NO];
     BOOL streaming = self.vlcPlayer.isPlaying && now - self.lastPlaybackProgressTime <= 2.5;
     if (completion >= 0 && state != VLCMediaPlayerStatePaused &&
         state != VLCMediaPlayerStateError && state != VLCMediaPlayerStateEnded) {
@@ -824,6 +847,11 @@
     VLCMediaPlayer *player = self.vlcPlayer;
     if (notification.object != player) return;
     VLCMediaPlayerState state = player.state;
+    if (state == VLCMediaPlayerStateESAdded) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.vlcPlayer == player) [self logWebStartupState:state streamAdded:YES];
+        });
+    }
     if (self.lastReportedState == state) return;
     self.lastReportedState = state;
     BrowserDebugLog(@"[TorrentVLC] state=%ld", (long)state);
