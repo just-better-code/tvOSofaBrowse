@@ -2032,10 +2032,17 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             strongSelf.preferencesStore.debugEnabled = !strongSelf.preferencesStore.debugEnabled;
         } activateRow:^(NSString *identifier) { [weakSelf presentDebugReport:identifier.integerValue]; }];
     settings.toggleTitle = @"Debug";
+    __weak BrowserOptionsViewController *weakSettings = settings;
     settings.leadingToggleTitle = @"Live Diagnostics";
     settings.leadingEnabledProvider = ^BOOL { return BrowserLiveDiagnostics.enabled; };
     settings.toggleLeadingEnabled = ^{
-        [BrowserLiveDiagnostics setEnabled:!BrowserLiveDiagnostics.enabled];
+        if (BrowserLiveDiagnostics.enabled) {
+            [BrowserLiveDiagnostics setEnabled:NO];
+            return;
+        }
+        [weakSettings dismissViewControllerAnimated:YES completion:^{
+            [weakSelf confirmLiveDiagnosticsReceiver];
+        }];
     };
     settings.dismissBeforeRowAction = YES;
     settings.rows = @[
@@ -2043,9 +2050,24 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         @{ @"id": @"1", @"title": @"Media Diagnostics" },
         @{ @"id": @"2", @"title": @"Background Probe" },
         @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs" },
-        @{ @"id": @"4", @"title": @"Pair Diagnostics Receiver" },
     ];
     [self.host browserPresentViewController:settings];
+}
+
+- (void)confirmLiveDiagnosticsReceiver {
+    if (!BrowserLiveDiagnostics.receiver.length) {
+        [self presentLiveDiagnosticsPairing];
+        return;
+    }
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Enable Live Diagnostics"
+        message:@"Use the previously paired receiver or pair a different one."];
+    __weak typeof(self) weakSelf = self;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Use Paired Receiver" style:UIAlertActionStyleDefault
+        handler:^(__unused UIAlertAction *action) { [BrowserLiveDiagnostics setEnabled:YES]; }]];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Pair Again" style:UIAlertActionStyleDefault
+        handler:^(__unused UIAlertAction *action) { [weakSelf presentLiveDiagnosticsPairing]; }]];
+    [dialog addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:dialog];
 }
 
 - (void)presentLiveDiagnosticsPairing {
@@ -2077,7 +2099,8 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
                 [weakSelf presentDiagnosticsPairingCode:code retry:YES];
                 return;
             }
-            [weakSelf presentDiagnosticsPairingMessage:error ?: @"Receiver paired. Turn on Live Diagnostics in Debug to send logs."];
+            if (!error) [BrowserLiveDiagnostics setEnabled:YES];
+            [weakSelf presentDiagnosticsPairingMessage:error ?: @"Receiver paired and Live Diagnostics enabled."];
         }];
     }]];
     [dialog addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
@@ -2098,7 +2121,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 }
 
 - (void)presentDebugReport:(NSUInteger)index {
-    if (index == 4) { [self presentLiveDiagnosticsPairing]; return; }
     switch (index) {
     case 0: {
         NSArray<NSString *> *recent = BrowserDebugRecentLogs();

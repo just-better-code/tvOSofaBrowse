@@ -167,7 +167,7 @@ def main():
             if args.pair:
                 advertisement = subprocess.Popen(["avahi-publish-service", "--no-fail",
                     "tvOSofaBrowse Diagnostics", "_tvosofa-debug._tcp", str(args.port), f"ip={args.bind}"])
-                print(f"Pairing on {address}. On the TV, choose Pair Diagnostics Receiver.", flush=True)
+                print(f"Pairing on {address}. On the TV, turn on Live Diagnostics.", flush=True)
             else:
                 print(f"Listening on {address}\nWriting {path}", flush=True)
             server.serve_forever()

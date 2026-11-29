@@ -15,13 +15,16 @@ python3 scripts/live-diagnostics.py --bind 192.168.1.10 --pair
 
 1. Leave the pairing command running in a terminal. It advertises the receiver
    on the LAN and accepts one pairing attempt, not diagnostic records.
-2. On Apple TV open **Tools → Debug → Pair Diagnostics Receiver**. Allow local
+2. On Apple TV turn on **Tools → Debug → Live Diagnostics**. If you already
+   have a paired receiver and want to replace it, select **Pair Again**. Allow local
    network access if prompted. The TV and terminal show the same six-digit code.
    No IP address or code is entered on the TV.
 3. If the codes match, type `y` and press Enter on the computer, then select
    **Confirm** on the TV. If the codes differ, cancel on both ends. On success,
-   stop the pairing command with Ctrl-C. Pairing leaves Live Diagnostics OFF;
-   turn it on explicitly. Use the same address and port to record.
+   stop the pairing command with Ctrl-C. Successful pairing turns Live
+   Diagnostics ON. Later, when turning it back on, choose **Use Paired
+   Receiver** to reuse the saved pairing without restarting discovery. Use
+   the same address and port to record.
 
 ## Record and stop
 

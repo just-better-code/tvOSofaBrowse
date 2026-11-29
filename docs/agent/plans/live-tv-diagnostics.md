@@ -20,9 +20,10 @@ continue to follow the Debug switch alone.
 
 ## Data and pairing
 
-- Replace manual address and long-code entry with LAN discovery and a
-  six-digit on-screen pairing confirmation. The user selects the receiver
-  and confirms the matching code; no IP address or long secret is typed
+- Turning Live Diagnostics on opens pairing if no receiver is saved; with a
+  saved receiver, confirm reuse or choose to pair again. There is no separate
+  pairing row. LAN discovery and the six-digit confirmation mean no IP address
+  or long secret is typed
   with the remote. The short code is only for initial confirmation, not
   the persistent credential. Do not send diagnostics before confirmation.
 - Pair the TV with an explicitly configured local receiver and verify the
