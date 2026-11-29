@@ -6,6 +6,26 @@
 #include <math.h>
 
 static const CGFloat BrowserPlaybackAccessoryDiameter = 68;
+static const CGFloat BrowserPlaybackToggleIndicatorDiameter = 52;
+
+@interface BrowserPlaybackToggleButton ()
+@property (nonatomic) UIView *onIndicator;
+- (void)updateGlyphForFocus:(BOOL)focused;
+@end
+
+@implementation BrowserPlaybackToggleButton
+- (void)setOn:(BOOL)on {
+    _on = on;
+    self.onIndicator.hidden = !on;
+    self.accessibilityValue = on ? @"On" : @"Off";
+    [self updateGlyphForFocus:self.focused];
+}
+
+- (void)updateGlyphForFocus:(BOOL)focused {
+    UIImageView *image = (UIImageView *)[self viewWithTag:BrowserPlaybackPanelIconTag];
+    image.tintColor = self.isOn || focused ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
+}
+@end
 
 static UIVisualEffectView *BrowserPlaybackGlass(void) {
     UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:BrowserTVPanelEffect()];
@@ -153,6 +173,30 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 + (UIButton *)buttonWithSymbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
     BOOL seek = [symbol isEqualToString:@"backward.fill"] || [symbol isEqualToString:@"forward.fill"] || [symbol hasPrefix:@"arrowtriangle."];
     UIButton *button = seek ? [BrowserSeekButton buttonWithType:UIButtonTypeSystem] : [UIButton buttonWithType:UIButtonTypeSystem];
+    [self configureButton:button symbol:symbol label:label target:target action:action];
+    return button;
+}
++ (BrowserPlaybackToggleButton *)toggleButtonWithSymbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
+    BrowserPlaybackToggleButton *button = [BrowserPlaybackToggleButton buttonWithType:UIButtonTypeSystem];
+    [self configureButton:button symbol:symbol label:label target:target action:action];
+    UIView *indicator = [UIView new];
+    indicator.translatesAutoresizingMaskIntoConstraints = NO;
+    indicator.userInteractionEnabled = NO;
+    indicator.accessibilityElementsHidden = YES;
+    indicator.backgroundColor = BrowserTVFocusedSurfaceColor();
+    indicator.layer.cornerRadius = BrowserPlaybackToggleIndicatorDiameter / 2;
+    [button insertSubview:indicator belowSubview:[button viewWithTag:BrowserPlaybackPanelIconTag]];
+    [NSLayoutConstraint activateConstraints:@[
+        [indicator.centerXAnchor constraintEqualToAnchor:button.centerXAnchor],
+        [indicator.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
+        [indicator.widthAnchor constraintEqualToConstant:BrowserPlaybackToggleIndicatorDiameter],
+        [indicator.heightAnchor constraintEqualToConstant:BrowserPlaybackToggleIndicatorDiameter],
+    ]];
+    button.onIndicator = indicator;
+    button.on = NO;
+    return button;
+}
++ (void)configureButton:(UIButton *)button symbol:(NSString *)symbol label:(NSString *)label target:(id)target action:(SEL)action {
     BOOL large = [@[@"playpause.fill",@"backward.end.alt.fill",@"browser.end.fill"] containsObject:symbol];
     BrowserTVConfigureSystemButtonSurface(button, UIColor.clearColor, large ? 40.8 : 34);
     if (!BrowserTVUsesNativeButtonSurface()) {
@@ -171,24 +215,16 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         [image.centerYAnchor constraintEqualToAnchor:button.centerYAnchor],
     ]];
     if (target && action) [button addTarget:target action:action forControlEvents:UIControlEventPrimaryActionTriggered];
-    return button;
-}
-- (void)setSelected:(BOOL)selected forAccessoryButton:(UIButton *)button {
-    button.selected = selected;
-    [self updateButtonAppearance:button focused:button.focused];
 }
 - (void)updateButtonAppearance:(UIButton *)button focused:(BOOL)focused {
-    BOOL selected = button.selected;
-    BOOL native = BrowserTVUsesNativeButtonSurface();
-    BOOL inverted = focused || selected;
-    UIColor *legacyColor = inverted ? BrowserTVFocusedSurfaceColor() : UIColor.clearColor;
+    UIColor *legacyColor = focused ? BrowserTVFocusedSurfaceColor() : UIColor.clearColor;
     button.backgroundColor = BrowserTVSystemButtonSurfaceColor(legacyColor);
-    if (!native) {
-        button.layer.borderWidth = selected ? 2 : 0;
-        button.layer.borderColor = BrowserTVFocusedTextColor().CGColor;
+    if ([button isKindOfClass:BrowserPlaybackToggleButton.class]) {
+        [(BrowserPlaybackToggleButton *)button updateGlyphForFocus:focused];
+        return;
     }
     UIImageView *image = (UIImageView *)[button viewWithTag:BrowserPlaybackPanelIconTag];
-    image.tintColor = inverted ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
+    image.tintColor = focused ? BrowserTVFocusedTextColor() : UIColor.whiteColor;
 }
 - (void)setControlsVisible:(BOOL)visible {
     if (!visible) self.needsRevealFocus = NO;
@@ -222,17 +258,11 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         UIViewController *controller = panel.focusController;
         if (!panel.needsRevealFocus || !panel.window || !panel.buttons[4].enabled ||
             !controller || controller.presentedViewController) return;
-        if (panel.buttons[4].focused) {
-            panel.needsRevealFocus = NO;
-            return;
-        }
-        [panel layoutIfNeeded];
         UIFocusSystem *focusSystem = [UIFocusSystem focusSystemForEnvironment:controller];
+        if (!focusSystem.focusedItem) return; // Initial focus uses preferredFocusEnvironments.
         [focusSystem requestFocusUpdateToEnvironment:controller];
         [focusSystem updateFocusIfNeeded];
-        // A presentation or the system's selected-button preference can win
-        // this pass. Only consume the reveal once Play/Pause actually got focus.
-        if (panel.buttons[4].focused) panel.needsRevealFocus = NO;
+        panel.needsRevealFocus = NO;
     });
 }
 - (void)updateState:(NSDictionary *)state {
@@ -276,9 +306,7 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 - (void)updateFocusInContext:(UIFocusUpdateContext *)context coordinator:(UIFocusAnimationCoordinator *)coordinator {
     NSArray *all = [self.buttons arrayByAddingObjectsFromArray:self.accessories];
     UIView *next = context.nextFocusedView;
-    BOOL movedWithinPanel = context.focusHeading != UIFocusHeadingNone && context.previouslyFocusedView &&
-        [all containsObject:context.previouslyFocusedView] && next && [all containsObject:next];
-    if (next == self.buttons[4] || movedWithinPanel)
+    if (next == self.buttons[4] || (context.focusHeading != UIFocusHeadingNone && next && [all containsObject:next]))
         self.needsRevealFocus = NO;
     for (UIView *view in @[context.previouslyFocusedView ?: [UIView new],context.nextFocusedView ?: [UIView new]]) {
         if (![all containsObject:view]) continue;

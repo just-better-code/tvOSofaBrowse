@@ -44,7 +44,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
 @property (nonatomic) UIView *controlsView;
 @property (nonatomic) UIButton *audioTrackButton;
 @property (nonatomic) UIButton *subtitleTrackButton;
-@property (nonatomic) UIButton *keepFullscreenButton;
+@property (nonatomic) BrowserPlaybackToggleButton *keepFullscreenButton;
 @property (nonatomic) UIButton *qualityButton;
 @property (nonatomic) BrowserWebQuality webQuality;
 @property (nonatomic) BOOL startWebPaused;
@@ -132,8 +132,9 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
 
     UIButton *audioTrack = [self controlButtonWithSymbol:@"waveform" label:@"Audio" action:@selector(audioTrackPressed)];
     UIButton *subtitleTrack = [self controlButtonWithSymbol:@"captions.bubble" label:@"Subtitles" action:@selector(subtitleTrackPressed)];
-    UIButton *keepFullscreen = [self controlButtonWithSymbol:@"arrow.up.left.and.arrow.down.right"
-        label:@"Keep fullscreen" action:@selector(toggleKeepFullscreen)];
+    BrowserPlaybackToggleButton *keepFullscreen = [BrowserPlaybackPanel
+        toggleButtonWithSymbol:@"arrow.up.left.and.arrow.down.right"
+        label:@"Keep fullscreen" target:self action:@selector(toggleKeepFullscreen)];
     UIButton *quality = [self controlButtonWithSymbol:@"slider.horizontal.3" label:@"Video Quality" action:@selector(qualityPressed)];
     BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:BrowserPlaybackControlImage(@"browser.vlc")
         accessoryButtons:@[quality, audioTrack, subtitleTrack, keepFullscreen]];
@@ -377,7 +378,6 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     [super viewDidAppear:animated];
     [self becomeFirstResponder];
     [self startPlaybackIfNeeded];
-    [self.playbackPanel requestRevealFocusIfReady];
 }
 
 - (void)startPlaybackIfNeeded {
@@ -437,8 +437,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     // Preserve existing site preferences: keeping fullscreen is the inverse
     // presentation of the stored exit setting, not a change to playback.
     BOOL enabled = ![[BrowserPreferencesStore new] automaticallyExitIframeFullscreenForURL:self.webPageURL];
-    [self.playbackPanel setSelected:enabled forAccessoryButton:self.keepFullscreenButton];
-    self.keepFullscreenButton.accessibilityValue = enabled ? @"ON" : @"OFF";
+    self.keepFullscreenButton.on = enabled;
 }
 
 - (void)toggleKeepFullscreen {
