@@ -836,14 +836,13 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
             self.cursorView.frame = rect;
         }
 
-        self.cursorView.image = BrowserDefaultCursor();
         if ([self.host browserRemoteInputControllerTabOverviewVisible]) {
-            if ([self.host browserRemoteInputControllerTabOverviewContainsPoint:self.cursorView.frame.origin]) {
-                self.cursorView.image = BrowserPointerCursor();
-            }
+            self.cursorView.image = [self.host browserRemoteInputControllerTabOverviewContainsPoint:self.cursorView.frame.origin]
+                ? BrowserPointerCursor() : BrowserDefaultCursor();
             break;
         }
         if (self.cursorModeEnabled) {
+            // Keep the last resolved shape while WebKit answers the next hit test.
             [self requestHoverStateAtPoint:self.cursorView.frame.origin];
             [self updateMagnifierAtPoint:self.cursorView.frame.origin];
         }

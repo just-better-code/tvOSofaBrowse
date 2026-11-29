@@ -54,6 +54,8 @@ without claiming exhaustive verification. The user also confirms Back/Menu is
 working correctly; remove that task. An optional favorites grid is retained for later at medium priority, with no
 implementation request. Fallback thumbnails (site name/domain and icon when
 a screenshot is unavailable) are included in that same item by user decision.
-Next discuss cursor behavior and edge scrolling against concrete issues.
+The user reports smooth movement but blinking cursor type and requests a fix.
+A local fix removes the arrow reset before asynchronous hover replies; native
+verification remains pending. Resume backlog review with address suggestions.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

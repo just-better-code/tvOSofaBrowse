@@ -15,6 +15,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Fixed
 
+- Keep the pointer shape stable while moving over links instead of flashing the arrow between hover replies ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
 - Keep the VLC input and playback position when the player temporarily disappears without being closed ([Video](docs/USER_GUIDE.md#video)).
 - Remember Night Mode across episodes and app restarts for web video and torrents ([Video](docs/USER_GUIDE.md#video)).
 - Focus Play/Pause when playback controls appear, even when Keep fullscreen is on ([Video](docs/USER_GUIDE.md#video)).

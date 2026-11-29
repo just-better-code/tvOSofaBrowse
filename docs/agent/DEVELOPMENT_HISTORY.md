@@ -2668,3 +2668,20 @@ The user combines fallback tile images with the medium-priority favorites grid.
 When no screenshot is available, the proposed tile uses a site name/domain and
 icon. This remains one deferred idea, with no implementation requested now.
 Continue with cursor behavior as the next backlog question.
+
+
+### Stop resetting cursor shape between asynchronous hover replies (2.22.4)
+
+The user reports acceptable cursor movement smoothness but a blinking cursor
+type and requests an immediate fix. handleTouchesMoved unconditionally assigned
+the default arrow before requesting the asynchronous WebKit hover result, which
+then restored the hand over interactive content. Remove that intermediate
+assignment and keep the last resolved shape until the current hover reply.
+Retain existing coalescing, point/generation checks and movement/edge-scrolling
+behavior. The native tab overview sets its final arrow/hand shape directly.
+
+Review the source diff and run git diff --check only; no build, automated tests,
+delivery or native interaction verification requested or performed. The source
+contains a concrete arrow/hand alternation, but the user's TV symptom remains
+unverified until an authorized run. Keep the existing unreleased 2.22.4 version.
+No agreed open beta PR destination; commit the fix locally.
