@@ -120,6 +120,16 @@
   frame-counter gap remained near 29.24 s. Back returned the original website
   video paused at 35.75 s. This is stand evidence for the loader fix, not TV
   verification or a claim that the network can sustain every stream.
+- AniTube, user-supplied page, run `08-36-33.301Z-e24afecb`: episode
+  selection opened an Ashdi iframe that loaded `playerjs.js`; the website
+  requested an HLS manifest.
+  The stand did not accept a VLC handoff in the observation window, so it
+  did not test loader suspension for that player. Do not infer native HLS
+  or add a new player adapter based only on the manifest request.
+- UASerials post-change control, run `08-37-05.937Z-c20b4c97`: the known
+  first episode advanced 11.01 s in 11.52 s with no sampled buffering state;
+  paused return and re-capture worked. The original fourth-episode symptom
+  remains unverified.
 - No app build or device check yet. Next input: exact
   UASerials series and whether the failure is during episode 4 or on switching
   to it.
