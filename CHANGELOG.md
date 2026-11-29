@@ -7,6 +7,8 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 ### Fixed
 
 - Show the opt-in VLC setting in stable builds, so supported web videos can use the same automatic VLC playback as in beta without changing default website playback ([Video](docs/USER_GUIDE.md#video)).
+- Draw the round Keep fullscreen button on the first appearance of the playback panel ([Video](docs/USER_GUIDE.md#video)).
+- Keep VLC audio and subtitle buttons from blinking when seeking briefly disrupts track discovery ([Video](docs/USER_GUIDE.md#video)).
 
 ## 2.22.1 - 2026-11-23
 

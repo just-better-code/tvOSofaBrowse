@@ -181,7 +181,6 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
             UIImage *darkSymbol = [symbol imageWithTintColor:ink renderingMode:UIImageRenderingModeAlwaysOriginal];
             UIImage *lightSymbol = [symbol imageWithTintColor:UIColor.whiteColor renderingMode:UIImageRenderingModeAlwaysOriginal];
             imageView.hidden = YES;
-            button.configuration = [UIButtonConfiguration glassButtonConfiguration];
             // Keep the glyph inside the native glass control. A separate image
             // view can be covered or retinted by the selected glass surface.
             button.configurationUpdateHandler = ^(UIButton *control) {
@@ -196,7 +195,9 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
                 control.configuration = configuration;
             };
         }
-        [button setNeedsUpdateConfiguration];
+        // Install the complete capsule before the first reveal, not on the
+        // next UIKit configuration pass after the controls become visible.
+        button.configurationUpdateHandler(button);
         return;
     }
     imageView.image = [imageView.image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];

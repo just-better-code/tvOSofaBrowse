@@ -2270,3 +2270,11 @@ the stable update: CI derives the tag and notes from the source version and
 publishes the IPA, notices archive and checksums after draft asset verification.
 Manual dispatch remains artifact-only and the beta workflow is unchanged. No
 stable publication was attempted before merge.
+
+### Stabilize VLC playback controls on first reveal and during seeking
+
+Install the full native capsule configuration for Keep fullscreen before the
+first panel reveal. Keep discovered track controls stable during a seek,
+buffering, and briefly inconsistent track lists; clear them for a new input
+and confirm sustained loss before hiding a visible selector. No packaging,
+Simulator or physical-TV verification was requested for these changes.
