@@ -1,4 +1,5 @@
 #import "BrowserPreferencesStore.h"
+#import "BrowserLiveDiagnostics.h"
 #import <math.h>
 
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
@@ -13,6 +14,7 @@ static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
 static NSString * const kDebugRecentLogsDefaultsKey = @"BrowserDebugRecentLogs";
 static NSString * const kExitIframeFullscreenByHostDefaultsKey = @"AutomaticallyExitIframeFullscreenByHost";
+static NSString * const kWebQualityByHostDefaultsKey = @"WebQualityByHost";
 static NSString * const kHomepageDefaultsKey = @"homepage";
 
 static NSUInteger const kDefaultTextFontSize = 100;
@@ -52,6 +54,7 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 - (void)setDebugEnabled:(BOOL)enabled {
     [[self defaults] setBool:enabled forKey:kDebugEnabledDefaultsKey];
+    [BrowserLiveDiagnostics settingsChanged];
     [[self defaults] synchronize];
     [NSNotificationCenter.defaultCenter postNotificationName:BrowserDebugEnabledDidChangeNotification object:self];
 }
@@ -160,6 +163,27 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     [[self defaults] setObject:values forKey:@"PlayerVolumeByHost"];
 }
 
+- (BrowserWebQuality)webQualityForURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    id value = host ? [[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey][host] : nil;
+    if ([value isEqual:@"best"]) return BrowserWebQualityBest;
+    if ([value isEqual:@"data-saver"]) return BrowserWebQualityDataSaver;
+    return BrowserWebQualityAuto;
+}
+
+- (void)setWebQuality:(BrowserWebQuality)quality forURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    if (!host) return;
+    NSMutableDictionary *values = [[[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey] mutableCopy]
+        ?: [NSMutableDictionary dictionary];
+    switch (quality) {
+        case BrowserWebQualityAuto: [values removeObjectForKey:host]; break;
+        case BrowserWebQualityDataSaver: values[host] = @"data-saver"; break;
+        case BrowserWebQualityBest: values[host] = @"best"; break;
+    }
+    [[self defaults] setObject:values forKey:kWebQualityByHostDefaultsKey];
+}
+
 - (BOOL)automaticallyExitIframeFullscreenForURL:(NSURL *)URL {
     NSString *host = [self pageZoomHostForURL:URL];
     id value = host ? [[self defaults] dictionaryForKey:kExitIframeFullscreenByHostDefaultsKey][host] : nil;
@@ -179,7 +203,8 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 - (void)clearSitePreferencesForURL:(NSURL *)URL {
     NSString *host = URL ? [self pageZoomHostForURL:URL] : nil;
     if (URL && !host) return;
-    for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey]) {
+    for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey,
+                             kWebQualityByHostDefaultsKey]) {
         if (!URL) { [[self defaults] removeObjectForKey:key]; continue; }
         NSMutableDictionary *values = [[[self defaults] dictionaryForKey:key] mutableCopy];
         for (NSString *savedHost in values.allKeys) {
@@ -238,6 +263,7 @@ void BrowserDebugLog(NSString *format, ...) {
     if (![message hasPrefix:@"[TorrentState]"] && ![message hasPrefix:@"[TorrentVLC]"] &&
         ![message hasPrefix:@"[TorrentHTTP]"] && ![message hasPrefix:@"[BackgroundTask]"] &&
         ![message hasPrefix:@"[BackgroundProbe]"] && ![message hasPrefix:@"[WebVLC]"]) return;
+    [BrowserLiveDiagnostics record:message];
     if ([message hasPrefix:@"[TorrentState] tick "]) {
         NSLog(@"%@", message);
         return;
