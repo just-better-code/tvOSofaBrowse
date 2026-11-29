@@ -2638,3 +2638,11 @@ The user retains brief action feedback, such as Added to Favorites without an
 OK button or focus capture, as a low-priority future idea. No implementation is
 requested. Continue with restoring focus after a dialog as the next question,
 separately from Back behavior.
+
+
+### Remove the speculative focus-restoration task
+
+The user reports that focus after dialogs currently seems fine. Remove the
+speculative focus-restoration backlog item; reopen only for a concrete problem.
+This is a user observation, not an exhaustive focus test. Continue with Back
+behavior as the next separate question. No implementation changes.
