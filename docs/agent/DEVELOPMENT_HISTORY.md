@@ -2278,3 +2278,12 @@ first panel reveal. Keep discovered track controls stable during a seek,
 buffering, and briefly inconsistent track lists; clear them for a new input
 and confirm sustained loss before hiding a visible selector. No packaging,
 Simulator or physical-TV verification was requested for these changes.
+
+### Select the next web VLC milestone
+
+The user reports an interruption near the tenth second on Teleportal and on
+episode 4 of UASerials. They prefer immediate fullscreen, visible startup
+buffering while playback is held, and automatic smooth playback when ready.
+The buffering explanation is not yet established. The
+[milestone plan](plans/web-vlc-startup-buffering.md) records the baseline and
+acceptance criteria; no new playback change or verification was performed.
