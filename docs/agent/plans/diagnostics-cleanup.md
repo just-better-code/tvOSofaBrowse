@@ -57,7 +57,8 @@ a screenshot is unavailable) are included in that same item by user decision.
 The user reports smooth movement but blinking cursor type and requests a fix.
 A local fix removes the arrow reset before asynchronous hover replies; native
 verification remains pending. Address suggestions from history/favorites are retained for later at medium
-priority, with no implementation request. Next discuss a list of torrent links
-found on the current page.
+priority, with no implementation request. Listing torrent links found on the current page is also retained at medium
+priority, with no implementation request. The final pending idea is internal
+WebKit adapter reorganization.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.

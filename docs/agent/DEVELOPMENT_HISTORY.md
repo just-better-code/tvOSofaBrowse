@@ -2692,3 +2692,11 @@ No agreed open beta PR destination; commit the fix locally.
 The user retains suggestions from history and favorites based on a typed address
 prefix, selectable with the remote, as a medium-priority future idea. No current
 implementation is requested. Continue with listing torrent links on a page.
+
+
+### Defer the page torrent-link list at medium priority
+
+The user retains a list of magnet and .torrent links found on the current page,
+selectable with the remote, as a medium-priority future idea. No implementation
+is requested now. The remaining backlog question is internal WebKit adapter
+reorganization.
