@@ -563,7 +563,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 }
 
 - (void)toggleNightMode {
-    if (!self.vlcPlayer.media.URL || self.webVideoFinished || self.isBeingDismissed) return;
+    if (!self.vlcPlayer.media.url || self.webVideoFinished || self.isBeingDismissed) return;
     BOOL requested = !self.nightMode;
     self.nightMode = requested;
     VLCMediaPlayer *replacement = [self makePlaybackPlayer];
@@ -586,7 +586,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 
 - (void)replacePlaybackWithPlayer:(VLCMediaPlayer *)replacement {
     VLCMediaPlayer *previous = self.vlcPlayer;
-    NSURL *mediaURL = previous.media.URL;
+    NSURL *mediaURL = previous.media.url;
     if (!replacement || !mediaURL) return;
     [self stopHeldSeek];
     int64_t position = [self playbackTimeMilliseconds];
@@ -973,7 +973,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 // a fresh player/input is created; setting time on the released input does nothing.
 - (void)reopenFinishedMediaAtMilliseconds:(int64_t)target {
     VLCMediaPlayer *previous = self.vlcPlayer;
-    NSURL *mediaURL = previous.media.URL;
+    NSURL *mediaURL = previous.media.url;
     if (!mediaURL) return;
     double volume = previous.audio.volume / 100.0;
     BOOL muted = previous.audio.isMuted;
