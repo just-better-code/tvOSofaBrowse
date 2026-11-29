@@ -4,7 +4,10 @@
 + (BOOL)enabled;
 + (void)setEnabled:(BOOL)enabled;
 + (NSString *)receiver;
-+ (BOOL)configureReceiver:(NSString *)receiver pairing:(NSString *)pairing;
++ (void)findPairingReceiver:(void (^)(NSString *code, NSString *error))completion;
++ (void)confirmPairing:(void (^)(NSString *error))completion;
++ (void)cancelPairing;
++ (BOOL)pairingInProgress;
 + (void)settingsChanged;
 + (void)record:(NSString *)message;
 @end

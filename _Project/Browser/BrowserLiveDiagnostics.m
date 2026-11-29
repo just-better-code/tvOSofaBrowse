@@ -3,9 +3,130 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <Security/Security.h>
 
-static NSString * const ReceiverKey = @"BrowserLiveDiagnosticsReceiver";
-static NSString * const PairingKey = @"BrowserLiveDiagnosticsPairing";
-static NSString * const EnabledKey = @"BrowserLiveDiagnosticsEnabled";
+static NSString * const ReceiverKey = @"BrowserLiveDiagnosticsPairedReceiver";
+static NSString * const PairingKey = @"BrowserLiveDiagnosticsPairedCredential";
+static NSString * const EnabledKey = @"BrowserLiveDiagnosticsPairedEnabled";
+
+static NSString *BrowserDiagnosticsFingerprint(NSURLAuthenticationChallenge *challenge) {
+    if (![challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) return nil;
+    SecTrustRef trust = challenge.protectionSpace.serverTrust;
+    SecCertificateRef leaf = trust ? SecTrustGetCertificateAtIndex(trust, 0) : NULL;
+    NSData *certificate = leaf ? CFBridgingRelease(SecCertificateCopyData(leaf)) : nil;
+    if (!certificate.length) return nil;
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(certificate.bytes, (CC_LONG)certificate.length, digest);
+    NSMutableString *pin = [NSMutableString string];
+    for (NSUInteger i = 0; i < sizeof(digest); i++) [pin appendFormat:@"%02x", digest[i]];
+    return pin;
+}
+
+@interface BrowserDiagnosticsPairing : NSObject <NSNetServiceBrowserDelegate, NSNetServiceDelegate, NSURLSessionTaskDelegate>
+@property (strong) NSNetServiceBrowser *browser;
+@property (strong) NSNetService *service;
+@property (strong) NSURLSession *session;
+@property (copy) NSString *receiver;
+@property (copy) NSString *pin;
+@property (copy) NSString *nonce;
+@property (copy) void (^found)(NSString *, NSString *);
+- (void)request:(NSString *)path method:(NSString *)method completion:(void (^)(NSInteger, NSData *))completion;
+- (void)finish:(NSString *)code error:(NSString *)error;
+- (void)stop;
+@end
+
+static BrowserDiagnosticsPairing *activePairing;
+
+@implementation BrowserDiagnosticsPairing
+- (void)finish:(NSString *)code error:(NSString *)error {
+    void (^callback)(NSString *, NSString *) = self.found;
+    self.found = nil;
+    [self.browser stop];
+    [self.service stop];
+    if (callback) callback(code, error);
+}
+- (void)stop {
+    self.found = nil;
+    [self.browser stop];
+    [self.service stop];
+    [self.session invalidateAndCancel];
+}
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser didFindService:(NSNetService *)service moreComing:(BOOL)moreComing {
+    if (self.service || !self.found || ![service.name hasPrefix:@"tvOSofaBrowse Diagnostics"]) return;
+    self.service = service;
+    service.delegate = self;
+    [service resolveWithTimeout:5];
+}
+- (void)netServiceBrowser:(NSNetServiceBrowser *)browser didNotSearch:(NSDictionary *)errorDict {
+    [self finish:nil error:@"Could not search the local network."];
+}
+- (void)netService:(NSNetService *)service didNotResolve:(NSDictionary *)errorDict {
+    [self finish:nil error:@"Could not find the receiver address."];
+}
+- (void)netServiceDidResolveAddress:(NSNetService *)service {
+    if (!self.found || self.receiver) return;
+    NSData *ipData = [NSNetService dictionaryFromTXTRecordData:service.TXTRecordData ?: NSData.data][@"ip"];
+    NSString *ip = ipData ? [[NSString alloc] initWithData:ipData encoding:NSASCIIStringEncoding] : nil;
+    NSArray *octets = [ip componentsSeparatedByString:@"."];
+    BOOL local = octets.count == 4 && ([octets[0] isEqual:@"10"] ||
+        ([octets[0] isEqual:@"192"] && [octets[1] isEqual:@"168"]) ||
+        ([octets[0] isEqual:@"172"] && [octets[1] intValue] >= 16 && [octets[1] intValue] <= 31));
+    for (NSString *octet in octets) {
+        if ([octet rangeOfString:@"\\A[0-9]{1,3}\\z" options:NSRegularExpressionSearch].location == NSNotFound ||
+            octet.integerValue > 255) local = NO;
+    }
+    if (!local || service.port < 1 || service.port > 65535) {
+        [self finish:nil error:@"The receiver did not advertise a private LAN address."];
+        return;
+    }
+    self.receiver = [NSString stringWithFormat:@"https://%@:%ld", ip, (long)service.port];
+    NSURLSessionConfiguration *config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    config.timeoutIntervalForRequest = 5;
+    config.timeoutIntervalForResource = 5;
+    config.HTTPShouldSetCookies = NO;
+    config.URLCredentialStorage = nil;
+    self.session = [NSURLSession sessionWithConfiguration:config delegate:self delegateQueue:NSOperationQueue.mainQueue];
+    [self request:@"/pair" method:@"HEAD" completion:^(NSInteger status, NSData *data) {
+        if (status != 204 || !self.pin) { [self finish:nil error:@"The receiver is not ready to pair."]; return; }
+        // Choose a new unpredictable nonce after fixing the observed certificate.
+        self.nonce = [[NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""] lowercaseString];
+        [self request:@"/pair" method:@"POST" completion:^(NSInteger status, NSData *data) {
+            if (status != 204) { [self finish:nil error:@"Restart pairing on the computer and try again."]; return; }
+            NSData *input = [[NSString stringWithFormat:@"%@:%@", self.pin, self.nonce] dataUsingEncoding:NSASCIIStringEncoding];
+            unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+            CC_SHA256(input.bytes, (CC_LONG)input.length, digest);
+            uint32_t value = ((uint32_t)digest[0] << 24) | ((uint32_t)digest[1] << 16) |
+                             ((uint32_t)digest[2] << 8) | digest[3];
+            [self finish:[NSString stringWithFormat:@"%06u", value % 1000000] error:nil];
+        }];
+    }];
+}
+- (void)request:(NSString *)path method:(NSString *)method completion:(void (^)(NSInteger, NSData *))completion {
+    NSURL *url = [NSURL URLWithString:[self.receiver stringByAppendingString:path]];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    request.HTTPMethod = method;
+    if ([method isEqual:@"POST"]) request.HTTPBody = [self.nonce dataUsingEncoding:NSASCIIStringEncoding];
+    [[self.session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = !error && [response isKindOfClass:NSHTTPURLResponse.class] ?
+            [(NSHTTPURLResponse *)response statusCode] : 0;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (activePairing == self) completion(status, data);
+        });
+    }] resume];
+}
+- (void)URLSession:(NSURLSession *)session didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
+    completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler {
+    NSString *pin = BrowserDiagnosticsFingerprint(challenge);
+    if (activePairing == self && pin && (!self.pin || [pin isEqual:self.pin])) {
+        self.pin = pin;
+        completionHandler(NSURLSessionAuthChallengeUseCredential,
+            [NSURLCredential credentialForTrust:challenge.protectionSpace.serverTrust]);
+        return;
+    }
+    completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+}
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task
+    willPerformHTTPRedirection:(NSHTTPURLResponse *)response newRequest:(NSURLRequest *)request
+    completionHandler:(void (^)(NSURLRequest *))completionHandler { completionHandler(nil); }
+@end
 
 @interface BrowserLiveDiagnostics () <NSURLSessionTaskDelegate>
 @property (strong) dispatch_queue_t queue;
@@ -57,6 +178,36 @@ static NSString * const EnabledKey = @"BrowserLiveDiagnosticsEnabled";
     [NSUserDefaults.standardUserDefaults setObject:pairing forKey:PairingKey];
     return YES;
 }
++ (void)findPairingReceiver:(void (^)(NSString *, NSString *))completion {
+    [self cancelPairing];
+    BrowserDiagnosticsPairing *pairing = [BrowserDiagnosticsPairing new];
+    activePairing = pairing;
+    pairing.found = completion;
+    pairing.browser = [NSNetServiceBrowser new];
+    pairing.browser.delegate = pairing;
+    [pairing.browser searchForServicesOfType:@"_tvosofa-debug._tcp." inDomain:@"local."];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        if (activePairing == pairing && pairing.found)
+            [pairing finish:nil error:@"No pairing receiver was found. Start pairing on the computer and try again."];
+    });
+}
++ (void)confirmPairing:(void (^)(NSString *))completion {
+    BrowserDiagnosticsPairing *pairing = activePairing;
+    if (!pairing.nonce) { completion(@"Start pairing again."); return; }
+    [pairing request:@"/pair/confirm" method:@"POST" completion:^(NSInteger status, NSData *data) {
+        NSString *token = data.length == 64 ? [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding] : nil;
+        BOOL paired = status == 200 && token && [self configureReceiver:pairing.receiver
+            pairing:[NSString stringWithFormat:@"%@:%@", pairing.pin, token]];
+        if (status != 409) [self cancelPairing];
+        completion(paired ? nil : status == 409 ? @"Confirm the matching code on the computer first." :
+            @"Pairing failed. Restart pairing on the computer and try again.");
+    }];
+}
++ (void)cancelPairing {
+    [activePairing stop];
+    activePairing = nil;
+}
++ (BOOL)pairingInProgress { return activePairing != nil; }
 + (BOOL)canSend { return self.enabled && BrowserPreferencesStore.debugEnabled; }
 + (void)settingsChanged {
     BrowserLiveDiagnostics *stream = self.shared;
@@ -156,21 +307,12 @@ static NSString * const EnabledKey = @"BrowserLiveDiagnosticsEnabled";
 }
 - (void)URLSession:(NSURLSession *)session didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
     completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler {
-    SecTrustRef trust = challenge.protectionSpace.serverTrust;
-    if (!trust || ![challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) {
-        completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
-        return;
-    }
-    SecCertificateRef leaf = SecTrustGetCertificateAtIndex(trust, 0);
-    NSData *certificate = leaf ? CFBridgingRelease(SecCertificateCopyData(leaf)) : nil;
-    if (certificate.length) {
-        unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-        CC_SHA256(certificate.bytes, (CC_LONG)certificate.length, digest);
-        NSMutableString *pin = [NSMutableString string];
-        for (NSUInteger i = 0; i < sizeof(digest); i++) [pin appendFormat:@"%02x", digest[i]];
+    NSString *pin = BrowserDiagnosticsFingerprint(challenge);
+    if (pin) {
         NSString *pairing = [NSUserDefaults.standardUserDefaults stringForKey:PairingKey];
         if ([BrowserLiveDiagnostics canSend] && [pin isEqualToString:[pairing componentsSeparatedByString:@":"].firstObject]) {
-            completionHandler(NSURLSessionAuthChallengeUseCredential, [NSURLCredential credentialForTrust:trust]);
+            completionHandler(NSURLSessionAuthChallengeUseCredential,
+                [NSURLCredential credentialForTrust:challenge.protectionSpace.serverTrust]);
             return;
         }
     }

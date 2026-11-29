@@ -6,17 +6,22 @@ not open a port and the receiver cannot send commands. Both **Debug** and
 
 ## Pair once
 
-On the Linux computer, substitute its actual local IPv4 address:
+On the Linux computer with Avahi running (`avahi-publish-service` is provided
+by `avahi-utils` on Debian/Ubuntu), substitute its actual local IPv4 address:
 
 ```sh
 python3 scripts/live-diagnostics.py --bind 192.168.1.10 --pair
 ```
 
-This creates a private receiver identity, prints the receiver URL and pairing
-code, then exits. Keep the pairing code private. On Apple TV open
-**Tools → Debug → Pair Diagnostics Receiver** and enter both values. Saving
-leaves Live Diagnostics OFF; turn it on explicitly. Allow local network access
-if prompted. Use the same address and port to record.
+1. Leave the pairing command running in a terminal. It advertises the receiver
+   on the LAN and accepts one pairing attempt, not diagnostic records.
+2. On Apple TV open **Tools → Debug → Pair Diagnostics Receiver**. Allow local
+   network access if prompted. The TV and terminal show the same six-digit code.
+   No IP address or code is entered on the TV.
+3. If the codes match, type `y` and press Enter on the computer, then select
+   **Confirm** on the TV. If the codes differ, cancel on both ends. On success,
+   stop the pairing command with Ctrl-C. Pairing leaves Live Diagnostics OFF;
+   turn it on explicitly. Use the same address and port to record.
 
 ## Record and stop
 
@@ -34,4 +39,5 @@ Do not expose the port beyond the trusted LAN or attach raw logs to an issue.
 The current sender includes existing diagnostic events and numerical HLS/VLC
 telemetry; it does not automatically collect cookies, URLs or page content.
 Use `stream` and `sequence` to identify a duplicate batch or dropped events.
-If the LAN address or receiver identity changes, pair again.
+If the LAN address or receiver identity changes, pair again. The previous
+manual pairing code is no longer accepted.

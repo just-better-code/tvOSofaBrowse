@@ -2,6 +2,7 @@
 """Receive opted-in Apple TV diagnostics as private JSONL on a specific LAN IP."""
 
 import argparse
+from contextlib import nullcontext
 import datetime
 import hashlib
 import hmac
@@ -14,6 +15,8 @@ import secrets
 import ssl
 import subprocess
 import sys
+import threading
+import time
 
 
 class Receiver(HTTPServer):
@@ -31,19 +34,68 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def reply(self, status):
+    def reply(self, status, body=b""):
         self.send_response_only(status)
-        self.send_header("Content-Length", "0")
+        self.send_header("Content-Length", str(len(body)))
         self.send_header("Connection", "close")
         self.end_headers()
         self.close_connection = True
+        if body:
+            self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.reply(204 if self.path == "/pair" and self.server.pairing else 404)
+
+    def pair(self):
+        server = self.server
+        if not server.pairing:
+            self.reply(404)
+            return
+        try:
+            if self.headers.get("Content-Length") != "32":
+                raise ValueError()
+            nonce = self.rfile.read(32).decode("ascii")
+            if len(nonce) != 32 or any(char not in "0123456789abcdef" for char in nonce):
+                raise ValueError()
+        except (ValueError, OSError):
+            self.reply(400)
+            return
+        if self.path == "/pair":
+            if server.nonce is not None:
+                self.reply(409)
+                return
+            server.nonce = nonce
+            server.deadline = time.monotonic() + 120
+            digest = hashlib.sha256(f"{server.fingerprint}:{nonce}".encode()).digest()
+            code = int.from_bytes(digest[:4], "big") % 1000000
+            print(f"Pairing code: {code:06d}", flush=True)
+
+            def confirm():
+                try:
+                    server.approved = input("If the TV shows the same code, type y and press Enter: ").strip().lower() == "y"
+                except EOFError:
+                    pass
+
+            threading.Thread(target=confirm, daemon=True).start()
+            self.reply(204)
+        elif nonce != server.nonce or time.monotonic() >= server.deadline:
+            self.reply(403)
+        elif not server.approved:
+            self.reply(409)
+        else:
+            self.reply(200, server.token.encode("ascii"))
+            server.pairing = False
+            print("Apple TV paired. Stop pairing with Ctrl-C.", flush=True)
 
     def do_POST(self):
+        if self.path in ("/pair", "/pair/confirm"):
+            self.pair()
+            return
         if self.path != "/diagnostics":
             self.reply(404)
             return
         supplied = self.headers.get("Authorization", "").encode()
-        if not hmac.compare_digest(supplied, self.server.authorization):
+        if self.server.output is None or not hmac.compare_digest(supplied, self.server.authorization):
             self.reply(403)
             return
         try:
@@ -74,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bind", required=True, type=ipaddress.IPv4Address, help="Explicit IPv4 address of this computer")
     parser.add_argument("--port", type=int, default=47443)
-    parser.add_argument("--pair", action="store_true", help="Show the pairing code and exit without listening")
+    parser.add_argument("--pair", action="store_true", help="Advertise a one-time pairing session (no log recording)")
     args = parser.parse_args()
     if not args.bind.is_private or args.bind.is_unspecified or args.bind.is_multicast or not 1 <= args.port <= 65535:
         parser.error("Use a specific private LAN (or loopback) address and a valid port.")
@@ -83,7 +135,7 @@ def main():
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     if root.stat().st_mode & 0o077:
         parser.error(f"Pairing directory is not private: {root}")
-    cert, key, token_file = (root / name for name in ("receiver.pem", "receiver.key", "token"))
+    cert, key, token_file = (root / name for name in ("receiver.pem", "receiver.key", "token-v2"))
     if not cert.exists() and not key.exists():
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
                         "-sha256", "-days", "365", "-subj", "/CN=tvOSofaBrowse Live Diagnostics",
@@ -96,26 +148,37 @@ def main():
         parser.error("The receiver key or token is readable by other users.")
     token = token_file.read_text().strip()
     address = f"https://{args.bind}:{args.port}"
-    if args.pair:
-        fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
-        print(f"Receiver: {address}\nPairing code: {fingerprint}:{token}")
-        return
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     path = root / f"capture-{now}-{secrets.token_hex(3)}.jsonl"
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain(cert, key)
-    with Receiver((str(args.bind), args.port), Handler) as server, path.open("x") as output:
+    with Receiver((str(args.bind), args.port), Handler) as server, (
+            nullcontext() if args.pair else path.open("x")) as output:
         server.tls = tls
         server.authorization = f"Bearer {token}".encode()
+        server.token = token
         server.output = output
-        print(f"Listening on {address}\nWriting {path}", flush=True)
+        server.pairing = args.pair
+        server.fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
+        server.nonce, server.deadline, server.approved = None, 0, False
+        advertisement = None
         try:
+            if args.pair:
+                advertisement = subprocess.Popen(["avahi-publish-service", "--no-fail",
+                    "tvOSofaBrowse Diagnostics", "_tvosofa-debug._tcp", str(args.port), f"ip={args.bind}"])
+                print(f"Pairing on {address}. On the TV, choose Pair Diagnostics Receiver.", flush=True)
+            else:
+                print(f"Listening on {address}\nWriting {path}", flush=True)
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
-            print(f"Capture saved: {path}", flush=True)
+            if advertisement:
+                advertisement.terminate()
+                advertisement.wait()
+            if output:
+                print(f"Capture saved: {path}", flush=True)
 
 
 if __name__ == "__main__":

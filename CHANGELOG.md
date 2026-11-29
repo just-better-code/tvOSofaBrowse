@@ -6,7 +6,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Added
 
-- Send opt-in Live Diagnostics from Apple TV to a paired LAN receiver for troubleshooting without copying logs from the TV ([Live Diagnostics](docs/agent/LIVE_DIAGNOSTICS.md)).
+- Send opt-in Live Diagnostics from Apple TV to a LAN receiver paired by confirming six matching digits, without typing a key or copying logs from the TV ([Live Diagnostics](docs/agent/LIVE_DIAGNOSTICS.md)).
 
 ### Fixed
 

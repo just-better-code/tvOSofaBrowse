@@ -2049,33 +2049,40 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 }
 
 - (void)presentLiveDiagnosticsPairing {
-    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Pair Diagnostics Receiver"
-        message:@"Enter the HTTPS address and pairing code displayed by the local receiver."];
-    [dialog addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = @"https://192.168.1.10:47443";
-        field.text = BrowserLiveDiagnostics.receiver;
-        field.keyboardType = UIKeyboardTypeURL;
-        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-        field.autocorrectionType = UITextAutocorrectionTypeNo;
-    }];
-    [dialog addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = @"Pairing code";
-        field.secureTextEntry = YES;
-        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-        field.autocorrectionType = UITextAutocorrectionTypeNo;
-    }];
     __weak typeof(self) weakSelf = self;
-    __weak UIAlertController *weakDialog = dialog;
-    [dialog addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
-        NSArray<UITextField *> *fields = weakDialog.textFields;
-        if (![BrowserLiveDiagnostics configureReceiver:fields.firstObject.text ?: @"" pairing:fields.lastObject.text ?: @""]) {
-            UIAlertController *failure = [weakSelf browserAlertControllerWithTitle:@"Invalid Pairing"
-                message:@"Use the HTTPS address and full pairing code printed by the receiver."];
-            [failure addAction:[weakSelf browserCancelAction]];
-            [weakSelf.host browserPresentViewController:failure];
+    [BrowserLiveDiagnostics findPairingReceiver:^(NSString *code, NSString *error) {
+        if (!code) {
+            [BrowserLiveDiagnostics cancelPairing];
+            [weakSelf presentDiagnosticsPairingMessage:error];
+            return;
         }
-    }]];
+        [weakSelf presentDiagnosticsPairingCode:code retry:NO];
+    }];
+}
+
+- (void)presentDiagnosticsPairingMessage:(NSString *)message {
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:@"Pair Diagnostics Receiver" message:message];
     [dialog addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:dialog];
+}
+
+- (void)presentDiagnosticsPairingCode:(NSString *)code retry:(BOOL)retry {
+    UIAlertController *dialog = [self browserAlertControllerWithTitle:code
+        message:retry ? @"Confirm the same code on the computer first, then select Confirm on the TV." :
+                        @"If the computer shows the same six digits, confirm there first, then select Confirm here."];
+    __weak typeof(self) weakSelf = self;
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Confirm" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        [BrowserLiveDiagnostics confirmPairing:^(NSString *error) {
+            if (error && BrowserLiveDiagnostics.pairingInProgress) {
+                [weakSelf presentDiagnosticsPairingCode:code retry:YES];
+                return;
+            }
+            [weakSelf presentDiagnosticsPairingMessage:error ?: @"Receiver paired. Turn on Live Diagnostics in Debug to send logs."];
+        }];
+    }]];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
+        [BrowserLiveDiagnostics cancelPairing];
+    }]];
     [self.host browserPresentViewController:dialog];
 }
 

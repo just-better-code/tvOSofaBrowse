@@ -20,6 +20,11 @@ continue to follow the Debug switch alone.
 
 ## Data and pairing
 
+- Replace manual address and long-code entry with LAN discovery and a
+  six-digit on-screen pairing confirmation. The user selects the receiver
+  and confirms the matching code; no IP address or long secret is typed
+  with the remote. The short code is only for initial confirmation, not
+  the persistent credential. Do not send diagnostics before confirmation.
 - Pair the TV with an explicitly configured local receiver and verify the
   receiver's identity before sending any records. Do not silently trust a LAN
   advertisement or fall back to plaintext.
@@ -45,8 +50,12 @@ continue to follow the Debug switch alone.
    correlated across the stutter.
 
 Checkpoint: the user confirms that the Linux machine and Apple TV share the
-LAN. The application sends bounded HTTPS batches using a pinned leaf
-certificate and a pairing token. The Python receiver writes private JSONL.
+LAN. The receiver advertises only during explicit pairing. Both sides derive
+the six-digit confirmation from the leaf certificate and a fresh TV nonce;
+the receiver accepts one challenge per run and the operator confirms at both
+ends before storing the new credential. The old manual token is not used.
+The application sends bounded HTTPS batches using a pinned leaf certificate
+and the pairing token. The Python receiver writes private JSONL.
 The Debug menu exposes independent opt-in and pairing, and the stream includes
 numeric VLC startup and source-bound HLS-hold results. See the
 [receiver runbook](../LIVE_DIAGNOSTICS.md). Native packaging and a real paired
