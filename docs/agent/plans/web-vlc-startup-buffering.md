@@ -98,6 +98,28 @@
   VLC reached 2233 ms and 146 displayed pictures. This confirms the desired
   initial hold is feasible on this Linux fixture; next establish an actual
   buffered-media readiness signal and whether TVVLCKit supports the same behavior.
-- No playback change, app build or device check yet. Next input: exact
+- Candidate implementation: in the production bridge hold the source-bound
+  HLS.js loader on accepted VLC handoff. Release only the same instance,
+  video, and source on close, episode action, or rollback. Restarting the
+  loader does not call `video.play()` on an ordinary Back. Unsupported or
+  native HLS is not modified. Keep VLC caching unchanged for the comparison.
+  The user supplied AniTube as an additional real-site input; verify normal
+  fallback if that player does not expose a supported loader.
+- The controlled PlayerJS fixture (`08-35-09.412Z-b421dab9`) observed one
+  stop and one restart, real decoder output, and paused Back return. The
+  direct-input fixture (`08-35-54.564Z-c75f489e`) retained capture, Back,
+  re-capture, and real website EOF fallback without a loader. Live Teleportal
+  (`08-34-57.362Z-13bf16d1`) retained natural VLC EOF and exactly one Starlight
+  Next action into episode 93 with decoded output and no old website EOF.
+- Live Teleportal at the same 2000 kbit/s / +150 ms conditions
+  (`08-34-57.452Z-8e1f1462`): zero new website segment requests during VLC,
+  versus four in the extended baseline. First displayed picture at 4.55 s
+  versus 8.34 s; 867 displayed pictures and 34.82 s media progress over
+  41.76 s wall, versus 83 pictures and 17.44 s over 41.88 s wall. The first
+  ten media seconds avoided the baseline picture stall. One 1.51 s
+  frame-counter gap remained near 29.24 s. Back returned the original website
+  video paused at 35.75 s. This is stand evidence for the loader fix, not TV
+  verification or a claim that the network can sustain every stream.
+- No app build or device check yet. Next input: exact
   UASerials series and whether the failure is during episode 4 or on switching
   to it.
