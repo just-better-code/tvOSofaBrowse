@@ -2030,7 +2030,15 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         toggleEnabled:^{
             BrowserMenuCoordinator *strongSelf = weakSelf;
             strongSelf.preferencesStore.debugEnabled = !strongSelf.preferencesStore.debugEnabled;
-        } activateRow:^(NSString *identifier) { [weakSelf presentDebugReport:identifier.integerValue]; }];
+        } activateRow:^(NSString *identifier) {
+            if ([identifier isEqualToString:@"fixed-web-hls"]) {
+                if (BrowserPreferencesStore.debugEnabled)
+                    [BrowserPreferencesStore setFixedWebHLSEnabled:!BrowserPreferencesStore.fixedWebHLSEnabled];
+                [weakSelf presentDebugOptions];
+            } else {
+                [weakSelf presentDebugReport:identifier.integerValue];
+            }
+        }];
     settings.toggleTitle = @"Debug";
     __weak BrowserOptionsViewController *weakSettings = settings;
     settings.leadingToggleTitle = @"Live Diagnostics";
@@ -2045,11 +2053,15 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         }];
     };
     settings.dismissBeforeRowAction = YES;
+    settings.rowEnabledProvider = ^BOOL (NSString *identifier) {
+        return [identifier isEqualToString:@"fixed-web-hls"] && BrowserPreferencesStore.fixedWebHLSEnabled;
+    };
     settings.rows = @[
-        @{ @"id": @"0", @"title": @"Recent Diagnostic Logs" },
-        @{ @"id": @"1", @"title": @"Media Diagnostics" },
-        @{ @"id": @"2", @"title": @"Background Probe" },
-        @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs" },
+        @{ @"id": @"0", @"title": @"Recent Diagnostic Logs", @"action": @"yes" },
+        @{ @"id": @"1", @"title": @"Media Diagnostics", @"action": @"yes" },
+        @{ @"id": @"2", @"title": @"Background Probe", @"action": @"yes" },
+        @{ @"id": @"3", @"title": @"Inspect WebKit Media Prefs", @"action": @"yes" },
+        @{ @"id": @"fixed-web-hls", @"title": @"Fixed HLS Quality" },
     ];
     [self.host browserPresentViewController:settings];
 }

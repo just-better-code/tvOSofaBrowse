@@ -8,6 +8,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)mobileUserAgent;
 + (BOOL)websiteLoggingEnabled;
 + (BOOL)debugEnabled;
++ (BOOL)fixedWebHLSEnabled;
++ (void)setFixedWebHLSEnabled:(BOOL)enabled;
 + (BOOL)automaticWebVLCEnabled;
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled;
 

@@ -307,6 +307,9 @@
     VLCMedia *media = [VLCMedia mediaWithURL:mediaURL];
     [media addOption:self.returnWebVideoOnEnd ? @":network-caching=2000" : @":network-caching=3000"];
     if (self.webVideoURL) {
+        BOOL fixedHLS = self.returnWebVideoOnEnd && BrowserPreferencesStore.fixedWebHLSEnabled;
+        if (fixedHLS) [media addOption:@":adaptive-logic=lowest"];
+        BrowserDebugLog(@"[WebVLC] fixedHLS=%d", fixedHLS);
         if (self.initialWebTime > 0) [media addOption:[NSString stringWithFormat:@":start-time=%.3f", self.initialWebTime]];
         NSString *agent = self.webRequestHeaders[@"User-Agent"];
         NSString *referrer = self.webRequestHeaders[@"Referer"];

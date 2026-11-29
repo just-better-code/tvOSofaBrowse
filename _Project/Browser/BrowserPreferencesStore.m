@@ -11,6 +11,7 @@ static NSString * const kCursorMagnifierEnabledDefaultsKey = @"CursorMagnifierEn
 static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
+static NSString * const kFixedWebHLSDefaultsKey = @"BrowserDebugFixedWebHLS";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
 static NSString * const kDebugRecentLogsDefaultsKey = @"BrowserDebugRecentLogs";
 static NSString * const kExitIframeFullscreenByHostDefaultsKey = @"AutomaticallyExitIframeFullscreenByHost";
@@ -42,6 +43,14 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kAutomaticWebVLCDefaultsKey];
+}
+
++ (BOOL)fixedWebHLSEnabled {
+    return self.debugEnabled && [NSUserDefaults.standardUserDefaults boolForKey:kFixedWebHLSDefaultsKey];
+}
+
++ (void)setFixedWebHLSEnabled:(BOOL)enabled {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kFixedWebHLSDefaultsKey];
 }
 
 + (BOOL)debugEnabled {

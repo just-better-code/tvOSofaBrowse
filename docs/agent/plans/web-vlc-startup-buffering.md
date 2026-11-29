@@ -2,6 +2,12 @@
 
 ## Playback fix
 
+Current user clarification: the stutter is not episode-specific. It occurs
+across episodes, including on both Teleportal and UASerials. Earlier references
+to the fourth episode describe the initial report, not a reproduction
+prerequisite. Use any readily playable episode on each site and record both
+starts in a single device capture.
+
 - Treat the work as a playback bug fix for the next patch after stable 2.22.2,
   not a separate feature. Do not advance the version before a fix is in place.
 - **Teleportal:** remove the reported interruption around the tenth second.
@@ -218,3 +224,41 @@ media response to recognize HLS master/media playlists or a direct media
 container by content. If the URL expires or needs additional context, report
 that limitation rather than inferring the format or collecting cookies by
 default. Compare ID changes around 10 seconds before choosing an A/B.
+
+Device capture, beta 2.22.3 Build 55.1 (`cc2b611`): 105 unique records,
+three handoffs. A bounded HTTPS read identified all three exact inputs as
+HLS master playlists (two variants for Starlight and three each for the
+two other inputs); the Starlight URL has no `.m3u8` suffix. All handoffs
+reported `hlsHeld=0`. Starlight added each track type at 10.211 s, the
+selected audio ID changed from 3 to 5, and the loss counter rose from 0 to
+26. The other inputs each added an audio/video pair and changed selected
+audio ID from 1 to 3, with no counted lost pictures in these samples.
+Their track events occurred at 2.901 s and 14.533 s of media time
+(roughly four seconds after visible playback in both). No output-size
+change or reported demux discontinuity accompanied these events; stream
+IDs alone do not identify the selected HLS rendition. Since the exact
+inputs are variant-bearing masters, a fixed-rendition A/B is now warranted:
+keep caching, decoder settings, start position and episode unchanged, and
+compare frame cadence and track events. Keep URLs and signatures private.
+
+Implement a Debug-only control (the Debug setting, not a build-channel
+check): **Fixed HLS Quality**, OFF by default. When ON, a new automatic web
+VLC input requests `:adaptive-logic=lowest`. VLC reference `7912887` has
+`AlwaysLowestAdaptationLogic::getNextRepresentation` select the lowest
+bandwidth without considering the current representation or bandwidth
+estimate. The log `fixedHLS=1` confirms that the option was requested, not
+that the TV binary honored it. No changes to caching, VLC seek behavior,
+torrents, or website loading. Compare one fresh start OFF and one fresh start
+ON for the same episode on each site with Live Diagnostics recording. Check
+frame progression and track IDs past the prior stall; if initial quality or
+bitrate also differs, do not attribute an improvement to avoided switches
+alone. Restore OFF after the comparison.
+
+Using the exact captured Starlight master with Linux VLC 3.0.20 and
+unchanged 2000 ms caching, both 12-second runs selected representation 1
+first. Auto requested rendition 2 after the first segment and logged
+one demux restart; `:adaptive-logic=lowest` continued requesting only
+rendition 1 and logged no demux restart. Both set of advertised codecs
+were the same. This confirms the bounded A/B control works on the
+captured source in Linux VLC; it does not establish Apple TV frame
+cadence or that the TV binary honored the option.
