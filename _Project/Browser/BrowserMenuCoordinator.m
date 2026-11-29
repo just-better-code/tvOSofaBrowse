@@ -2056,6 +2056,9 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     settings.rowEnabledProvider = ^BOOL (NSString *identifier) {
         return [identifier isEqualToString:@"fixed-web-hls"] && BrowserPreferencesStore.fixedWebHLSEnabled;
     };
+    settings.rowDetailProvider = ^NSString *(NSString *identifier) {
+        return [identifier isEqualToString:@"fixed-web-hls"] ? @"Highest" : @"";
+    };
     settings.rows = @[
         @{ @"id": @"0", @"title": @"Recent Diagnostic Logs", @"action": @"yes" },
         @{ @"id": @"1", @"title": @"Media Diagnostics", @"action": @"yes" },

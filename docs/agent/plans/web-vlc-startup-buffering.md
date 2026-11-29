@@ -262,3 +262,10 @@ rendition 1 and logged no demux restart. Both set of advertised codecs
 were the same. This confirms the bounded A/B control works on the
 captured source in Linux VLC; it does not establish Apple TV frame
 cadence or that the TV binary honored the option.
+
+User correction: do not force the lowest variant on their gigabit
+connection. **Fixed HLS Quality ON** now requests `:adaptive-logic=highest`
+for new automatic web VLC inputs, so the A/B is Auto versus the fixed
+highest-bandwidth variant. `highest=1` identifies the new option in the
+capture. The prior Linux lowest-variant run is historical evidence of a
+switch and demux restart, not validation of the highest-mode comparison.
