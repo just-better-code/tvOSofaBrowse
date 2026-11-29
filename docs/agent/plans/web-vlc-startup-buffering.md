@@ -81,6 +81,12 @@
   playback reached 3192 ms. This confirms downloading while held for this
   fixture, not a readiness threshold or pause-before-first-frame support.
   Reproduce with ignored `.data/webkit-testbench/probe-hls-pause.py`.
+- Repeat that fixture with `START_PAUSED=1` and the stock VLC `:start-paused`
+  per-input option: state Paused throughout the observation, media clock zero,
+  zero displayed pictures, and six new segment requests. After explicit resume,
+  VLC reached 2233 ms and 146 displayed pictures. This confirms the desired
+  initial hold is feasible on this Linux fixture; next establish an actual
+  buffered-media readiness signal and whether TVVLCKit supports the same behavior.
 - No playback change, app build or device check yet. Next input: exact
   UASerials series and whether the failure is during episode 4 or on switching
   to it.
