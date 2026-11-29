@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Minimal, namespaced VLC 3 core ABI declarations for the Debug experiment.
+ * Minimal, namespaced VLC 3 core ABI declarations for the checked compressor.
  * Derived from include/vlc_common.h, vlc_variables.h and vlc_objects.h at
  * 79128878ddb2c280bbb6c89c76a46b31a80ade1c. These declarations are unchanged
  * in VLC 3.0.23 (578d28f6c9f2379164516e689418f92ac74a3445).
@@ -25,7 +25,6 @@
 
 #ifndef BrowserVLCCoreCompat_h
 #define BrowserVLCCoreCompat_h
-#if DEBUG
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -56,7 +55,7 @@ enum {
     BrowserVLCVariableFloat = 0x0050,
 };
 
-_Static_assert(sizeof(void *) == 8, "The experiment supports only the inspected 64-bit slices");
+_Static_assert(sizeof(void *) == 8, "The compressor supports only the inspected 64-bit slices");
 _Static_assert(sizeof(BrowserVLCValue) == 8, "VLC 3 value ABI");
 _Static_assert(sizeof(BrowserVLCList) == 16 && offsetof(BrowserVLCList, p_values) == 8, "VLC 3 list ABI");
 
@@ -69,5 +68,4 @@ typedef struct {
     void (*releaseList)(BrowserVLCList *);
 } BrowserVLCCore;
 
-#endif
 #endif
