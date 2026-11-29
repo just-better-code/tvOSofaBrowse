@@ -2261,3 +2261,11 @@ Name the preference, bridge and handoff after their behavior rather than their
 rollout status. Use the single `BrowserAutomaticWebVLC` preference without a
 legacy key fallback, so users updating from an earlier beta must re-enable VLC
 once. Playback rules and per-site settings are unchanged.
+
+### Build the stable IPA after merges
+
+At the user's request, build Apple TV Release automatically for each update to
+`master`, including merges. The existing workflow uploads a stable IPA artifact
+for the resulting commit; only a manually published release attaches packages
+to GitHub Releases. The beta workflow is unchanged. The new event trigger has
+not been exercised on GitHub before merge.

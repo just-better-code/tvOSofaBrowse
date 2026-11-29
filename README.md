@@ -86,7 +86,7 @@ If Xcode reports a missing libtorrent or TVVLCKit binary, rerun both bootstrap s
 <details>
 <summary>Build and publish a release (including from Linux)</summary>
 
-The [build workflow](.github/workflows/build.yml) builds stable packages when a GitHub Release is manually published and supports manual branch builds. The separate [develop workflow](.github/workflows/develop.yml) builds PRs labeled **deploy to develop** and publishes a **tvOSofaBrowse Test** app with an [automatic update source for atvloadly](docs/DEPLOYMENT.md#automatic-test-app-alongside-stable). Create stable releases in GitHub's Releases page or with `gh release create`; see [maintainer instructions](docs/DEPLOYMENT.md#maintainers-publish-a-release-manually).
+The [build workflow](.github/workflows/build.yml) automatically builds a stable IPA as an Actions artifact whenever the default branch is updated. It also supports manual branch builds. Stable updates are published separately through GitHub Releases; see the [maintainer instructions](docs/DEPLOYMENT.md#maintainers-publish-a-release-manually). The [develop workflow](.github/workflows/develop.yml) builds PRs labeled **deploy to develop** and publishes a **tvOSofaBrowse Test** app with an [automatic update source for atvloadly](docs/DEPLOYMENT.md#automatic-test-app-alongside-stable).
 
 Compilation runs on GitHub-hosted macOS 15 Intel with Xcode 26.2. The workflow builds **Apple TV Release** without an Apple Account or signing secrets, verifies the IPA, and attaches the unsigned IPA, dependency notices and SHA-256 checksums to the published release after the device build and package checks pass. While the build is running, the release does not yet have an installable package.
 

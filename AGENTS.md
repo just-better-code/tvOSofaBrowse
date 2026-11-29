@@ -25,6 +25,7 @@
 - Prefer `rg` and `rg --files` for targeted text and file discovery.
 - A local Node.js runtime, when installed, is available at `.data/tools/node/bin/node`; keep its binaries and research fixtures ignored.
 - GitHub Actions builds Apple TV Release only. Simulator delivery remains a local, explicitly requested workflow.
+- Updates to the default branch trigger a stable Release build and retain the IPA as an Actions artifact. Publishing an update to the stable source remains a separate manual release action.
 - The separate develop workflow builds PRs labeled `deploy to develop` and publishes an independent test app/source; see [test-channel delivery](docs/DEPLOYMENT.md#automatic-test-app-alongside-stable). Do not hardcode a PR branch or modify the stable release workflow for develop delivery. Keep the test identity/feed separate, retain immutable test tags, and preserve manual stable releases. atvloadly setup and device observations remain user-side work unless explicitly authorized.
 - Keep beta/stable routing in release delivery and package identity. Name features by their behavior, not their rollout status, and do not gate them by channel or app name. Retain feature preferences and explicit Debug-only diagnostic gates.
 - Xcode project: `_Project/Browser.xcodeproj`; scheme: `Browser`. Use `xcodebuild` for requested builds and `xcrun devicectl` for device work only with the user’s permission.
