@@ -6,25 +6,25 @@
       "name": "tvOSofaBrowse Test",
       "bundleIdentifier": "org.example.tvosofabrowse.test",
       "developerName": "just-better-code",
-      "subtitle": "tvOS / Apple TV develop, PR #20",
+      "subtitle": "tvOS / Apple TV develop, PR #22",
       "localizedDescription": "Automatic PR test builds, installed separately from stable.",
       "versions": [
         {
-          "version": "2.22.1",
-          "buildVersion": "43.1",
-          "date": "2026-11-23T19:06:32Z",
-          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-20-45245033078-1/tvOSofaBrowse-test-2.22.1-43.1-unsigned.ipa",
-          "size": 22549253
+          "version": "2.22.3",
+          "buildVersion": "48.1",
+          "date": "2026-11-29T08:44:38Z",
+          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-22-46243815998-1/tvOSofaBrowse-test-2.22.3-48.1-unsigned.ipa",
+          "size": 22550085
         }
       ]
     }
   ],
   "_tvOSofaBrowse": {
     "channel": "develop",
-    "pullRequest": 20,
-    "commit": "df988a59f30e6221bec642e9599101599b00cb8d",
-    "headCommit": "c2b544e629ce3ff43304cdbb48ebd87a80d469db",
-    "runNumber": 43,
+    "pullRequest": 22,
+    "commit": "32c061a405e04487510889ee8d9103749752c5f6",
+    "headCommit": "ba0cba31414b72dd832d924ff62c214b9aa7f92a",
+    "runNumber": 48,
     "runAttempt": 1,
     "publicationAttempt": 1
   }
