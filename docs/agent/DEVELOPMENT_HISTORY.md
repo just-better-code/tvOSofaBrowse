@@ -2685,3 +2685,10 @@ delivery or native interaction verification requested or performed. The source
 contains a concrete arrow/hand alternation, but the user's TV symptom remains
 unverified until an authorized run. Keep the existing unreleased 2.22.4 version.
 No agreed open beta PR destination; commit the fix locally.
+
+
+### Defer local address suggestions at medium priority
+
+The user retains suggestions from history and favorites based on a typed address
+prefix, selectable with the remote, as a medium-priority future idea. No current
+implementation is requested. Continue with listing torrent links on a page.
