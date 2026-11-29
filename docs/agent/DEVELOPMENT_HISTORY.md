@@ -2740,3 +2740,11 @@ bodies of 25 historical plans. Six current references total 123 lines, previousl
 279. Local Markdown destinations and whitespace were reviewed. No app checks
 were run; the documentation stage is committed separately before the requested
 Git push of the current branch.
+
+
+### Remove the failing graphify hook
+
+The user requests removal of the failing PreToolUse hook. Delete the single-hook
+.codex/hooks.json and its AGENTS.md description. The configured command was
+graphify hook-check; graphify was absent from the observed PATH, but the hook's
+own error output was unavailable. Optional graphify skills/data are retained.

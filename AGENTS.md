@@ -57,7 +57,6 @@
 - For upstream research, download the needed Git repositories into ignored `.references/` and use local searches instead of repeatedly downloading individual source files. Pin the relevant revision and preserve the upstream files unchanged.
 - For Linux WebKit investigations, use the local `webkit-testbench` skill and the [tracked stand runbook](docs/agent/WEBKIT_TESTBENCH.md). Use `--app` for media handoff checks with production scripts, adblock and actual Linux libVLC; observational `--bridge` replies alone are insufficient. Keep real decoder evidence separate from modeled UIKit/modal state and native blocker differences. Keep profiles, signed media context and raw logs ignored under `.data/`.
 - Repository skills live under `.codex/skills/`. Load a skill's `SKILL.md` when its workflow applies; keep reusable workflow details and supporting scripts with the skill.
-- `.codex/hooks.json` configures a `PreToolUse` hook for `Bash` running `graphify hook-check`; a hook notice does not require a graph query or rebuild, or establish that the graph is current.
 
 ## Knowledge graph
 
