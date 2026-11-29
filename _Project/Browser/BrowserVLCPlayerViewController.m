@@ -47,6 +47,8 @@
 @property (nonatomic) BOOL webVideoFinished;
 @property (nonatomic, copy) NSString *webVideoCompletionAction;
 @property (nonatomic) NSTimeInterval lastDurationLogTime;
+@property (nonatomic) CFTimeInterval webStartupStartedAt;
+@property (nonatomic) CFTimeInterval webStartupNextSampleAt;
 @property (nonatomic) UIView *videoView;
 @property (nonatomic) int64_t lastPlaybackTime;
 @property (nonatomic) NSTimeInterval lastPlaybackProgressTime;
@@ -357,6 +359,7 @@
 - (void)startPlaybackIfNeeded {
     if (self.playbackStarted) return;
     self.playbackStarted = YES;
+    if (self.webVideoURL && self.vlcPlayer) self.webStartupStartedAt = CACurrentMediaTime();
     if (self.vlcPlayer) [self.vlcPlayer play];
     self.progressTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(refreshProgress) userInfo:nil repeats:YES];
     [self refreshProgress];
@@ -604,6 +607,17 @@
     double completion = self.webVideoURL ? -1 : [[BrowserTorrentManager sharedManager] downloadProgressForTorrent:self.identifier
                                                                                  fileIndex:self.fileIndex];
     VLCMediaPlayerState state = self.vlcPlayer.state;
+    if (self.webStartupStartedAt > 0 && BrowserPreferencesStore.debugEnabled) {
+        CFTimeInterval sampleTime = CACurrentMediaTime();
+        CFTimeInterval wall = sampleTime - self.webStartupStartedAt;
+        if (wall <= 45 && sampleTime >= self.webStartupNextSampleAt) {
+            self.webStartupNextSampleAt = sampleTime + 1;
+            VLCMediaStats stats = self.vlcPlayer.media.statistics;
+            BrowserDebugLog(@"[WebVLC] startupMs=%lld mediaMs=%lld state=%ld decodedVideo=%d shown=%d lost=%d decodedAudio=%d",
+                llround(wall * 1000), (long long)elapsed, (long)state,
+                stats.decodedVideo, stats.displayedPictures, stats.lostPictures, stats.decodedAudio);
+        }
+    }
     BOOL streaming = self.vlcPlayer.isPlaying && now - self.lastPlaybackProgressTime <= 2.5;
     if (completion >= 0 && state != VLCMediaPlayerStatePaused &&
         state != VLCMediaPlayerStateError && state != VLCMediaPlayerStateEnded) {
