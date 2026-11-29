@@ -171,3 +171,26 @@ decoded video, presented and lost pictures. No website data is logged.
 Capture the window around the stutter on both sites before changing playback.
 Neither the shape candidate nor these diagnostics have been built or observed
 on Apple TV yet.
+
+Live Diagnostics device capture, beta 2.22.3 Build 53.1 (`8a4dd0b`):
+64 unique records from the user-driven recording. Both handoffs reported
+`hlsHeld=0`, so the Linux HLS.js stop path was not active for these attempts.
+Both runs reached 26 lost pictures around 11–12 seconds of media time,
+previously zero, while the sampled media clock continued advancing. The
+nearby state 7 corresponds to `VLCMediaPlayerStateESAdded` in the saved
+VLCKit header, not playback error. This evidence does not identify the
+reason for the new stream event or rule out a shorter buffering gap.
+Next compare stream changes and timing at that point, and distinguish a
+native HLS source from a missing/ineligible software loader on the TV.
+
+The follow-up beta keeps playback unchanged and logs resolution, audio/video
+track counts, demux discontinuities, and frame counters once per second during
+startup and at each `ESAdded` callback. Compare the event snapshot with the
+following periodic samples: the output size may not update on the event itself.
+`hlsState`: 0 not an automatic/iframe hold (or absent), 1 stopped bound HLS.js,
+2 direct `.m3u8` URL (native playback path), 3 other direct URL (format unknown),
+4 Blob without a supported bound loader, 5 loader already stopped, 6 stop or
+state query threw. These are numerical diagnostics; no website URLs are sent.
+Next capture one Teleportal startup on the new beta and correlate the
+11–12-second window before trying a fixed rendition. No cache tuning in this
+stage.

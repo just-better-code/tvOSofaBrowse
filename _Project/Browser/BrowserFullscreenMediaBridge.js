@@ -385,14 +385,22 @@ function vlcWebsiteLoader(request) {
     } catch (error) { return null; }
 }
 function holdVLCWebsiteLoader(request) {
-    if (!request.automatic && window === window.top) return;
+    if (!request.automatic && window === window.top) return 0;
+    if (!/^blob:/.test(request.video.currentSrc || request.video.src)) {
+        // Direct URL input is not a bound JavaScript HLS.js loader. A
+        // recognizable HLS URL is evidence of WebKit's native HLS path.
+        var source = request.video.currentSrc || request.video.src;
+        return /\.m3u8(?:$|[?#])/i.test(source) ? 2 : 3;
+    }
     var loader = vlcWebsiteLoader(request);
-    if (!loader || loader.loadingEnabled === false) return;
+    if (!loader) return 4;
     try {
+        if (loader.loadingEnabled === false) return 5;
         loader.stopLoad();
         request.heldLoader = loader;
         request.heldMediaSrc = request.video.currentSrc || request.video.src;
-    } catch (error) {}
+        return 1;
+    } catch (error) { return 6; }
 }
 function releaseVLCWebsiteLoader(request) {
     var loader = request.heldLoader;
@@ -595,9 +603,9 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         video.pause();
         if (!video.paused) return false;
         request.accepted = true;
-        holdVLCWebsiteLoader(request);
+        var hlsState = holdVLCWebsiteLoader(request);
         request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id),
-            hlsHeld:!!request.heldLoader, episode:episodeMetadata(video)};
+            hlsHeld:!!request.heldLoader, hlsState:hlsState, episode:episodeMetadata(video)};
         if (window === window.top) acceptEpisodeMetadata(id, request.handoff.episode);
         if (window === window.top && !request.automatic) window.__browserTVExitFullscreen();
         return true;
@@ -717,6 +725,8 @@ window.addEventListener('message', function(event) {
             if (!window.__browserTVVLCRequestIsCurrent(data.id)) return;
             pending.handoff = {accepted:!!(data.result && data.result.accepted),
                 hlsHeld:!!(data.result && data.result.hlsHeld),
+                hlsState:data.result && Number.isInteger(data.result.hlsState) &&
+                    data.result.hlsState >= 0 && data.result.hlsState <= 6 ? data.result.hlsState : 0,
                 time:data.result && Number.isFinite(data.result.time) ? data.result.time : 0,
                 episode:validatedEpisodeMetadata(data.result && data.result.episode)};
             if (window === window.top && pending.handoff.accepted) acceptEpisodeMetadata(data.id, pending.handoff.episode);
