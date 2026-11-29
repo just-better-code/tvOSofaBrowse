@@ -55,6 +55,14 @@
   tenth-second interruption did not reproduce in this run. WebKit completed
   24 segment requests in the first 3.62 s after VLC started; completion
   timestamps alone do not distinguish new requests from in-flight requests.
+- Teleportal at 2000 kbit/s and +150 ms RTT, run
+  `2026-11-29T08-19-17.039Z-7235b0a1`: first displayed picture after 8.36 s;
+  by 20.44 s wall time the media clock was at 9.45 s. Sampled frame
+  throughput after the first picture was 4.9/s versus 24.2/s unshaped,
+  although VLC kept reporting Playing in both runs. This reproduces degraded
+  playback under shaping but did not reach the tenth media second, and does
+  not establish the TV cause. Repeat with a longer observation across the
+  tenth media second and count request starts separately from completions.
 - Unshaped UASerials control, run `2026-11-29T08-19-04.660Z-7366d55e`:
   actual WebKit HLS and libVLC advanced 10.98 s in 11.53 s with no sampled
   buffering state. This used the previously known series at its initial
