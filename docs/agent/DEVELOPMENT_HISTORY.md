@@ -2660,3 +2660,11 @@ Continue with an optional favorites grid as the next individual idea.
 The user retains a favorites grid with site titles and images instead of a list
 as a medium-priority future idea. No implementation is requested now. Discuss
 fallback thumbnails separately as the next backlog question.
+
+
+### Include fallback thumbnails in the favorites grid
+
+The user combines fallback tile images with the medium-priority favorites grid.
+When no screenshot is available, the proposed tile uses a site name/domain and
+icon. This remains one deferred idea, with no implementation requested now.
+Continue with cursor behavior as the next backlog question.
