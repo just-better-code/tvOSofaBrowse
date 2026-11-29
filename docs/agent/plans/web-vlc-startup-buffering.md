@@ -55,12 +55,24 @@
   tenth-second interruption did not reproduce in this run. WebKit completed
   24 segment requests in the first 3.62 s after VLC started; completion
   timestamps alone do not distinguish new requests from in-flight requests.
+- Unshaped UASerials control, run `2026-11-29T08-19-04.660Z-7366d55e`:
+  actual WebKit HLS and libVLC advanced 10.98 s in 11.53 s with no sampled
+  buffering state. This used the previously known series at its initial
+  episode; it is not evidence about the reported episode 4.
 - Reference source `7912887` (`PlaylistManager::doControl`): VOD adaptive
   input re-enables the buffering thread after a pause, unlike live HLS.
   VLCKit reference `319ed2c` forwards the Buffering state but does not forward
   the raw cache percentage in that callback. A VOD startup hold remains
   plausible; neither source observation proves enough buffered media or
   uninterrupted playback on this app's pinned TVVLCKit.
+- Isolated VOD HLS fixture with Linux libVLC 3.0.20 and 2-second segments:
+  after pause at initial decoder readiness, playback stayed at 109 ms and
+  nine displayed pictures for the five-second observation, while six new
+  segment requests started. The final sampled state was Paused; the first
+  briefly still reported Playing despite the frozen clock. After resuming,
+  playback reached 3192 ms. This confirms downloading while held for this
+  fixture, not a readiness threshold or pause-before-first-frame support.
+  Reproduce with ignored `.data/webkit-testbench/probe-hls-pause.py`.
 - No playback change, app build or device check yet. Next input: exact
   UASerials series and whether the failure is during episode 4 or on switching
   to it.
