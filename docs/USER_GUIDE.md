@@ -136,6 +136,8 @@ When an accessible video in the main page document exposes a direct HTTP(S) medi
 
 When updating from an earlier beta that already had VLC enabled, turn it on again once.
 
+In the automatic web VLC player, open **Video Quality** to choose **Best Quality** (default), **Auto**, or **Data Saver**. For adaptive inputs, Best Quality chooses the highest available advertised bitrate, Auto lets VLC adapt, and Data Saver chooses the lowest bitrate. Changing the mode briefly reopens the input at the current position. The browser remembers the mode for the containing website, including its embedded players, and restores it across launches. This does not change torrent playback or increase the resolution of a single-rendition input.
+
 If the app temporarily cannot open VLC, the website can keep playing and capture retries automatically. If the app already paused the video for the transfer but did not open VLC, it resumes that same source once the page is visible and active again. Neither case requires reloading the page or pressing Play again if the website allows playback to continue. For supported Starlight and PlayerJS HLS.js sources, the browser suspends that video's website downloads while VLC plays. Returning restores the same loader without starting website playback on an ordinary Back. Native WebKit HLS loading is unchanged.
 
 For a recognized Starlight episode, the header follows the episode title in both website and VLC playback. Known Teleportal episodes also update the containing page's title and address without reloading or adding a Back-history entry. Unknown episode addresses are not guessed; other players retain the containing page title.

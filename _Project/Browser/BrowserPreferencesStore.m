@@ -11,10 +11,10 @@ static NSString * const kCursorMagnifierEnabledDefaultsKey = @"CursorMagnifierEn
 static NSString * const kAutomaticWebVLCDefaultsKey = @"BrowserAutomaticWebVLC";
 static NSString * const kDontShowHintsOnLaunchDefaultsKey = @"DontShowHintsOnLaunch";
 static NSString * const kDebugEnabledDefaultsKey = @"BrowserDebugEnabled";
-static NSString * const kFixedWebHLSDefaultsKey = @"BrowserDebugFixedWebHLS";
 static NSString * const kDebugLastLogDefaultsKey = @"BrowserDebugLastLog";
 static NSString * const kDebugRecentLogsDefaultsKey = @"BrowserDebugRecentLogs";
 static NSString * const kExitIframeFullscreenByHostDefaultsKey = @"AutomaticallyExitIframeFullscreenByHost";
+static NSString * const kWebQualityByHostDefaultsKey = @"WebQualityByHost";
 static NSString * const kHomepageDefaultsKey = @"homepage";
 
 static NSUInteger const kDefaultTextFontSize = 100;
@@ -43,14 +43,6 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled {
     [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kAutomaticWebVLCDefaultsKey];
-}
-
-+ (BOOL)fixedWebHLSEnabled {
-    return self.debugEnabled && [NSUserDefaults.standardUserDefaults boolForKey:kFixedWebHLSDefaultsKey];
-}
-
-+ (void)setFixedWebHLSEnabled:(BOOL)enabled {
-    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kFixedWebHLSDefaultsKey];
 }
 
 + (BOOL)debugEnabled {
@@ -171,6 +163,27 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     [[self defaults] setObject:values forKey:@"PlayerVolumeByHost"];
 }
 
+- (BrowserWebQuality)webQualityForURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    id value = host ? [[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey][host] : nil;
+    if ([value isEqual:@"auto"]) return BrowserWebQualityAuto;
+    if ([value isEqual:@"data-saver"]) return BrowserWebQualityDataSaver;
+    return BrowserWebQualityBest;
+}
+
+- (void)setWebQuality:(BrowserWebQuality)quality forURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    if (!host) return;
+    NSMutableDictionary *values = [[[self defaults] dictionaryForKey:kWebQualityByHostDefaultsKey] mutableCopy]
+        ?: [NSMutableDictionary dictionary];
+    switch (quality) {
+        case BrowserWebQualityAuto: values[host] = @"auto"; break;
+        case BrowserWebQualityDataSaver: values[host] = @"data-saver"; break;
+        case BrowserWebQualityBest: [values removeObjectForKey:host]; break;
+    }
+    [[self defaults] setObject:values forKey:kWebQualityByHostDefaultsKey];
+}
+
 - (BOOL)automaticallyExitIframeFullscreenForURL:(NSURL *)URL {
     NSString *host = [self pageZoomHostForURL:URL];
     id value = host ? [[self defaults] dictionaryForKey:kExitIframeFullscreenByHostDefaultsKey][host] : nil;
@@ -190,7 +203,8 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 - (void)clearSitePreferencesForURL:(NSURL *)URL {
     NSString *host = URL ? [self pageZoomHostForURL:URL] : nil;
     if (URL && !host) return;
-    for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey]) {
+    for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey,
+                             kWebQualityByHostDefaultsKey]) {
         if (!URL) { [[self defaults] removeObjectForKey:key]; continue; }
         NSMutableDictionary *values = [[[self defaults] dictionaryForKey:key] mutableCopy];
         for (NSString *savedHost in values.allKeys) {

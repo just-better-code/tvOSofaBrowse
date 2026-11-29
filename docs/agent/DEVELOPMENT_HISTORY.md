@@ -2358,3 +2358,21 @@ window. That was a diagnostic control, not a quality recommendation. The
 beta A/B control was then changed to compare Auto and a fixed highest
 rendition. The Apple TV comparison remains pending; see the
 [current plan](plans/web-vlc-startup-buffering.md).
+
+In the next user-driven Apple TV capture, beta 2.22.3 Build 58.1
+(`f5eadcb`), the user reported that the stutter appeared to be gone.
+The capture contains two `fixedHLS=1 highest=1` runs: Teleportal played
+at 720p through 17 s of media time; UASerials played at 1080p from a
+resumed position through 29 s. Both had zero counted lost pictures and
+no `ESAdded` after pictures began. There are no Auto runs in this
+capture, so this is positive device evidence for fixed-highest, not a
+matched A/B or proof that switching alone explains the stutter.
+
+Move the three HLS quality modes from Debug into the automatic web VLC
+player, default to Best Quality, and save Auto/Data Saver per top-level
+site. Changing mode opens the original input with the new choice and
+current position, volume, mute and paused state, without releasing website
+ownership. Clearing site preferences restores Best Quality. Retain the
+original master and associated audio/subtitle groups; exact resolution
+enumeration is a separate follow-up. No native interaction was verified
+for the new player menu.

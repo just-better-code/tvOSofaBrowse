@@ -12,6 +12,15 @@
 
 #import <TVVLCKit/TVVLCKit.h>
 
+static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
+    switch (quality) {
+        case BrowserWebQualityBest: return @"Best Quality";
+        case BrowserWebQualityAuto: return @"Auto";
+        case BrowserWebQualityDataSaver: return @"Data Saver";
+    }
+    return @"Best Quality";
+}
+
 @interface BrowserVLCPlayerViewController () <VLCMediaPlayerDelegate, UIGestureRecognizerDelegate>
 @property (nonatomic) BOOL playbackStarted;
 @property (nonatomic) BOOL webVideoDismissalInProgress;
@@ -36,6 +45,9 @@
 @property (nonatomic) UIButton *audioTrackButton;
 @property (nonatomic) UIButton *subtitleTrackButton;
 @property (nonatomic) UIButton *keepFullscreenButton;
+@property (nonatomic) UIButton *qualityButton;
+@property (nonatomic) BrowserWebQuality webQuality;
+@property (nonatomic) BOOL startWebPaused;
 @property (nonatomic, copy) NSString *audioMenuKey;
 @property (nonatomic, copy) NSString *subtitleMenuKey;
 @property (nonatomic) CFTimeInterval audioUnavailableSince;
@@ -122,8 +134,9 @@
     UIButton *subtitleTrack = [self controlButtonWithSymbol:@"captions.bubble" label:@"Subtitles" action:@selector(subtitleTrackPressed)];
     UIButton *keepFullscreen = [self controlButtonWithSymbol:@"arrow.up.left.and.arrow.down.right"
         label:@"Keep fullscreen" action:@selector(toggleKeepFullscreen)];
+    UIButton *quality = [self controlButtonWithSymbol:@"slider.horizontal.3" label:@"Video Quality" action:@selector(qualityPressed)];
     BrowserPlaybackPanel *panel = [[BrowserPlaybackPanel alloc] initWithPlayerIcon:BrowserPlaybackControlImage(@"browser.vlc")
-        accessoryButtons:@[audioTrack, subtitleTrack, keepFullscreen]];
+        accessoryButtons:@[quality, audioTrack, subtitleTrack, keepFullscreen]];
     panel.translatesAutoresizingMaskIntoConstraints = NO;
     panel.focusController = self;
     self.playbackPanel = panel; [self.view addSubview:panel];
@@ -145,6 +158,9 @@
     forwardPercent.tag = 2;
     self.keepFullscreenButton = keepFullscreen;
     keepFullscreen.hidden = !self.returnWebVideoOnEnd;
+    self.qualityButton = quality;
+    quality.hidden = !self.returnWebVideoOnEnd;
+    if (!quality.hidden) [self refreshQualityControl];
     [self refreshKeepFullscreenControl];
     self.audioTrackButton = audioTrack;
     self.subtitleTrackButton = subtitleTrack;
@@ -274,6 +290,7 @@
         _webRequestHeaders = [headers copy];
         _webCookies = [cookies copy];
         _webPageURL = [pageURL copy];
+        _webQuality = [[BrowserPreferencesStore new] webQualityForURL:pageURL];
         _initialWebTime = MAX(0, time);
         _initialWebVolume = MIN(1, MAX(0, volume));
         _initialWebMuted = muted;
@@ -307,10 +324,13 @@
     VLCMedia *media = [VLCMedia mediaWithURL:mediaURL];
     [media addOption:self.returnWebVideoOnEnd ? @":network-caching=2000" : @":network-caching=3000"];
     if (self.webVideoURL) {
-        BOOL fixedHLS = self.returnWebVideoOnEnd && BrowserPreferencesStore.fixedWebHLSEnabled;
-        if (fixedHLS) [media addOption:@":adaptive-logic=highest"];
-        BrowserDebugLog(@"[WebVLC] fixedHLS=%d highest=%d", fixedHLS, fixedHLS);
+        if (self.returnWebVideoOnEnd) {
+            if (self.webQuality == BrowserWebQualityBest) [media addOption:@":adaptive-logic=highest"];
+            if (self.webQuality == BrowserWebQualityDataSaver) [media addOption:@":adaptive-logic=lowest"];
+            BrowserDebugLog(@"[WebVLC] qualityMode=%lu", (unsigned long)self.webQuality);
+        }
         if (self.initialWebTime > 0) [media addOption:[NSString stringWithFormat:@":start-time=%.3f", self.initialWebTime]];
+        if (self.startWebPaused) [media addOption:@":start-paused"];
         NSString *agent = self.webRequestHeaders[@"User-Agent"];
         NSString *referrer = self.webRequestHeaders[@"Referer"];
         if (agent.length) [media addOption:[@":http-user-agent=" stringByAppendingString:agent]];
@@ -426,6 +446,68 @@
                                               forURL:self.webPageURL];
     [self refreshKeepFullscreenControl];
     [self showControls];
+}
+
+- (void)refreshQualityControl {
+    self.qualityButton.accessibilityValue = BrowserWebQualityTitle(self.webQuality);
+    if (@available(tvOS 17.0, *)) {
+        NSMutableArray<UIAction *> *actions = [NSMutableArray array];
+        __weak typeof(self) weakSelf = self;
+        for (NSNumber *value in @[@(BrowserWebQualityAuto), @(BrowserWebQualityDataSaver), @(BrowserWebQualityBest)]) {
+            BrowserWebQuality quality = value.unsignedIntegerValue;
+            UIAction *action = [UIAction actionWithTitle:BrowserWebQualityTitle(quality) image:nil identifier:nil
+                handler:^(__unused UIAction *selectedAction) { [weakSelf selectWebQuality:quality]; }];
+            action.state = self.webQuality == quality ? UIMenuElementStateOn : UIMenuElementStateOff;
+            [actions addObject:action];
+        }
+        self.qualityButton.menu = [UIMenu menuWithTitle:@"Video Quality" children:actions];
+        self.qualityButton.showsMenuAsPrimaryAction = YES;
+    }
+}
+
+- (void)qualityPressed {
+    if (self.qualityButton.hidden || self.presentedViewController) return;
+    [self showControls];
+    UIAlertController *choices = [UIAlertController alertControllerWithTitle:@"Video Quality"
+        message:nil preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    for (NSNumber *value in @[@(BrowserWebQualityAuto), @(BrowserWebQualityDataSaver), @(BrowserWebQualityBest)]) {
+        BrowserWebQuality quality = value.unsignedIntegerValue;
+        NSString *title = BrowserWebQualityTitle(quality);
+        if (quality == self.webQuality) title = [@"✓ " stringByAppendingString:title];
+        [choices addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault
+            handler:^(__unused UIAlertAction *action) { [weakSelf selectWebQuality:quality]; }]];
+    }
+    [choices addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:choices animated:YES completion:nil];
+}
+
+- (void)selectWebQuality:(BrowserWebQuality)quality {
+    if (!self.returnWebVideoOnEnd || !self.webVideoURL || !self.vlcPlayer ||
+        self.webVideoFinished || self.isBeingDismissed || quality == self.webQuality) return;
+    [self stopHeldSeek];
+    VLCMediaPlayer *previous = self.vlcPlayer;
+    int64_t position = [self playbackTimeMilliseconds];
+    int64_t duration = [self seekDurationMilliseconds];
+    self.initialWebTime = (duration > 0 ? MIN(position, MAX(0, duration - 1000)) : position) / 1000.0;
+    self.initialWebVolume = previous.audio.volume / 100.0;
+    self.initialWebMuted = previous.audio.isMuted;
+    self.startWebPaused = previous.state == VLCMediaPlayerStatePaused;
+    self.webQuality = quality;
+    [[BrowserPreferencesStore new] setWebQuality:quality forURL:self.webPageURL];
+    [self refreshQualityControl];
+    previous.delegate = nil;
+    [previous stop];
+    previous.drawable = nil;
+    self.lastReportedState = -1;
+    self.webStartupStartedAt = CACurrentMediaTime();
+    self.webStartupNextSampleAt = 0;
+    self.statusLabel.text = @"Opening media…";
+    [self prepareCurrentMedia];
+    self.startWebPaused = NO;
+    [self.vlcPlayer play];
+    [self showControls];
+    [self refreshProgress];
 }
 
 - (void)refreshTrackControls {
@@ -790,6 +872,19 @@
     VLCMediaPlayer *previous = self.vlcPlayer;
     VLCMedia *media = previous.media;
     if (!media) return;
+    if (self.webVideoURL) {
+        self.initialWebTime = MAX(0, target) / 1000.0;
+        self.initialWebVolume = previous.audio.volume / 100.0;
+        self.initialWebMuted = previous.audio.isMuted;
+        previous.delegate = nil;
+        [previous stop];
+        previous.drawable = nil;
+        self.lastReportedState = -1;
+        self.statusLabel.text = @"Opening media…";
+        [self prepareCurrentMedia];
+        [self.vlcPlayer play];
+        return;
+    }
     int volume = previous.audio.volume;
     BOOL muted = previous.audio.isMuted;
     previous.delegate = nil;
