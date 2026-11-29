@@ -2623,3 +2623,10 @@ with contextual hints as the next individual idea.
 The user removes contextual hints from the backlog. This rejects the proposed
 new reminders; it does not request removing the existing usage guide or existing
 screen labels. Discuss icon explanations next, separately from action feedback.
+
+
+### Reject additional icon explanations on focus
+
+The user removes the proposed focus-triggered icon explanations from the backlog.
+This is a planning decision, not a request to remove existing button labels or
+accessibility names. Continue with nonmodal action feedback as the next idea.
