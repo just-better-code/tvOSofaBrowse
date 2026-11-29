@@ -2630,3 +2630,11 @@ screen labels. Discuss icon explanations next, separately from action feedback.
 The user removes the proposed focus-triggered icon explanations from the backlog.
 This is a planning decision, not a request to remove existing button labels or
 accessibility names. Continue with nonmodal action feedback as the next idea.
+
+
+### Defer nonmodal action feedback at low priority
+
+The user retains brief action feedback, such as Added to Favorites without an
+OK button or focus capture, as a low-priority future idea. No implementation is
+requested. Continue with restoring focus after a dialog as the next question,
+separately from Back behavior.

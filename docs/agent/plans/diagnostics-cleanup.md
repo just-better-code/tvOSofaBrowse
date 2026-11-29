@@ -48,7 +48,7 @@ one at a time with concrete behavior and purpose. History search is rejected bec
 on TV is inconvenient. Period filters, date grouping and returning to the newest records are combined
 as one low-priority history-navigation item, with no implementation request.
 Keep existing history selection/bulk deletion in the backlog as unclear, per
-user instruction; no specific improvement is defined. Contextual hints are rejected and removed from future work. Icon explanations on focus are also rejected. Next discuss nonmodal action
-feedback, such as confirmation after adding a favorite.
+user instruction; no specific improvement is defined. Contextual hints are rejected and removed from future work. Icon explanations on focus are also rejected. Nonmodal action feedback is retained at low priority, with no implementation
+request. Next discuss restoring focus after a dialog, separately from Back.
 Current local branch: feature/nignt-mode-fix. No open agreed beta PR destination;
 keep the stage local under the current remote-push authorization boundary.
