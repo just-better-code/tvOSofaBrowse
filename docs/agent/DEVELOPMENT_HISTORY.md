@@ -2084,3 +2084,9 @@ Earlier unreleased-2.22.4 assumptions in this branch were therefore incorrect.
 Set both marketing versions to 2.22.5. Restore the published 2.22.4 changelog;
 place stronger compression, persistence/cursor/VLC fixes and logging removal in
 2.22.5. Technical build number unchanged. No tests, build or release performed.
+
+### Remove the separate session handoff
+
+User requested deleting SESSION_HANDOFF.md because the development log already
+serves continuation. Removed the file and index link. Its current state was
+already covered by history, backlog and delivery guides; no replacement created.

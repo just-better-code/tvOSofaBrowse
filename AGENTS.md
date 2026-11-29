@@ -81,6 +81,7 @@ The knowledge graph under `graphify-out/` is optional. Prefer `rg` and targeted 
 ## Agent file layout
 
 - Root `AGENTS.md`: project context, durable rules, tool entry points, and links to task-specific procedures. Keep instructions concise and remove obsolete or conflicting rules. Keep history, dated outcomes, task status and pending questions out of all agent instruction files; record them in development history or the roadmap.
+- Use development history and the roadmap for session continuation; do not maintain a separate session-handoff document.
 - Nested `AGENTS.md`: instructions specific to that directory, only when needed. `AGENTS.override.md` replaces the instruction file at its directory level; use it only for an intentional override.
 - Keep one root instruction source. Personal deployment and signing values belong in ignored configuration files; scratch diagnostics belong in `.data/`, not in a second agent instruction file.
 - `docs/agent/`: tracked, sanitized research notes, runbooks, plans, and development history, loaded for the relevant task. Keep personal setup in ignored configuration files and raw diagnostic evidence in `.data/`. Index external research sources instead of committing local upstream checkouts. The user guide lives at `docs/USER_GUIDE.md`; the single project changelog is the tracked root `CHANGELOG.md`. Do not maintain a separate local changelog.

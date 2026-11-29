@@ -6,7 +6,6 @@
 | App controls | [User Guide](../USER_GUIDE.md) |
 | Changes by version | [Changelog](../../CHANGELOG.md) |
 | Current work and priorities | [Backlog](ROADMAP.md) |
-| Session continuation | [Handoff](SESSION_HANDOFF.md) |
 | Installation and renewal | [Deployment](../DEPLOYMENT.md), [delivery scripts](../../scripts/README.md) |
 | Device procedures | [Simulator](SIMULATOR_RUNBOOK.md), [Apple TV](APPLE_TV_RUNBOOK.md) |
 | UI rules | [Style guide](TVOS_STYLE_GUIDE.md) |
