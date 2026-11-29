@@ -126,6 +126,13 @@
   The stand did not accept a VLC handoff in the observation window, so it
   did not test loader suspension for that player. Do not infer native HLS
   or add a new player adapter based only on the manifest request.
+- AniTube follow-up `08-39-18.558Z-9ea272b9`: with an explicit Play on the
+  selected embedded video, the existing bridge opened the content in VLC
+  (185 displayed pictures, 7.075 s). No new `.ts` or `.m4s` browser
+  requests were observed during the measurement window; Back returned to
+  the paused embedded video at 7.075 s. This verifies the Linux round trip
+  without a dedicated Ashdi adapter, but does not isolate the earlier
+  timeout or show a before/after loader comparison for AniTube.
 - UASerials post-change control, run `08-37-05.937Z-c20b4c97`: the known
   first episode advanced 11.01 s in 11.52 s with no sampled buffering state;
   paused return and re-capture worked. The original fourth-episode symptom
