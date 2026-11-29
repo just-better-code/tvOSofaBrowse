@@ -1,5 +1,7 @@
 # План: керування елементами iframe-плеєра сайту з пульта
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Створено: 2026-10-01. Статус: **експерименти зупинено на прохання користувача 2026-10-04; критерій реального fullscreen не виконано**. Див. журнал прогресу в розділі 6. Цей план локальний та ігнорується Git. Пов'язане [дослідження Firefox](../FIREFOX_IOS_IFRAME_RESEARCH.md). Перед можливим відновленням перевірити поточний стан коду й ревізію локального клону `docs/firefox-ios-research/` (на час дослідження — `371a1b51c54645dbcbd7ad41d1479c7a9e5850f8`).
 
 ## 1. Мета і критерій готовності

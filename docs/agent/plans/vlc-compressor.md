@@ -1,34 +1,20 @@
-# VLC Night Mode implementation reference
+# VLC Night Mode reference
 
-Night Mode is implemented in the shared VLC player as one persistent ON/OFF
-choice, initially OFF, for web video and torrents. The preset uses -24 dB
-threshold, 10:1 ratio, 6 ms attack, 250 ms release, 4 dB knee, 0.2 RMS/peak and
-+12 dB makeup. Changing it reopens the current input while preserving position,
-rate, volume and pause state. Failed configuration retains the active player
-and saved choice. See [Video](../../USER_GUIDE.md#video).
+One persistent ON/OFF choice applies to web video and torrents; default OFF.
+Preset: threshold -24 dB, ratio 10:1, attack 6 ms, release 250 ms, knee 4 dB,
+RMS/peak 0.2, makeup +12 dB. Toggle reopens the input with position, rate,
+volume and pause state retained. Failed configuration preserves the active player.
 
-## Core adapter
+`BrowserVLCCreatePlayer` uses a separate PCM library when ON. The core adapter
+checks revision, symbols, audio output, variable writes and read-back before
+attaching media. Partial configuration is discarded. Do not remove these checks
+or introduce player-struct offsets. ABI declarations: `BrowserVLCCoreCompat.h`.
 
-`BrowserVLCCreatePlayer()` in `BrowserVLCCompressor.m` creates an ordinary player
-when OFF. ON uses a separate library requesting PCM, discovers the supported
-core symbols and audio output, and checks each variable write/read-back before
-attaching media. The compatible ABI declarations live in `BrowserVLCCoreCompat.h`.
-Do not replace those functional checks with assumed success or private player
-struct offsets. A partial configuration is discarded before ordinary playback.
+References: VLC `79128878ddb2c280bbb6c89c76a46b31a80ade1c`, VLCKit
+`319ed2c0724e3d4c4d34889a62fef1ae269491bc`; inspected local framework string:
+`3.0.23-2-47-g738f288a1c`. See [source provenance](../RESEARCH_SOURCES.md).
 
-Reference revisions: VLC `79128878ddb2c280bbb6c89c76a46b31a80ade1c` and VLCKit
-`319ed2c0724e3d4c4d34889a62fef1ae269491bc`. The inspected local framework also
-contains the version string `3.0.23-2-47-g738f288a1c`; this is distinct from proving
-it is the exact bootstrap archive. The existing runtime compatibility guard
-remains. Source provenance and earlier binary comparisons are recorded in
-[development history](../DEVELOPMENT_HISTORY.md) and the
-[research source index](../RESEARCH_SOURCES.md).
-
-## Diagnostics and evidence
-
-The old launch-argument experiments, verbose VLC logger, message parser,
-associated counters and periodic snapshots are removed. They are not required
-to configure the compressor. Add temporary sanitized events only for a specific
-investigation through [Live Diagnostics](../LIVE_DIAGNOSTICS.md#add-a-temporary-event).
-Configuration read-back is not proof of audible compression. Native listening
-and Home/return behavior are not established by this source cleanup.
+Research, reversals and evidence: [history](../DEVELOPMENT_HISTORY.md).
+Old launch experiments, verbose logger and snapshots are removed.
+Temporary logging: [guide](../LIVE_DIAGNOSTICS.md). Configuration success does
+not establish audible compression or native interaction correctness.

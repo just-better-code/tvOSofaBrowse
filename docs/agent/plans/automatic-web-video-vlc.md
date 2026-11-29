@@ -1,5 +1,7 @@
 # Automatic website video discovery and VLC handoff
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 Date: 2026-11-10. Branch: `research/automatic-web-video-vlc`, based on `70f74eb`.
 Status: implemented as an opt-in feature shared by stable and beta in 2.22.2.
 Default iframe playback is unchanged. Earlier channel restrictions in the

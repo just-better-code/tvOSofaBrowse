@@ -1,5 +1,7 @@
 # Asynchronous WebKit operations
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Current planning status
 
 The core asynchronous migration and component separation are implemented.

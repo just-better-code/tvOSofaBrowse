@@ -1,6 +1,6 @@
 # User Guide — tvOSofaBrowse
 
-Current for **2.18.24**. Button names match the application.
+Controls for the current development version. Installed packages may differ; check the version and build in the menu.
 
 ## Quick start
 

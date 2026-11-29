@@ -1,5 +1,7 @@
 # Brave-inspired filter preparation around uBlock Origin
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Latest status — 2026-11-07
 
 Released **2.21.3/build 3024** as immutable tag `v2.21.3` at `acef30c`.

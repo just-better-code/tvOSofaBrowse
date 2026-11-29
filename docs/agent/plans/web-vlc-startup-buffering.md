@@ -1,5 +1,7 @@
 # Web VLC startup buffering
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Status: closed by user confirmation
 
 The user confirms that forcing the high-bitrate rendition fixed the stuttering.

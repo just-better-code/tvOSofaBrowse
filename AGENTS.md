@@ -6,7 +6,7 @@
 
 ## Working agreements
 
-- Communicate with the user in Ukrainian.
+- Communicate with the user in Ukrainian. Use concise, formal wording; omit decorative adjectives and repeated explanations.
 - Use the Apple TV Simulator by default. Discovering, inspecting, installing, launching, or interacting with a physical Apple TV requires the user’s permission for that work. A request to deploy to a physical Apple TV grants permission for that device work. An instruction to push app changes immediately remains authorization to build, install and launch subsequent changes until explicitly revoked. Historical deliveries in development notes do not grant current device authorization.
 - In app-delivery context, unqualified “push” / “запуш” means delivery to Apple TV; an explicit Simulator target takes precedence. A request to push the repository or GitHub means Git remote push.
 - Commit completed implementation stages separately, after their requested build/delivery, so each stage can be reviewed and reverted independently.
@@ -94,7 +94,7 @@ The knowledge graph under `graphify-out/` is optional. Prefer `rg` and targeted 
 - Follow [Common Changelog](https://common-changelog.org/) in `CHANGELOG.md`: `# Changelog`, newest versions first, `## VERSION - YYYY-MM-DD`, and only `Changed`, `Added`, `Removed`, `Fixed` groups in that order, omitting empty groups.
 - Write each change as one unnumbered, single-line item starting with an imperative verb, explaining its user impact and ending with relevant Markdown references in parentheses. Order changes by importance, with breaking changes first and prefixed `**Breaking:**`. Merge related changes; omit reverted experiments with no effect on the resulting version.
 - Keep release bodies limited to change groups and, when needed, one single-sentence notice before them. Put long explanations in local linked documents; do not add roadmap, process, timeline or source-table sections to `CHANGELOG.md`.
-- Keep detailed dialogue history, implementation reasoning, verification evidence and reversals in `docs/agent/DEVELOPMENT_HISTORY.md`; keep planned and rejected directions in `docs/agent/ROADMAP.md`; keep usage instructions in `docs/USER_GUIDE.md`. Link public documents from the changelog when useful.
+- Preserve full useful development history, including decisions, failed attempts, reversals and verification evidence. Organize it without duplicating it across current documents. Keep it in `docs/agent/DEVELOPMENT_HISTORY.md`; keep planned and rejected directions in `docs/agent/ROADMAP.md`; keep usage instructions in `docs/USER_GUIDE.md`. Link public documents from the changelog when useful.
 - Keep process and versioning rules in `AGENTS.md`, rather than mixing them into the changelog or user documentation.
 - Keep the installed application version and technical build number visible in the menu; include the actual CI revision when available so the user can identify test updates without logs.
 - Use `major.minor.patch`: increment minor only for a substantial, distinct user-visible capability; small additions, refinements and fixes increment patch in the current minor line. The user explicitly classifies unified media controls and shared VLC web playback as minor features, but scoped clearing and Debug Inspector gating as patches. Bundle changes that jointly deliver one feature into one minor version, with patch reset to zero. For example, a feature at `2.16.0` is followed by its first fix or small extension at `2.16.1`.

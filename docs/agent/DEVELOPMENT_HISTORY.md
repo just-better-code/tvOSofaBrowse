@@ -4,6 +4,13 @@ Implementation evidence and decisions, organized by topic and then by developmen
 
 Build/install/launch proves delivery only. Controlled fixtures, live Inspector observations and user reports are identified separately; missing or failed observations are not passes. Historical physical-TV deliveries do not renew device authorization. Personal URLs, query values, cookies and diagnostic files remain outside tracked documentation.
 
+## Navigation
+
+- [Filtering and workers](#ublock-and-network-adapters--2026-10-11), [JavaScript/input/cookies](#javascript-input-and-cookies).
+- [Playback](#website-playback-unified-controls-and-shared-vlc), [UI and tabs](#browser-ui-tabs-scrolling-and-application-maintenance).
+- [Delivery and diagnostics](#diagnostics-delivery-and-synchronization), [release/preparation records](#2026-11-07--brave-preparation-lifecycle-around-ubo-implementation-checkpoint).
+- [Automatic VLC development](#2026-11-15--implement-an-opt-in-iframe-to-vlc-trial-2220), [latest fixes and backlog decisions](#2026-11-29--share-the-opt-in-vlc-feature-between-stable-and-beta-2222).
+
 ## Version interpretation and accepted direction
 
 - Retrospective baseline: upstream `e245b8f` is represented as 2.0.0; the initial snapshot is 2.15.22, grouping 15 feature groups and 22 fix groups. These are reconstructed logical versions, not proof of individually published binaries or ordered fix chronology.
@@ -2716,3 +2723,20 @@ Remove the generic reorganization item from active planning: it has no concrete
 remaining user-requested scope. Mark old async-plan checkpoints as historical,
 including now-removed logging probes. All optional ideas in this backlog review
 now have a recorded decision. No code changes, build or tests in this stage.
+
+
+## Documentation maintenance — 2026-11-29
+
+The user requests shorter current documentation while preserving useful history.
+Retain all existing history entries and historical-plan bodies; add navigation
+and historical status labels. Shorten the index, handoff, backlog and current
+cleanup/transport/compressor references. Correct the guide's stale version line.
+Do not duplicate records in new archive/index files. The user requests concise,
+formal wording and a Git push after completion. No app code, version, build,
+test, device operation or release change is included in this documentation stage.
+
+Review confirmed retention of the complete pre-cleanup history and unchanged
+bodies of 25 historical plans. Six current references total 123 lines, previously
+279. Local Markdown destinations and whitespace were reviewed. No app checks
+were run; the documentation stage is committed separately before the requested
+Git push of the current branch.

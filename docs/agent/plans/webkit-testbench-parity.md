@@ -1,5 +1,7 @@
 # WebKit testbench parity
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Objective and acceptance
 
 Build a reusable Linux investigation stand close enough to the application to catch

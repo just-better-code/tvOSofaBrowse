@@ -1,5 +1,7 @@
 # Automatic stable releases
 
+> Historical record. Current work: [backlog](../ROADMAP.md). Past instructions and authorizations do not apply to new work.
+
 ## Outcome
 
 - An update to `master` builds the stable Apple TV IPA and, for a new marketing
