@@ -16,6 +16,7 @@ enum { BrowserPlaybackPanelIconTag = 9797 };
 @property (nonatomic, weak, nullable) UIViewController *focusController;
 + (UIButton *)buttonWithSymbol:(NSString *)symbol label:(NSString *)label target:(nullable id)target action:(SEL _Nullable)action;
 - (void)setControlsVisible:(BOOL)visible;
+- (void)requestRevealFocusIfReady;
 - (void)setSelected:(BOOL)selected forAccessoryButton:(UIButton *)button;
 - (void)updateState:(NSDictionary *)state;
 - (void)updateFocusInContext:(UIFocusUpdateContext *)context coordinator:(UIFocusAnimationCoordinator *)coordinator;

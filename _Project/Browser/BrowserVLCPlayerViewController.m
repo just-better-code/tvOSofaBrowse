@@ -377,6 +377,7 @@ static NSString *BrowserWebQualityTitle(BrowserWebQuality quality) {
     [super viewDidAppear:animated];
     [self becomeFirstResponder];
     [self startPlaybackIfNeeded];
+    [self.playbackPanel requestRevealFocusIfReady];
 }
 
 - (void)startPlaybackIfNeeded {

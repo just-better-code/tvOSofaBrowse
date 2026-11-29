@@ -222,12 +222,17 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
         UIViewController *controller = panel.focusController;
         if (!panel.needsRevealFocus || !panel.window || !panel.buttons[4].enabled ||
             !controller || controller.presentedViewController) return;
+        if (panel.buttons[4].focused) {
+            panel.needsRevealFocus = NO;
+            return;
+        }
+        [panel layoutIfNeeded];
         UIFocusSystem *focusSystem = [UIFocusSystem focusSystemForEnvironment:controller];
-        // With no focused item, UIKit's initial focus search uses the preference.
-        if (!focusSystem.focusedItem) return;
         [focusSystem requestFocusUpdateToEnvironment:controller];
         [focusSystem updateFocusIfNeeded];
-        panel.needsRevealFocus = NO;
+        // A presentation or the system's selected-button preference can win
+        // this pass. Only consume the reveal once Play/Pause actually got focus.
+        if (panel.buttons[4].focused) panel.needsRevealFocus = NO;
     });
 }
 - (void)updateState:(NSDictionary *)state {
@@ -271,7 +276,9 @@ static void BrowserPlaybackFill(UIView *view, UIView *container) {
 - (void)updateFocusInContext:(UIFocusUpdateContext *)context coordinator:(UIFocusAnimationCoordinator *)coordinator {
     NSArray *all = [self.buttons arrayByAddingObjectsFromArray:self.accessories];
     UIView *next = context.nextFocusedView;
-    if (next == self.buttons[4] || (context.focusHeading != UIFocusHeadingNone && next && [all containsObject:next]))
+    BOOL movedWithinPanel = context.focusHeading != UIFocusHeadingNone && context.previouslyFocusedView &&
+        [all containsObject:context.previouslyFocusedView] && next && [all containsObject:next];
+    if (next == self.buttons[4] || movedWithinPanel)
         self.needsRevealFocus = NO;
     for (UIView *view in @[context.previouslyFocusedView ?: [UIView new],context.nextFocusedView ?: [UIView new]]) {
         if (![all containsObject:view]) continue;
