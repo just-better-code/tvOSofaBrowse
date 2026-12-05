@@ -2126,3 +2126,14 @@ in the extension plist, since the CLI override applies to both targets. Select
 banner art from the inherited icon name. Keep the package identity/version checks
 and existing publishing guards. The next CI run must confirm the unsigned
 extension plist and publication.
+
+### Reduce Top Shelf extension rendering work
+
+CI 76.1 compiled and published 2.23.0; the user reports three dots in the Home
+Screen banner area. Focused button text also appeared different, which the user
+attributes to TV settings. No button styling changes. Apple documents the
+extension's low memory limit, so eliminate image decoding/composition/writes for
+seven-day profiles: use bundled pre-rendered banner variants selected from the
+installed expiry. Fall back to the bundled base artwork if no countdown can be
+rendered. Give the inset item a display action which opens the app without
+changing its active tab. Actual cause and on-device resolution remain unverified.

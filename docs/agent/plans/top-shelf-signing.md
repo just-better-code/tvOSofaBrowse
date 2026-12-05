@@ -36,3 +36,11 @@ embedded extension. 74.1 was superseded; 75.1 failed the workflow-change guard.
 Restore the existing develop workflow and derive the extension plist identity
 and artwork from its existing overrides. Confirm the next build's package
 verification, release publication and `develop-channel/source.json` revision.
+
+Device observation on 76.1: three dots reported in the Top Shelf background.
+Avoid runtime rendering for the Personal Team range; use the bundled Countdown
+folder, populated via `python3 scripts/generate-top-shelf-countdown.py` after
+artwork changes. Choose by actual remaining days. Return base art when expiry
+cannot be determined. Add a display action using the containing app's registered
+URL scheme. CI verifies the embedded variant files; actual Home Screen and
+expiry rendering require a fresh device observation.

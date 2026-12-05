@@ -229,6 +229,13 @@ static NSString * const kTorrentRefreshTaskIdentifier = @"org.justbettercode.bro
     [self saveCookiesToDefaults];
 }
 
+- (BOOL)application:(UIApplication *)application openURL:(NSURL *)url options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {
+    NSArray *urlTypes = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleURLTypes"];
+    NSString *scheme = [urlTypes.firstObject[@"CFBundleURLSchemes"] firstObject];
+    // The Top Shelf action only foregrounds the app, preserving the active tab.
+    return scheme.length && url.scheme.length && [url.scheme caseInsensitiveCompare:scheme] == NSOrderedSame && [url.host isEqualToString:@"top-shelf"];
+}
+
 - (void)applicationDidEnterBackground:(UIApplication *)application {
 	// Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
 	// If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.

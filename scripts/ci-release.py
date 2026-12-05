@@ -79,6 +79,9 @@ def verify(path, expected, test_build=None):
         if (extension.get("TopShelfAppIconName") != icon
                 or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
             raise ValueError("Top Shelf artwork does not match the app identity")
+        for days in range(8):
+            if ipa.getinfo(extension_prefix + f"Countdown/{banner}-{days}.jpg").file_size == 0:
+                raise ValueError("Missing Top Shelf countdown artwork")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",

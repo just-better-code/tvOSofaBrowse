@@ -84,6 +84,7 @@
 		705E1F000000000000000006 /* TVServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000F; };
 		705E1F000000000000000007 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9675E1FE20857AEF00A4A84A; };
 		705E1F000000000000000008 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9675E1FB20855F6500A4A84A; };
+		705E1F000000000000000009 /* Countdown in Resources */ = {isa = PBXBuildFile; fileRef = 705E1F000000000000000010; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -226,6 +227,7 @@
 		705E1F00000000000000000D /* BannerBeta.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = BannerBeta.jpg; sourceTree = "<group>"; };
 		705E1F00000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		705E1F00000000000000000F /* TVServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = TVServices.framework; path = System/Library/Frameworks/TVServices.framework; sourceTree = SDKROOT; };
+		705E1F000000000000000010 /* Countdown */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Countdown; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -489,7 +491,7 @@
 			name = "Supporting Files";
 			sourceTree = "<group>";
 		};
-		705E1F000000000000000016 /* TopShelf */ = {isa = PBXGroup; children = (705E1F00000000000000000B, 705E1F00000000000000000E, 705E1F00000000000000000C, 705E1F00000000000000000D, ); path = TopShelf; sourceTree = "<group>"; };
+		705E1F000000000000000016 /* TopShelf */ = {isa = PBXGroup; children = (705E1F00000000000000000B, 705E1F00000000000000000E, 705E1F00000000000000000C, 705E1F00000000000000000D, 705E1F000000000000000010, ); path = TopShelf; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -599,7 +601,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (705E1F000000000000000003, 705E1F000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (705E1F000000000000000003, 705E1F000000000000000004, 705E1F000000000000000009, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
