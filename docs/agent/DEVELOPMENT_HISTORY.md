@@ -2105,3 +2105,11 @@ passes the separate app base identifier and banner resource; package verificatio
 requires matching extension identity and version. Local artwork inspected; no
 Apple build, signing, or TV behavior verified. See [plan](plans/top-shelf-signing.md)
 for the remaining device and signing acceptance checks.
+
+### Replace the Top Shelf artwork
+
+User supplies a 1940 × 692 banner (tvOSofaBrowse wordmark, browsing and video
+artwork) and requests a BETA capsule at the upper left of the test app's banner.
+Use the supplied image for both app identities and adapt it to the static asset
+sizes. The beta artwork includes the left capsule; the live provisioning capsule
+remains generated on the right. Same in-development 2.23.0.

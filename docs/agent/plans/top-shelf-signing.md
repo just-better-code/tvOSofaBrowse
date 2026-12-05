@@ -2,14 +2,14 @@
 
 ## Acceptance criteria
 
-- Focusing the app in the Apple TV Home Screen's top row displays one wide banner with the existing compass logo.
+- Focusing the app in the Apple TV Home Screen's top row displays one wide banner with the supplied tvOSofaBrowse artwork.
 - The upper-right capsule displays the time remaining on the installed app's provisioning profile, in days, or `<1 DAY` during the final day. Missing/unreadable profile data produces the static logo banner without a fabricated value.
 - Refreshing/re-signing the app uses the new embedded profile without a hardcoded seven-day countdown. No account, network, or App Group access is required.
 - Both app identities embed a separately identified, automatically signed Top Shelf extension. Unsigned packages remain compatible with the existing CI flow.
 
 ## Implementation
 
-1. Produce static fallback and inset artwork from the existing icon layers, preserving each icon's color.
+1. Use the user-supplied 1940 × 692 artwork for both app identities and add a BETA capsule at the upper left of the test artwork. Adapt it to the static fallback sizes.
 2. Add a TVServices inset provider that reads `ExpirationDate` from the containing app's embedded profile, draws a capsule, returns a local image, and requests updated content when the app returns to Home. Use the item's expiry to bound stale countdown display; tvOS controls reload timing.
 3. Embed the extension; share signing/version defaults and preserve the separate test bundle identifier. Validate the extension identity in the existing IPA verifier.
 
