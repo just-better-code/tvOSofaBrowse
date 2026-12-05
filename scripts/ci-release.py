@@ -75,7 +75,8 @@ def verify(path, expected, test_build=None):
         if not stat.S_IMODE(ipa.getinfo(extension_prefix + "TopShelf").external_attr >> 16) & 0o111:
             raise ValueError("Top Shelf executable permissions were lost")
         banner = "BannerBeta" if test_build is not None else "Banner"
-        if (extension.get("TopShelfBannerResource") != banner
+        icon = "Beta App Icon & Top Shelf Image" if test_build is not None else "App Icon & Top Shelf Image"
+        if (extension.get("TopShelfAppIconName") != icon
                 or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
             raise ValueError("Top Shelf artwork does not match the app identity")
         for required in (

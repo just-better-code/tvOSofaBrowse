@@ -30,3 +30,9 @@ verification are present on `feature/top-shelf-signing`. The static artwork was
 visually inspected. No build or tests were requested; Xcode is unavailable in
 this Linux workspace. Next step: check CI on the user-created PR, then verify
 actual signing and Home Screen presentation on the user's installed copy.
+
+Publication checkpoint: PR #26 builds 74.1 and 75.1 successfully verified the
+embedded extension. 74.1 was superseded; 75.1 failed the workflow-change guard.
+Restore the existing develop workflow and derive the extension plist identity
+and artwork from its existing overrides. Confirm the next build's package
+verification, release publication and `develop-channel/source.json` revision.

@@ -27,7 +27,8 @@ static UIColor *RGB(NSUInteger rgb) {
 
 static NSURL *BannerURL(NSString *label) {
     NSBundle *bundle = NSBundle.mainBundle;
-    NSString *resource = [bundle objectForInfoDictionaryKey:@"TopShelfBannerResource"];
+    NSString *iconName = [bundle objectForInfoDictionaryKey:@"TopShelfAppIconName"];
+    NSString *resource = [iconName hasPrefix:@"Beta "] ? @"BannerBeta" : @"Banner";
     NSString *path = [bundle pathForResource:resource ofType:@"jpg"];
     UIImage *banner = path ? [UIImage imageWithContentsOfFile:path] : nil;
     if (!banner) return nil;

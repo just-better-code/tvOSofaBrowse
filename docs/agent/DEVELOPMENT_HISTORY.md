@@ -2113,3 +2113,16 @@ artwork) and requests a BETA capsule at the upper left of the test app's banner.
 Use the supplied image for both app identities and adapt it to the static asset
 sizes. The beta artwork includes the left capsule; the live provisioning capsule
 remains generated on the right. Same in-development 2.23.0.
+
+### Keep the existing develop publishing workflow
+
+Build 74.1 compiled and passed IPA checks, but the newer banner commit superseded
+it before publication. Build 75.1 compiled and passed IPA checks as well; its
+publisher refused the workflow-changing PR, leaving the develop feed at 73.1.
+Restore `develop.yml` exactly to master. Retain the existing global CI
+`PRODUCT_BUNDLE_IDENTIFIER` and app-icon override. Signed builds append the
+extension suffix in the target's product identifier; unsigned builds append it
+in the extension plist, since the CLI override applies to both targets. Select
+banner art from the inherited icon name. Keep the package identity/version checks
+and existing publishing guards. The next CI run must confirm the unsigned
+extension plist and publication.
