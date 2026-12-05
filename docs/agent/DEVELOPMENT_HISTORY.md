@@ -2090,3 +2090,18 @@ place stronger compression, persistence/cursor/VLC fixes and logging removal in
 User requested deleting SESSION_HANDOFF.md because the development log already
 serves continuation. Removed the file and index link. Its current state was
 already covered by history, backlog and delivery guides; no replacement created.
+
+## Top Shelf signing countdown — 2026-12-06 (2.23.0)
+
+User requests the existing compass logo in Top Shelf with a remaining-signing-days
+capsule at upper right, and a separate branch pushed for a user-created PR.
+Added the embedded TVServices inset provider, colored static fallback artwork,
+and the countdown rendered from the containing app's installed provisioning
+profile. It requests a refresh on app backgrounding and expires cached items at
+countdown boundaries. Existing torrent background scheduling remains unchanged.
+Moved signing/version settings to project scope so the extension inherits the
+app's local signing team and app identity with a `.topshelf` suffix. Develop CI
+passes the separate app base identifier and banner resource; package verification
+requires matching extension identity and version. Local artwork inspected; no
+Apple build, signing, or TV behavior verified. See [plan](plans/top-shelf-signing.md)
+for the remaining device and signing acceptance checks.

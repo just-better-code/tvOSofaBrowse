@@ -13,6 +13,7 @@
 #import "BrowserWebView.h"
 #import "BrowserAdBlockService.h"
 #import <BackgroundTasks/BackgroundTasks.h>
+#import <TVServices/TVServices.h>
 
 static NSString * const kTorrentProcessingTaskIdentifier = @"org.justbettercode.browser.torrent-processing";
 static NSString * const kTorrentRefreshTaskIdentifier = @"org.justbettercode.browser.torrent-refresh";
@@ -234,6 +235,7 @@ static NSString * const kTorrentRefreshTaskIdentifier = @"org.justbettercode.bro
     [self saveCookiesToDefaults];
     [self scheduleTorrentProcessingIfNeeded];
     [self scheduleTorrentRefreshIfNeeded];
+    [TVTopShelfContentProvider topShelfContentDidChange];
 }
 
 - (void)applicationWillEnterForeground:(UIApplication *)application {

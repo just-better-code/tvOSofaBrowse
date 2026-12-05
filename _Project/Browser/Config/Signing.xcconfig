@@ -1,4 +1,5 @@
 // Personal signing overrides are optional and never committed.
 DEVELOPMENT_TEAM =
-PRODUCT_BUNDLE_IDENTIFIER = org.example.tvosbrowser
+BROWSER_DEFAULT_BUNDLE_IDENTIFIER = org.example.tvosbrowser
+PRODUCT_BUNDLE_IDENTIFIER = $(BROWSER_DEFAULT_BUNDLE_IDENTIFIER)
 #include? "Signing.local.xcconfig"
