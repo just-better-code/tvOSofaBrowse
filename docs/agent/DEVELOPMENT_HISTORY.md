@@ -2176,3 +2176,11 @@ source files and the 57 output files. Use channel-independent names in the
 built Rotation directory, and compare packaged bytes against the correct
 identity's source artwork in CI. A local copy check of both identities confirms
 57 exact matching images per package. Await the new CI build.
+
+### Finalize the Top Shelf version as 2.22.6
+
+User classifies Top Shelf artwork, signing countdown and rotation as a small
+extension of the 2.22 line and explicitly selects 2.22.6. Update both shared
+marketing configurations and the single changelog entry. The earlier 2.23.0
+beta package labels remain historical build evidence; no stable 2.23.0 release
+or tag is created by this work. Technical CI build numbering remains independent.

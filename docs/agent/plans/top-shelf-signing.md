@@ -116,3 +116,6 @@ checks completeness. Local copy check: 57 images / 12.23 MiB stable and
 57 / 12.28 MiB beta, no opposite-identity copies. Verify CI publication, then
 observe automatic rotation and consistent day/BETA labels on the TV. Restart
 if the same stale PlugInKit path recurs; no uninstall required.
+
+User selected 2.22.6 for the completed Top Shelf feature; earlier 2.23.0 beta
+labels in the evidence remain unchanged. The next publication uses 2.22.6.

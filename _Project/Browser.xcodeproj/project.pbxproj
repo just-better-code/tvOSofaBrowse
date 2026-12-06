@@ -712,7 +712,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.23.0;
+				MARKETING_VERSION = 2.22.6;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -773,7 +773,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.23.0;
+				MARKETING_VERSION = 2.22.6;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;
