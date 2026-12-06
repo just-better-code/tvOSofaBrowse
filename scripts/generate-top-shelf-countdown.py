@@ -80,6 +80,13 @@ def main():
         if path.name not in expected:
             path.unlink()
     (output / 'schedule.json').write_text(json.dumps(chosen, indent=2) + '\n')
+    # Xcode's script sandbox allows individually declared file reads/writes.
+    # The built extension uses the same output names for both identities.
+    (root / 'rotation-inputs.xcfilelist').write_text(''.join(
+        '$(PROJECT_DIR)/TopShelf/Countdown/' + name + '\n' for name in sorted(expected)))
+    (root / 'rotation-outputs.xcfilelist').write_text(''.join(
+        '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Rotation/' + name + '\n'
+        for name in sorted(expected) if name.startswith('Banner-')))
     print(f'{len(expected)} JPEGs for {sum(map(len, groups))} originals, {sum((output / f).stat().st_size for f in expected)/1024/1024:.1f} MiB')
 
 

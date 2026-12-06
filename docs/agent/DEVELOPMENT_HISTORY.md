@@ -2168,3 +2168,11 @@ long-profile/fallback path. CI verifies the complete daily sets and rejects the
 other identity's artwork. No change to the existing develop workflow or the
 unreleased 2.23.0 marketing version. The user's reported restart recovery is
 confirmed; rotation requires fresh TV observation after publication.
+
+CI build 78.1 failed in the new artwork copy phase: Xcode's user-script sandbox
+allowed the input directory but denied reading an individual JPEG. Keep the
+sandbox enabled. Generate explicit input/output `.xcfilelist` entries for all
+source files and the 57 output files. Use channel-independent names in the
+built Rotation directory, and compare packaged bytes against the correct
+identity's source artwork in CI. A local copy check of both identities confirms
+57 exact matching images per package. Await the new CI build.

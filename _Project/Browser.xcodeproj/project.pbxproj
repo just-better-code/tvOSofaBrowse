@@ -609,13 +609,19 @@
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = ();
+			inputFileListPaths = (
+				"$(PROJECT_DIR)/TopShelf/rotation-inputs.xcfilelist",
+			);
 			inputPaths = (
 				"$(PROJECT_DIR)/TopShelf/Countdown",
 				"$(PROJECT_DIR)/../scripts/package-top-shelf.sh",
 			);
 			name = "Package Top Shelf rotation";
+			outputFileListPaths = (
+				"$(PROJECT_DIR)/TopShelf/rotation-outputs.xcfilelist",
+			);
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Countdown",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Rotation",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

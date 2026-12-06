@@ -79,14 +79,17 @@ def verify(path, expected, test_build=None):
         if (extension.get("TopShelfAppIconName") != icon
                 or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
             raise ValueError("Top Shelf artwork does not match the app identity")
-        rotation_prefix = extension_prefix + "Countdown/"
+        rotation_prefix = extension_prefix + "Rotation/"
         rotation = {}
         for name in names:
             if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):
                 continue
-            match = re.fullmatch(rf"{banner}-(unknown|[0-7])-(\d{{2}})\.jpg", name[len(rotation_prefix):])
+            match = re.fullmatch(r"Banner-(unknown|[0-7])-(\d{2})\.jpg", name[len(rotation_prefix):])
             if not match or ipa.getinfo(name).file_size == 0:
                 raise ValueError("Unexpected Top Shelf rotation artwork or app identity")
+            original = ROOT / "_Project/TopShelf/Countdown" / f"{banner}-{match[1]}-{match[2]}.jpg"
+            if ipa.read(name) != original.read_bytes():
+                raise ValueError("Top Shelf rotation image does not match the selected app identity")
             rotation.setdefault(match[1], set()).add(int(match[2]))
         themes = rotation.get("unknown", set())
         if (not 3 <= len(themes) <= 8 or themes != set(range(1, len(themes) + 1))

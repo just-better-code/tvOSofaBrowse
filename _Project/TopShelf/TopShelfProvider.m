@@ -33,8 +33,8 @@ static NSString *BannerResource(void) {
 
 static NSArray<NSURL *> *BundledBannerURLs(NSString *slot) {
     NSBundle *bundle = NSBundle.mainBundle;
-    NSString *prefix = [NSString stringWithFormat:@"%@-%@-", BannerResource(), slot];
-    NSArray<NSURL *> *urls = [bundle URLsForResourcesWithExtension:@"jpg" subdirectory:@"Countdown"];
+    NSString *prefix = [NSString stringWithFormat:@"Banner-%@-", slot];
+    NSArray<NSURL *> *urls = [bundle URLsForResourcesWithExtension:@"jpg" subdirectory:@"Rotation"];
     NSMutableArray<NSURL *> *selected = [NSMutableArray array];
     for (NSURL *url in urls) {
         if ([url.lastPathComponent hasPrefix:prefix]) [selected addObject:url];
