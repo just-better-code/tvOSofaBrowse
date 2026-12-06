@@ -10,11 +10,11 @@
       "localizedDescription": "Automatic PR test builds, installed separately from stable.",
       "versions": [
         {
-          "version": "2.23.0",
-          "buildVersion": "79.1",
-          "date": "2026-12-06T00:20:29Z",
-          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-26-47586971666-1/tvOSofaBrowse-test-2.23.0-79.1-unsigned.ipa",
-          "size": 39794354
+          "version": "2.22.6",
+          "buildVersion": "80.1",
+          "date": "2026-12-06T00:28:07Z",
+          "downloadURL": "https://github.com/just-better-code/tvOSofaBrowse/releases/download/test-pr-26-47587590988-1/tvOSofaBrowse-test-2.22.6-80.1-unsigned.ipa",
+          "size": 39794352
         }
       ]
     }
@@ -22,9 +22,9 @@
   "_tvOSofaBrowse": {
     "channel": "develop",
     "pullRequest": 26,
-    "commit": "bbcd1d45a73a70eb54e0d242426c6c89ca232c01",
-    "headCommit": "72d037862de8184300036c0024474cad6ad0961c",
-    "runNumber": 79,
+    "commit": "bc43ff228d6fbbd527ae9f3b8e83e771ad234d90",
+    "headCommit": "1ac3f8514585d60e2ec0c16121c244223cfd2deb",
+    "runNumber": 80,
     "runAttempt": 1,
     "publicationAttempt": 1
   }
