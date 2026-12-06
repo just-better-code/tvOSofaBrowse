@@ -2137,3 +2137,34 @@ seven-day profiles: use bundled pre-rendered banner variants selected from the
 installed expiry. Fall back to the bundled base artwork if no countdown can be
 rendered. Give the inset item a display action which opens the app without
 changing its active tab. Actual cause and on-device resolution remain unverified.
+
+### Confirm the Top Shelf launch failure on-device
+
+After 77.1 was published, the user reports the banner is absent. Inspect the
+published unsigned IPA against Apple's official sample and the atvloadly install
+log: artwork and extension metadata are present, and the extension is signed
+with the correct installed-app identifier prefix. With explicit permission,
+connect to the TV via the existing atvloadly RemotePairing record and
+pymobiledevice3 userspace RSD, and capture system logs when the user focuses the
+beta icon. HeadBoard attempts to fetch; PlugInKit returns Code 4 because the
+registered extension bundle path does not exist. InstallationProxy confirms
+that path belongs outside the current 77.1 app bundle. This is concrete evidence
+of stale system extension registration. Save the working read-only diagnostic
+workflow in the local `apple-tv-syslog` skill. No new implementation, package,
+restart or reinstall was performed. See [the plan](plans/top-shelf-signing.md).
+
+### Rotate seven themed Top Shelf banners
+
+The user confirms a system restart restored the banner on 77.1 and supplies
+33 original images (77.0 MiB) in seven theme groups. Generate the inset artwork
+at 1940 × 692, one image per theme per countdown day, with every source represented
+across the seven valid countdown states. Bake matching day and BETA capsules
+into compressed JPEGs; avoid runtime compositing for normal Personal Team
+profiles. The no-profile set retains seven images without a day count. Use the
+system's inset rotation rather than an app timer. The extension build phase
+copies only the selected app identity's 57 images (12.23 MiB stable, 12.28 MiB
+beta in the local copy check); include both base banners for the existing
+long-profile/fallback path. CI verifies the complete daily sets and rejects the
+other identity's artwork. No change to the existing develop workflow or the
+unreleased 2.23.0 marketing version. The user's reported restart recovery is
+confirmed; rotation requires fresh TV observation after publication.

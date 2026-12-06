@@ -44,3 +44,75 @@ artwork changes. Choose by actual remaining days. Return base art when expiry
 cannot be determined. Add a display action using the containing app's registered
 URL scheme. CI verifies the embedded variant files; actual Home Screen and
 expiry rendering require a fresh device observation.
+
+## Apple reference and published-package evidence
+
+After the user reported no background on 77.1, stop speculative changes. Apple's
+[official sample](https://developer.apple.com/documentation/tvservices/building-a-full-screen-top-shelf-extension)
+uses `com.apple.tv-top-shelf`, a `TVTopShelfContentProvider` subclass, app-embedded
+JPEG URLs (even the same image for both scale traits), actions and a content
+object. The [inset HIG](https://developer.apple.com/design/human-interface-guidelines/top-shelf)
+specifies 1940 × 692 source artwork at 1x and a 1740 × 560 unfocused region;
+three to eight images are recommended, not stated as mandatory. Static fallback
+wide artwork is 2320 × 720 at 1x. The [brand asset format](https://developer.apple.com/library/archive/documentation/Xcode/Reference/xcode_ref-Asset_Catalog_Format/BrandAssetsType.html)
+uses `top-shelf-image` and `top-shelf-image-wide` roles.
+
+Downloaded and inspected the actual unsigned 77.1 release asset. Host Info.plist
+contains `TVTopShelfImage` with `TVTopShelfPrimaryImage = Top Shelf Image` and
+`TVTopShelfPrimaryImageWide = Top Shelf Image Wide-1`; Assets.car contains those
+names and the banner filenames. The nested extension contains the expected
+identifier `org.example.tvosofabrowse.test.topshelf`, executable and
+`TopShelfProvider` class/method symbols, extension point, beta artwork name,
+all sixteen countdown JPEGs, and the two base banners. The unsigned package
+therefore contains the expected resources and metadata. This does not establish
+registration or execution of the extension after re-signing. Apple's sample has
+additional recommended InfoDictionaryVersion metadata; no evidence that its
+absence explains the symptom. The user must confirm the app is in the top row,
+other apps' Top Shelf works, and whether atvloadly retained and signed the
+extension; inspect a sanitized install log and actual device extension/system
+log before changing code. No further implementation or push in this stage.
+
+User supplied the atvloadly installation log for the test app. It shows the
+extension and its own provisioning profile retained, signing of its executable
+and image files, a second nested signing pass preserving existing entitlements,
+and successful installation. The extension's effective identifier has the
+installed app's effective identifier as its prefix, followed by `.topshelf`.
+No extension-signing error was logged. These facts exclude stripping and the
+identifier-prefix mismatch but do not establish runtime extension launch.
+Next: authorized Apple TV system-log observation while focusing the app icon;
+no personal signing values or raw logs belong in the repository.
+
+Authorized physical-TV observation on 77.1 (tvOS 27.2) confirmed the cause:
+HeadBoard called the registered Top Shelf extension, but PlugInKit (`pkd`)
+reported `failed to init PKBundle ... No such file or directory`, then Code 4
+`cannot obtain executable path for plug-in`. A targeted InstallationProxy
+lookup confirmed the installed app is 2.23.0 build 77.1, and the failed extension
+path points outside the current installed app bundle. The stale registered path,
+not JPEG size, rendering memory, or the countdown provider, prevented its launch.
+The user authorized read-only diagnostics. No app uninstall, reinstall, restart,
+code change or push was performed. Next try a user-authorized system restart,
+then repeat focused log observation if needed; preserve app data.
+
+Reusable local skill: `.codex/skills/apple-tv-syslog/SKILL.md` and
+`scripts/capture.py` inside that skill directory. Validated the capture route
+with the existing atvloadly RemotePairing record (in memory, never exported),
+`pymobiledevice3` 11.59.0 userspace RSD, OsTraceService and InstallationProxy.
+Ordinary network idevicesyslog returned zero devices. No raw log or personal
+identifier is committed.
+
+## Rotation artwork — 2026-12-06
+
+User reports restart restored the background on 77.1. They supply 33 images in
+seven theme folders (77.0 MiB). Use Apple-recommended inset rotation of seven
+items (one per theme); cycle the selected artwork across countdown days 7–1 so
+all 33 appear over the full seven-day cycle, without rendering or loading all
+images inside the extension. The no-profile slot has seven unnumbered banners;
+longer profiles retain the existing single-image dynamic countdown. The source
+PNG files remain in the user's local directory. Regenerate the compressed
+1940 × 692 JPEG sets with `python3 scripts/generate-top-shelf-countdown.py
+--source-dir PATH_TO_THEMED_IMAGE_FOLDERS`. The manifest records the daily
+selection; the build phase packs only the selected identity's files and CI
+checks completeness. Local copy check: 57 images / 12.23 MiB stable and
+57 / 12.28 MiB beta, no opposite-identity copies. Verify CI publication, then
+observe automatic rotation and consistent day/BETA labels on the TV. Restart
+if the same stale PlugInKit path recurs; no uninstall required.

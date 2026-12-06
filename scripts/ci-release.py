@@ -79,9 +79,20 @@ def verify(path, expected, test_build=None):
         if (extension.get("TopShelfAppIconName") != icon
                 or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
             raise ValueError("Top Shelf artwork does not match the app identity")
-        for days in range(8):
-            if ipa.getinfo(extension_prefix + f"Countdown/{banner}-{days}.jpg").file_size == 0:
-                raise ValueError("Missing Top Shelf countdown artwork")
+        rotation_prefix = extension_prefix + "Countdown/"
+        rotation = {}
+        for name in names:
+            if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):
+                continue
+            match = re.fullmatch(rf"{banner}-(unknown|[0-7])-(\d{{2}})\.jpg", name[len(rotation_prefix):])
+            if not match or ipa.getinfo(name).file_size == 0:
+                raise ValueError("Unexpected Top Shelf rotation artwork or app identity")
+            rotation.setdefault(match[1], set()).add(int(match[2]))
+        themes = rotation.get("unknown", set())
+        if (not 3 <= len(themes) <= 8 or themes != set(range(1, len(themes) + 1))
+                or rotation.get("0") != {1}
+                or any(rotation.get(str(days)) != themes for days in range(1, 8))):
+            raise ValueError("Incomplete Top Shelf daily rotation")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",

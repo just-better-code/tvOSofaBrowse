@@ -31,18 +31,23 @@ static NSString *BannerResource(void) {
     return [iconName hasPrefix:@"Beta "] ? @"BannerBeta" : @"Banner";
 }
 
-static NSURL *BannerURL(NSString *label, NSInteger days) {
+static NSArray<NSURL *> *BundledBannerURLs(NSString *slot) {
+    NSBundle *bundle = NSBundle.mainBundle;
+    NSString *prefix = [NSString stringWithFormat:@"%@-%@-", BannerResource(), slot];
+    NSArray<NSURL *> *urls = [bundle URLsForResourcesWithExtension:@"jpg" subdirectory:@"Countdown"];
+    NSMutableArray<NSURL *> *selected = [NSMutableArray array];
+    for (NSURL *url in urls) {
+        if ([url.lastPathComponent hasPrefix:prefix]) [selected addObject:url];
+    }
+    [selected sortUsingComparator:^NSComparisonResult(NSURL *left, NSURL *right) {
+        return [left.lastPathComponent compare:right.lastPathComponent];
+    }];
+    return selected;
+}
+
+static NSURL *LongProfileBannerURL(NSString *label) {
     NSBundle *bundle = NSBundle.mainBundle;
     NSString *resource = BannerResource();
-    NSURL *base = [bundle URLForResource:resource withExtension:@"jpg"];
-    if (!label) return base;
-    // Personal Team signing is valid for seven days. Use bundled images for this
-    // entire range so the extension does not decode, composite or write a JPEG.
-    if (days >= 0 && days <= 7) {
-        NSString *name = [NSString stringWithFormat:@"%@-%ld", resource, (long)days];
-        NSURL *bundled = [bundle URLForResource:name withExtension:@"jpg" subdirectory:@"Countdown"];
-        return bundled ?: base;
-    }
     // Longer profiles retain the dynamic rendering path.
     NSString *path = [bundle pathForResource:resource ofType:@"jpg"];
     UIImage *banner = path ? [UIImage imageWithContentsOfFile:path] : nil;
@@ -105,27 +110,41 @@ static NSURL *BannerURL(NSString *label, NSInteger days) {
     const NSTimeInterval day = 86400;
     NSInteger days = remaining > 0 ? (NSInteger)ceil(remaining / day) : 0;
     NSString *label = !expiry ? nil : days == 0 ? @"EXPIRED" : remaining <= day ? @"<1 DAY" : [NSString stringWithFormat:@"%ld DAYS", (long)days];
-    NSURL *image = BannerURL(label, days);
-    if (!image) {
-        label = nil;
-        image = BannerURL(nil, 0);
+    NSArray<NSURL *> *images = nil;
+    if (days <= 7) {
+        // Seven themed banners for the current Personal Team countdown state.
+        // The system owns their automatic inset-banner rotation.
+        NSString *slot = expiry ? [NSString stringWithFormat:@"%ld", (long)days] : @"unknown";
+        images = BundledBannerURLs(slot);
+    } else {
+        NSURL *image = LongProfileBannerURL(label);
+        if (image) images = @[image];
     }
-    if (!image) { completionHandler(nil); return; }
-    NSString *identifier = [NSString stringWithFormat:@"signing-countdown-%@", label ?: @"unknown"];
-    TVTopShelfItem *item = [[TVTopShelfItem alloc] initWithIdentifier:identifier];
-    item.title = label ? [NSString stringWithFormat:@"tvOSofaBrowse — %@", label] : @"tvOSofaBrowse";
+    if (!images.count) {
+        label = nil;
+        images = BundledBannerURLs(@"unknown");
+    }
+    if (!images.count) { completionHandler(nil); return; }
     NSBundle *appBundle = [NSBundle bundleWithURL:appURL];
     NSArray *urlTypes = [appBundle objectForInfoDictionaryKey:@"CFBundleURLTypes"];
     NSString *scheme = [urlTypes.firstObject[@"CFBundleURLSchemes"] firstObject];
+    TVTopShelfAction *action = nil;
     if (scheme.length) {
         NSURL *launchURL = [NSURL URLWithString:[scheme stringByAppendingString:@"://top-shelf"]];
-        if (launchURL) item.displayAction = [[TVTopShelfAction alloc] initWithURL:launchURL];
+        if (launchURL) action = [[TVTopShelfAction alloc] initWithURL:launchURL];
     }
-    [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale1x];
-    [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale2x];
-    // Expire the cached item when its displayed number changes. The system decides
-    // when to load replacements; the static banner remains available if it does not.
-    if (days > 0) item.expirationDate = [expiry dateByAddingTimeInterval:-(days - 1) * day];
-    completionHandler([[TVTopShelfInsetContent alloc] initWithItems:@[item]]);
+    NSMutableArray<TVTopShelfItem *> *items = [NSMutableArray arrayWithCapacity:images.count];
+    for (NSURL *image in images) {
+        NSString *identifier = [NSString stringWithFormat:@"signing-countdown-%@", image.lastPathComponent];
+        TVTopShelfItem *item = [[TVTopShelfItem alloc] initWithIdentifier:identifier];
+        item.title = label ? [NSString stringWithFormat:@"tvOSofaBrowse — %@", label] : @"tvOSofaBrowse";
+        item.displayAction = action;
+        [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale1x];
+        [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale2x];
+        // Expire the set at the next countdown boundary; tvOS owns reload timing.
+        if (label && days > 0) item.expirationDate = [expiry dateByAddingTimeInterval:-(days - 1) * day];
+        [items addObject:item];
+    }
+    completionHandler([[TVTopShelfInsetContent alloc] initWithItems:items]);
 }
 @end

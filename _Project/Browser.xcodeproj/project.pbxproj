@@ -84,7 +84,6 @@
 		705E1F000000000000000006 /* TVServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000F; };
 		705E1F000000000000000007 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9675E1FE20857AEF00A4A84A; };
 		705E1F000000000000000008 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9675E1FB20855F6500A4A84A; };
-		705E1F000000000000000009 /* Countdown in Resources */ = {isa = PBXBuildFile; fileRef = 705E1F000000000000000010; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -522,7 +521,7 @@
 		705E1F000000000000000017 /* TopShelf */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 705E1F000000000000000018;
-			buildPhases = (705E1F000000000000000019, 705E1F000000000000000015, 705E1F00000000000000001A, );
+			buildPhases = (705E1F000000000000000019, 705E1F000000000000000015, 705E1F00000000000000001A, 705E1F000000000000000011, );
 			buildRules = ();
 			dependencies = ();
 			name = TopShelf;
@@ -601,10 +600,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (705E1F000000000000000003, 705E1F000000000000000004, 705E1F000000000000000009, ); runOnlyForDeploymentPostprocessing = 0; };
+		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (705E1F000000000000000003, 705E1F000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		705E1F000000000000000011 /* Package Top Shelf rotation */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = (
+				"$(PROJECT_DIR)/TopShelf/Countdown",
+				"$(PROJECT_DIR)/../scripts/package-top-shelf.sh",
+			);
+			name = "Package Top Shelf rotation";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Countdown",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$PROJECT_DIR/../scripts/package-top-shelf.sh\"\n";
+		};
 		9693F8451BF5A99E00077BAB /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;

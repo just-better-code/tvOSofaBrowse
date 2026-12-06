@@ -6,7 +6,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Added
 
-- Show the browser logo and remaining provisioning days in Top Shelf when the app is focused in the Apple TV Home Screen's top row ([Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
+- Show rotating themed browser artwork and remaining provisioning days in Top Shelf when the app is focused in the Apple TV Home Screen's top row ([Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
 
 ## 2.22.5 - 2026-11-29
 
