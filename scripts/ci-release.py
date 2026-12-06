@@ -60,6 +60,42 @@ def verify(path, expected, test_build=None):
             raise ValueError("App executable must be an arm64 Mach-O")
         if not stat.S_IMODE(ipa.getinfo(prefix + executable).external_attr >> 16) & 0o111:
             raise ValueError("App executable permissions were lost")
+        extension_prefix = prefix + "PlugIns/TopShelf.appex/"
+        extension = plistlib.loads(ipa.read(extension_prefix + "Info.plist"))
+        if (extension.get("CFBundleIdentifier") != info["CFBundleIdentifier"] + ".topshelf"
+                or extension.get("CFBundleShortVersionString") != expected
+                or extension.get("CFBundleVersion") != info["CFBundleVersion"]
+                or extension.get("CFBundleSupportedPlatforms") != ["AppleTVOS"]
+                or extension.get("CFBundlePackageType") != "XPC!"
+                or extension.get("NSExtension", {}).get("NSExtensionPointIdentifier") != "com.apple.tv-top-shelf"):
+            raise ValueError("Top Shelf extension identity, version or platform does not match the app")
+        extension_binary = ipa.read(extension_prefix + "TopShelf")
+        if len(extension_binary) < 32 or struct.unpack_from("<II", extension_binary) != (0xFEEDFACF, 0x0100000C):
+            raise ValueError("Top Shelf extension must be an arm64 Mach-O")
+        if not stat.S_IMODE(ipa.getinfo(extension_prefix + "TopShelf").external_attr >> 16) & 0o111:
+            raise ValueError("Top Shelf executable permissions were lost")
+        banner = "BannerBeta" if test_build is not None else "Banner"
+        icon = "Beta App Icon & Top Shelf Image" if test_build is not None else "App Icon & Top Shelf Image"
+        if (extension.get("TopShelfAppIconName") != icon
+                or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
+            raise ValueError("Top Shelf artwork does not match the app identity")
+        rotation_prefix = extension_prefix + "Rotation/"
+        rotation = {}
+        for name in names:
+            if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):
+                continue
+            match = re.fullmatch(r"Banner-(unknown|[0-7])-(\d{2})\.jpg", name[len(rotation_prefix):])
+            if not match or ipa.getinfo(name).file_size == 0:
+                raise ValueError("Unexpected Top Shelf rotation artwork or app identity")
+            original = ROOT / "_Project/TopShelf/Countdown" / f"{banner}-{match[1]}-{match[2]}.jpg"
+            if ipa.read(name) != original.read_bytes():
+                raise ValueError("Top Shelf rotation image does not match the selected app identity")
+            rotation.setdefault(match[1], set()).add(int(match[2]))
+        themes = rotation.get("unknown", set())
+        if (not 3 <= len(themes) <= 8 or themes != set(range(1, len(themes) + 1))
+                or rotation.get("0") != {1}
+                or any(rotation.get(str(days)) != themes for days in range(1, 8))):
+            raise ValueError("Incomplete Top Shelf daily rotation")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",

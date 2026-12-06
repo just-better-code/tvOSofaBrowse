@@ -2090,3 +2090,89 @@ place stronger compression, persistence/cursor/VLC fixes and logging removal in
 User requested deleting SESSION_HANDOFF.md because the development log already
 serves continuation. Removed the file and index link. Its current state was
 already covered by history, backlog and delivery guides; no replacement created.
+
+## Top Shelf signing countdown — 2026-12-06 (2.23.0)
+
+User requests the existing compass logo in Top Shelf with a remaining-signing-days
+capsule at upper right, and a separate branch pushed for a user-created PR.
+Added the embedded TVServices inset provider, colored static fallback artwork,
+and the countdown rendered from the containing app's installed provisioning
+profile. It requests a refresh on app backgrounding and expires cached items at
+countdown boundaries. Existing torrent background scheduling remains unchanged.
+Moved signing/version settings to project scope so the extension inherits the
+app's local signing team and app identity with a `.topshelf` suffix. Develop CI
+passes the separate app base identifier and banner resource; package verification
+requires matching extension identity and version. Local artwork inspected; no
+Apple build, signing, or TV behavior verified. See [plan](plans/top-shelf-signing.md)
+for the remaining device and signing acceptance checks.
+
+### Replace the Top Shelf artwork
+
+User supplies a 1940 × 692 banner (tvOSofaBrowse wordmark, browsing and video
+artwork) and requests a BETA capsule at the upper left of the test app's banner.
+Use the supplied image for both app identities and adapt it to the static asset
+sizes. The beta artwork includes the left capsule; the live provisioning capsule
+remains generated on the right. Same in-development 2.23.0.
+
+### Keep the existing develop publishing workflow
+
+Build 74.1 compiled and passed IPA checks, but the newer banner commit superseded
+it before publication. Build 75.1 compiled and passed IPA checks as well; its
+publisher refused the workflow-changing PR, leaving the develop feed at 73.1.
+Restore `develop.yml` exactly to master. Retain the existing global CI
+`PRODUCT_BUNDLE_IDENTIFIER` and app-icon override. Signed builds append the
+extension suffix in the target's product identifier; unsigned builds append it
+in the extension plist, since the CLI override applies to both targets. Select
+banner art from the inherited icon name. Keep the package identity/version checks
+and existing publishing guards. The next CI run must confirm the unsigned
+extension plist and publication.
+
+### Reduce Top Shelf extension rendering work
+
+CI 76.1 compiled and published 2.23.0; the user reports three dots in the Home
+Screen banner area. Focused button text also appeared different, which the user
+attributes to TV settings. No button styling changes. Apple documents the
+extension's low memory limit, so eliminate image decoding/composition/writes for
+seven-day profiles: use bundled pre-rendered banner variants selected from the
+installed expiry. Fall back to the bundled base artwork if no countdown can be
+rendered. Give the inset item a display action which opens the app without
+changing its active tab. Actual cause and on-device resolution remain unverified.
+
+### Confirm the Top Shelf launch failure on-device
+
+After 77.1 was published, the user reports the banner is absent. Inspect the
+published unsigned IPA against Apple's official sample and the atvloadly install
+log: artwork and extension metadata are present, and the extension is signed
+with the correct installed-app identifier prefix. With explicit permission,
+connect to the TV via the existing atvloadly RemotePairing record and
+pymobiledevice3 userspace RSD, and capture system logs when the user focuses the
+beta icon. HeadBoard attempts to fetch; PlugInKit returns Code 4 because the
+registered extension bundle path does not exist. InstallationProxy confirms
+that path belongs outside the current 77.1 app bundle. This is concrete evidence
+of stale system extension registration. Save the working read-only diagnostic
+workflow in the local `apple-tv-syslog` skill. No new implementation, package,
+restart or reinstall was performed. See [the plan](plans/top-shelf-signing.md).
+
+### Rotate seven themed Top Shelf banners
+
+The user confirms a system restart restored the banner on 77.1 and supplies
+33 original images (77.0 MiB) in seven theme groups. Generate the inset artwork
+at 1940 × 692, one image per theme per countdown day, with every source represented
+across the seven valid countdown states. Bake matching day and BETA capsules
+into compressed JPEGs; avoid runtime compositing for normal Personal Team
+profiles. The no-profile set retains seven images without a day count. Use the
+system's inset rotation rather than an app timer. The extension build phase
+copies only the selected app identity's 57 images (12.23 MiB stable, 12.28 MiB
+beta in the local copy check); include both base banners for the existing
+long-profile/fallback path. CI verifies the complete daily sets and rejects the
+other identity's artwork. No change to the existing develop workflow or the
+unreleased 2.23.0 marketing version. The user's reported restart recovery is
+confirmed; rotation requires fresh TV observation after publication.
+
+CI build 78.1 failed in the new artwork copy phase: Xcode's user-script sandbox
+allowed the input directory but denied reading an individual JPEG. Keep the
+sandbox enabled. Generate explicit input/output `.xcfilelist` entries for all
+source files and the 57 output files. Use channel-independent names in the
+built Rotation directory, and compare packaged bytes against the correct
+identity's source artwork in CI. A local copy check of both identities confirms
+57 exact matching images per package. Await the new CI build.

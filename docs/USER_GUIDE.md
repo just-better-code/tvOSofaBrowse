@@ -13,6 +13,12 @@ Use a Siri Remote with a touch surface or touch-enabled clickpad. A button-only 
 
 Open the visual quick guide through **Menu → Tools → User Guide**. **Show this guide at launch** uses the same ON/OFF badge as the browser menu and controls whether it appears at startup.
 
+## Apple TV Home Screen
+
+Move the browser icon into the top row of the Home Screen. Focusing it displays a rotation of themed Top Shelf banners. The upper-right badge shows the remaining time on the installed provisioning profile in days, or **<1 DAY** during its final day. On a seven-day profile, each countdown day has a new set of seven themes; tvOS rotates the banners. The system controls when Top Shelf refreshes; returning from the browser requests an update. If the profile cannot be read, the rotation appears without a countdown.
+
+Keep the Top Shelf extension when signing the app. Installations without the extension still show the static logo banner. Re-signing the app updates the actual provisioning profile used for the countdown. If tvOS cannot load the banner after an in-place update, restart Apple TV; a stale PlugInKit path was observed and a restart restored the banner without removing the app.
+
 ## Siri Remote controls
 
 | Action | Control |
