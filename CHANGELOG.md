@@ -7,6 +7,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 ### Changed
 
 - Move the remaining provisioning-days indicator from Top Shelf artwork to the browser menu footer alongside the installed version and build ([User Guide](docs/USER_GUIDE.md#apple-tv-home-screen)).
+- Select eight different banners at random from the full artwork collection whenever tvOS requests Top Shelf content ([Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
 
 ## 2.22.6 - 2026-12-06
 

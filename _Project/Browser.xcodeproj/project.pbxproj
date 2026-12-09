@@ -227,7 +227,7 @@
 		705E1F00000000000000000D /* BannerBeta.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = BannerBeta.jpg; sourceTree = "<group>"; };
 		705E1F00000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		705E1F00000000000000000F /* TVServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = TVServices.framework; path = System/Library/Frameworks/TVServices.framework; sourceTree = SDKROOT; };
-		705E1F000000000000000010 /* Countdown */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Countdown; sourceTree = "<group>"; };
+		705E1F000000000000000010 /* Artwork */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Artwork; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -615,7 +615,7 @@
 				"$(PROJECT_DIR)/TopShelf/rotation-inputs.xcfilelist",
 			);
 			inputPaths = (
-				"$(PROJECT_DIR)/TopShelf/Countdown",
+				"$(PROJECT_DIR)/TopShelf/Artwork",
 				"$(PROJECT_DIR)/../scripts/package-top-shelf.sh",
 			);
 			name = "Package Top Shelf rotation";
@@ -623,7 +623,7 @@
 				"$(PROJECT_DIR)/TopShelf/rotation-outputs.xcfilelist",
 			);
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Rotation",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Artwork",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

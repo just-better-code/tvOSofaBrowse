@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build compressed daily Top Shelf rotations from themed artwork folders."""
+"""Build one compressed Top Shelf banner per original and app identity."""
 
 import argparse
 import json
@@ -35,23 +35,19 @@ def main():
     parser.add_argument("--font", default="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent / "_Project/TopShelf"
-    output = root / "Countdown"
+    output = root / "Artwork"
     output.mkdir(exist_ok=True)
     font = ImageFont.truetype(args.font, 34)
     groups = [sorted(p for p in folder.iterdir() if p.suffix.lower() in {'.png', '.jpg', '.jpeg'})
               for folder in sorted(args.source_dir.iterdir()) if folder.is_dir()]
-    if not 3 <= len(groups) <= 8 or any(not 1 <= len(group) <= 7 for group in groups):
-        raise ValueError('Use 3–8 nonempty theme folders, each containing at most seven images')
+    if not groups or any(not group for group in groups) or sum(map(len, groups)) < 8:
+        raise ValueError('Use nonempty theme folders containing at least eight images in total')
     chosen = {}
     expected = set()
-    # Each theme contributes one image per day. Every source appears at least once
-    # over the seven countdown states. Missing-profile previews use the first set.
-    for slot in ['unknown', *map(str, range(1, 8))]:
-        index = 0 if slot == 'unknown' else 7 - int(slot)
-        chosen[slot] = []
-        for theme, group in enumerate(groups, 1):
-            source = group[index % len(group)]
-            chosen[slot].append(source.name)
+    for theme, group in enumerate(groups, 1):
+        for index, source in enumerate(group, 1):
+            key = f'{theme:02d}-{index:02d}'
+            chosen[key] = source.name
             with Image.open(source) as original:
                 base = ImageOps.fit(original.convert('RGB'), SIZE, method=Image.Resampling.LANCZOS)
             for resource in ('Banner', 'BannerBeta'):
@@ -61,27 +57,21 @@ def main():
                     # directly under the top edge; keep the badge below the mark.
                     y = 192 if source.stem.endswith(('anime_01', 'anime_04')) else 94
                     capsule(image, 'BETA', font, '#FFC341', '#FFE08C', '#36216E', y)
-                path = output / f'{resource}-{slot}-{theme:02d}.jpg'
+                path = output / f'{resource}-{key}.jpg'
                 save(image, path)
                 expected.add(path.name)
-    # Expired profiles can still return one banner if the extension is callable.
-    for resource in ('Banner', 'BannerBeta'):
-        with Image.open(root / (resource + '.jpg')) as original:
-            image = original.convert('RGB')
-        path = output / f'{resource}-0-01.jpg'
-        save(image, path)
-        expected.add(path.name)
     # Remove generated variants from the previous layout only after completion.
     for path in output.glob('Banner*.jpg'):
         if path.name not in expected:
             path.unlink()
-    (output / 'schedule.json').write_text(json.dumps(chosen, indent=2) + '\n')
+    (output / 'schedule.json').unlink(missing_ok=True)
+    (output / 'catalog.json').write_text(json.dumps(chosen, indent=2) + '\n')
     # Xcode's script sandbox allows individually declared file reads/writes.
     # The built extension uses the same output names for both identities.
     (root / 'rotation-inputs.xcfilelist').write_text(''.join(
-        '$(PROJECT_DIR)/TopShelf/Countdown/' + name + '\n' for name in sorted(expected)))
+        '$(PROJECT_DIR)/TopShelf/Artwork/' + name + '\n' for name in sorted(expected)))
     (root / 'rotation-outputs.xcfilelist').write_text(''.join(
-        '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Rotation/' + name + '\n'
+        '$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Artwork/' + name + '\n'
         for name in sorted(expected) if name.startswith('Banner-')))
     print(f'{len(expected)} JPEGs for {sum(map(len, groups))} originals, {sum((output / f).stat().st_size for f in expected)/1024/1024:.1f} MiB')
 

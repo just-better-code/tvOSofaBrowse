@@ -1,29 +1,19 @@
 #import <TVServices/TVServices.h>
-#import "../Browser/BrowserProvisioningProfile.h"
+#import <stdlib.h>
 
-static NSString *BannerResource(void) {
-    NSBundle *bundle = NSBundle.mainBundle;
-    NSString *iconName = [bundle objectForInfoDictionaryKey:@"TopShelfAppIconName"];
-    return [iconName hasPrefix:@"Beta "] ? @"BannerBeta" : @"Banner";
-}
-
-static NSArray<NSURL *> *BundledBannerURLs(NSString *slot) {
-    NSBundle *bundle = NSBundle.mainBundle;
-    NSString *prefix = [NSString stringWithFormat:@"Banner-%@-", slot];
-    NSArray<NSURL *> *urls = [bundle URLsForResourcesWithExtension:@"jpg" subdirectory:@"Rotation"];
-    NSMutableArray<NSURL *> *selected = [NSMutableArray array];
+static NSArray<NSURL *> *RandomBannerURLs(void) {
+    NSArray<NSURL *> *urls = [NSBundle.mainBundle URLsForResourcesWithExtension:@"jpg" subdirectory:@"Artwork"];
+    NSMutableArray<NSURL *> *available = [NSMutableArray array];
     for (NSURL *url in urls) {
-        if ([url.lastPathComponent hasPrefix:prefix]) [selected addObject:url];
+        if ([url.lastPathComponent hasPrefix:@"Banner-"]) [available addObject:url];
     }
-    [selected sortUsingComparator:^NSComparisonResult(NSURL *left, NSURL *right) {
-        return [left.lastPathComponent compare:right.lastPathComponent];
-    }];
-    return selected;
-}
-
-static NSURL *LongProfileBannerURL(void) {
-    // Longer profiles use the bundled banner without any runtime rendering.
-    return [NSBundle.mainBundle URLForResource:BannerResource() withExtension:@"jpg"];
+    // Partial Fisher-Yates shuffle: eight distinct originals, in random order.
+    NSUInteger count = MIN(available.count, 8u);
+    for (NSUInteger i = 0; i < count; i++) {
+        NSUInteger j = i + arc4random_uniform((uint32_t)(available.count - i));
+        [available exchangeObjectAtIndex:i withObjectAtIndex:j];
+    }
+    return [available subarrayWithRange:NSMakeRange(0, count)];
 }
 
 @interface TopShelfProvider : TVTopShelfContentProvider
@@ -31,26 +21,11 @@ static NSURL *LongProfileBannerURL(void) {
 
 @implementation TopShelfProvider
 - (void)loadTopShelfContentWithCompletionHandler:(void (^)(id<TVTopShelfContent>))completionHandler {
-    // Use the containing app's actual provisioning expiry to select the daily
-    // rotation, without displaying signing information on the artwork.
-    NSURL *appURL = NSBundle.mainBundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
-    NSDate *expiry = BrowserProvisioningExpiry(appURL);
-    NSInteger days = BrowserProvisioningRemainingDays(expiry);
-    NSArray<NSURL *> *images = nil;
-    if (days <= 7) {
-        // Seven themed banners for the current Personal Team countdown state.
-        // The system owns their automatic inset-banner rotation.
-        NSString *slot = expiry ? [NSString stringWithFormat:@"%ld", (long)days] : @"unknown";
-        images = BundledBannerURLs(slot);
-    } else {
-        NSURL *image = LongProfileBannerURL();
-        if (image) images = @[image];
-    }
-    if (!images.count) {
-        expiry = nil;
-        images = BundledBannerURLs(@"unknown");
-    }
+    // tvOS requests content when needed; each provider invocation selects a
+    // new random set. The Home Screen controls caching and refresh timing.
+    NSArray<NSURL *> *images = RandomBannerURLs();
     if (!images.count) { completionHandler(nil); return; }
+    NSURL *appURL = NSBundle.mainBundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
     NSBundle *appBundle = [NSBundle bundleWithURL:appURL];
     NSArray *urlTypes = [appBundle objectForInfoDictionaryKey:@"CFBundleURLTypes"];
     NSString *scheme = [urlTypes.firstObject[@"CFBundleURLSchemes"] firstObject];
@@ -61,14 +36,12 @@ static NSURL *LongProfileBannerURL(void) {
     }
     NSMutableArray<TVTopShelfItem *> *items = [NSMutableArray arrayWithCapacity:images.count];
     for (NSURL *image in images) {
-        NSString *identifier = [NSString stringWithFormat:@"themed-banner-%@", image.lastPathComponent];
+        NSString *identifier = [NSString stringWithFormat:@"artwork-%@", image.lastPathComponent];
         TVTopShelfItem *item = [[TVTopShelfItem alloc] initWithIdentifier:identifier];
         item.title = @"tvOSofaBrowse";
         item.displayAction = action;
         [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale1x];
         [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale2x];
-        // Expire the set at the next countdown boundary; tvOS owns reload timing.
-        if (expiry && days > 0) item.expirationDate = [expiry dateByAddingTimeInterval:-(days - 1) * BrowserProvisioningDay];
         [items addObject:item];
     }
     completionHandler([[TVTopShelfInsetContent alloc] initWithItems:items]);

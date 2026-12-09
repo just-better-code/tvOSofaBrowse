@@ -1,5 +1,10 @@
 # Top Shelf signing countdown
 
+The original acceptance criteria and evidence below describe the 2.22.6
+implementation. As of 2.22.7, signing status is in the browser menu footer and
+Top Shelf selects eight random banners per system content request, independent
+of signing expiry. See the development history for the replacement behavior.
+
 ## Acceptance criteria
 
 - Focusing the app in the Apple TV Home Screen's top row displays one wide banner with the supplied tvOSofaBrowse artwork.
@@ -119,3 +124,14 @@ if the same stale PlugInKit path recurs; no uninstall required.
 
 User selected 2.22.6 for the completed Top Shelf feature; earlier 2.23.0 beta
 labels in the evidence remain unchanged. The next publication uses 2.22.6.
+
+## Random artwork rotation — 2026-12-09
+
+The catalog contains one compressed variant per original and app identity,
+under `_Project/TopShelf/Artwork/`. Regenerate it with
+`python3 scripts/generate-top-shelf-rotation.py --source-dir PATH_TO_THEMED_IMAGE_FOLDERS`.
+The manifest, Xcode input/output lists and IPA verifier follow the catalog.
+The extension samples eight distinct image URLs on each public content callback;
+tvOS owns caching and automatic scrolling. No focus-trigger workaround or
+forced refresh loop. Observe on-device rotation and the relocated signing label
+when a build is requested.

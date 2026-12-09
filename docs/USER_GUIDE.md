@@ -15,11 +15,11 @@ Open the visual quick guide through **Menu → Tools → User Guide**. **Show th
 
 ## Apple TV Home Screen
 
-Move the browser icon into the top row of the Home Screen. Focusing it displays a rotation of themed Top Shelf banners. On a seven-day profile, each countdown day has a new set of seven themes; tvOS rotates the banners. The system controls when Top Shelf refreshes; returning from the browser requests an update. If the profile cannot be read, the first themed set appears.
+Move the browser icon into the top row of the Home Screen. Focusing it displays a rotation of eight randomly selected themed Top Shelf banners from the bundled collection of 33. A new random selection is made whenever tvOS requests Top Shelf content, independently of the signing expiry. The system controls when content refreshes and may reuse the existing set when focus returns; returning from the browser requests an update.
 
 The browser menu shows the installed version and build on the left of its bottom row and the remaining signing days on the right. It reads the installed provisioning profile whenever the menu opens; **Signing: <1 day** indicates the last day, **Signing: expired** indicates an expired profile and **Signing: —** indicates that the profile is unavailable.
 
-Keep the Top Shelf extension when signing the app. Installations without the extension still show the static logo banner. Re-signing the app updates the actual provisioning profile used to select the daily artwork. If tvOS cannot load the banner after an in-place update, restart Apple TV; a stale PlugInKit path was observed and a restart restored the banner without removing the app.
+Keep the Top Shelf extension when signing the app. Installations without the extension still show the static logo banner. Re-signing the app updates the actual provisioning profile used by the menu’s signing indicator. If tvOS cannot load the banner after an in-place update, restart Apple TV; a stale PlugInKit path was observed and a restart restored the banner without removing the app.
 
 ## Siri Remote controls
 
