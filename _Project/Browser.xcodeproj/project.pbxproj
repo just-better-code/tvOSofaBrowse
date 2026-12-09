@@ -166,6 +166,7 @@
 		A1B49A9A2D700060001D58A1 /* BrowserFavoriteEditorViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserFavoriteEditorViewController.m; sourceTree = "<group>"; };
 		A1B49A9C2D700070001D58A1 /* BrowserHistoryViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserHistoryViewController.h; sourceTree = "<group>"; };
 		A1B49A9D2D700070001D58A1 /* BrowserHistoryViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserHistoryViewController.m; sourceTree = "<group>"; };
+		705E1F00000000000000001D /* BrowserProvisioningProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserProvisioningProfile.h; sourceTree = "<group>"; };
 		A1B49A9F2D700080001D58A1 /* BrowserHistoryStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserHistoryStore.h; sourceTree = "<group>"; };
 		A1B49AA02D700080001D58A1 /* BrowserHistoryStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserHistoryStore.m; sourceTree = "<group>"; };
 		C0D3A0010000000000000002 /* BrowserTorrentManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BrowserTorrentManager.mm; sourceTree = "<group>"; };
@@ -353,6 +354,7 @@
 				ADB500000000000000000001 /* BrowserAdBlockService.h */,
 				ADB500000000000000000002 /* BrowserAdBlockService.m */,
 				A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */,
+				705E1F00000000000000001D /* BrowserProvisioningProfile.h */,
 				A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */,
 				A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */,
 				A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */,

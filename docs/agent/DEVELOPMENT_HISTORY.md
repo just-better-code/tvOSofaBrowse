@@ -2193,3 +2193,10 @@ the BETA capsule, source artwork and existing daily selection. Regenerate all
 longer profiles, and omit the expiry label from inset item titles. Keep the
 installed-profile-based rotation and refresh boundaries; use new item identifiers
 to distinguish the updated artwork. No build or device observation requested.
+
+Move the signing status to a native, non-focusable UILabel at the right of
+the main menu footer, aligned with the existing version/build/revision text
+on the left. Share the existing installed-profile expiry reader and day rounding
+with Top Shelf. Report the final day, expiry and unavailable status explicitly;
+read the profile on each menu opening. Retain version 2.22.7 for the combined
+change. No build or TV layout observation requested.

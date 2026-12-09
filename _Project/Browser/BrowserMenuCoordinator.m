@@ -4,6 +4,7 @@
 #import "BrowserHistoryViewController.h"
 #import "BrowserHistoryStore.h"
 #import "BrowserPreferencesStore.h"
+#import "BrowserProvisioningProfile.h"
 #import "BrowserTorrentKeepAlive.h"
 #import "BrowserTVAppearance.h"
 #import "BrowserWebView.h"
@@ -15,6 +16,15 @@ static UIColor *MenuTextColor(void) {
     } else {
         return UIColor.blackColor;
     }
+}
+
+static NSString *SigningStatusText(void) {
+    NSDate *expiry = BrowserProvisioningExpiry(NSBundle.mainBundle.bundleURL);
+    if (!expiry) return @"Signing: —";
+    NSInteger days = BrowserProvisioningRemainingDays(expiry);
+    if (days == 0) return @"Signing: expired";
+    if (days == 1) return @"Signing: <1 day";
+    return [NSString stringWithFormat:@"Signing: %ld days", (long)days];
 }
 
 static NSUInteger const kBrowserNavigationToolbarItemCount = 4;
@@ -405,14 +415,32 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     UILabel *footerLabel = [UILabel new];
     footerLabel.translatesAutoresizingMaskIntoConstraints = NO;
     footerLabel.text = self.footerText;
-    footerLabel.textAlignment = NSTextAlignmentCenter;
+    footerLabel.textAlignment = NSTextAlignmentLeft;
+    footerLabel.adjustsFontSizeToFitWidth = YES;
+    footerLabel.minimumScaleFactor = 0.75;
     footerLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightRegular];
     if (@available(tvOS 13.0, *)) {
         footerLabel.textColor = UIColor.secondaryLabelColor;
     } else {
         footerLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.7];
     }
-    [panelView.contentView addSubview:footerLabel];
+    UILabel *signingLabel = [UILabel new];
+    signingLabel.text = SigningStatusText();
+    signingLabel.textAlignment = NSTextAlignmentRight;
+    signingLabel.font = footerLabel.font;
+    signingLabel.textColor = footerLabel.textColor;
+    if ([signingLabel.text isEqualToString:@"Signing: —"]) {
+        signingLabel.accessibilityLabel = @"Signing expiration unavailable";
+    }
+    [footerLabel setContentHuggingPriority:UILayoutPriorityDefaultLow - 1 forAxis:UILayoutConstraintAxisHorizontal];
+    [footerLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [signingLabel setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *footerRow = [[UIStackView alloc] initWithArrangedSubviews:@[footerLabel, signingLabel]];
+    footerRow.translatesAutoresizingMaskIntoConstraints = NO;
+    footerRow.axis = UILayoutConstraintAxisHorizontal;
+    footerRow.alignment = UIStackViewAlignmentFirstBaseline;
+    footerRow.spacing = 12.0;
+    [panelView.contentView addSubview:footerRow];
 
     UICollectionViewFlowLayout *tileLayout = [UICollectionViewFlowLayout new];
     tileLayout.itemSize = CGSizeMake((self.panelWidth - 32.0 - 32.0 - 20.0) / 3.0, 104.0);
@@ -484,11 +512,11 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         [tileView.topAnchor constraintEqualToAnchor:toolbarSeparator.bottomAnchor constant:12.0],
         [tileView.leadingAnchor constraintEqualToAnchor:panelView.leadingAnchor constant:16.0],
         [tileView.trailingAnchor constraintEqualToAnchor:panelView.trailingAnchor constant:-16.0],
-        [tileView.bottomAnchor constraintEqualToAnchor:footerLabel.topAnchor constant:-8.0],
+        [tileView.bottomAnchor constraintEqualToAnchor:footerRow.topAnchor constant:-8.0],
 
-        [footerLabel.leadingAnchor constraintEqualToAnchor:panelView.leadingAnchor constant:24.0],
-        [footerLabel.trailingAnchor constraintEqualToAnchor:panelView.trailingAnchor constant:-24.0],
-        [footerLabel.bottomAnchor constraintEqualToAnchor:panelView.bottomAnchor constant:-12.0],
+        [footerRow.leadingAnchor constraintEqualToAnchor:panelView.leadingAnchor constant:24.0],
+        [footerRow.trailingAnchor constraintEqualToAnchor:panelView.trailingAnchor constant:-24.0],
+        [footerRow.bottomAnchor constraintEqualToAnchor:panelView.bottomAnchor constant:-12.0],
     ]];
     if (panelTint != nil) {
         [constraints addObject:[panelTint.leadingAnchor constraintEqualToAnchor:panelView.contentView.leadingAnchor]];
