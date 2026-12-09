@@ -10,11 +10,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 SIZE = (1940, 692)
 
 
-def capsule(image, label, font, side, fill, outline, text_color, y=94):
+def capsule(image, label, font, fill, outline, text_color, y=94):
     draw = ImageDraw.Draw(image)
     left, top, right, bottom = draw.textbbox((0, 0), label, font=font)
     width, height = right - left + 48, 64
-    x = 144 if side == 'left' else SIZE[0] - 144 - width
+    x = 144
     draw.rounded_rectangle((x, y, x + width, y + height), radius=32,
                            fill=fill, outline=outline, width=2)
     draw.text((x + (width - right + left) / 2 - left,
@@ -48,7 +48,6 @@ def main():
     # over the seven countdown states. Missing-profile previews use the first set.
     for slot in ['unknown', *map(str, range(1, 8))]:
         index = 0 if slot == 'unknown' else 7 - int(slot)
-        label = None if slot == 'unknown' else '<1 DAY' if slot == '1' else f'{slot} DAYS'
         chosen[slot] = []
         for theme, group in enumerate(groups, 1):
             source = group[index % len(group)]
@@ -61,9 +60,7 @@ def main():
                     # These two supplied manga/animated designs put the wordmark
                     # directly under the top edge; keep the badge below the mark.
                     y = 192 if source.stem.endswith(('anime_01', 'anime_04')) else 94
-                    capsule(image, 'BETA', font, 'left', '#FFC341', '#FFE08C', '#36216E', y)
-                if label:
-                    capsule(image, label, font, 'right', '#F8F9E5', '#D3DD82', '#728918')
+                    capsule(image, 'BETA', font, '#FFC341', '#FFE08C', '#36216E', y)
                 path = output / f'{resource}-{slot}-{theme:02d}.jpg'
                 save(image, path)
                 expected.add(path.name)
@@ -71,7 +68,6 @@ def main():
     for resource in ('Banner', 'BannerBeta'):
         with Image.open(root / (resource + '.jpg')) as original:
             image = original.convert('RGB')
-        capsule(image, 'EXPIRED', font, 'right', '#F8F9E5', '#D3DD82', '#728918')
         path = output / f'{resource}-0-01.jpg'
         save(image, path)
         expected.add(path.name)

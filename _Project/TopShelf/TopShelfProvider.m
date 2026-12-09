@@ -1,5 +1,4 @@
 #import <TVServices/TVServices.h>
-#import <UIKit/UIKit.h>
 #import <math.h>
 
 // Provisioning profiles are CMS envelopes containing an XML property list.
@@ -19,10 +18,6 @@ static NSDate *ProvisioningExpiry(NSURL *appURL) {
     if (![plist isKindOfClass:NSDictionary.class]) return nil;
     id expiry = plist[@"ExpirationDate"];
     return [expiry isKindOfClass:NSDate.class] ? expiry : nil;
-}
-
-static UIColor *RGB(NSUInteger rgb) {
-    return [UIColor colorWithRed:((rgb >> 16) & 255) / 255.0 green:((rgb >> 8) & 255) / 255.0 blue:(rgb & 255) / 255.0 alpha:1];
 }
 
 static NSString *BannerResource(void) {
@@ -45,56 +40,9 @@ static NSArray<NSURL *> *BundledBannerURLs(NSString *slot) {
     return selected;
 }
 
-static NSURL *LongProfileBannerURL(NSString *label) {
-    NSBundle *bundle = NSBundle.mainBundle;
-    NSString *resource = BannerResource();
-    // Longer profiles retain the dynamic rendering path.
-    NSString *path = [bundle pathForResource:resource ofType:@"jpg"];
-    UIImage *banner = path ? [UIImage imageWithContentsOfFile:path] : nil;
-    if (!banner) return nil;
-
-    // 1940 x 692 artwork keeps the badge within the 1740 x 560 unfocused safe zone.
-    CGSize size = CGSizeMake(1940, 692);
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
-    format.scale = 1;
-    format.opaque = YES;
-    format.preferredRange = UIGraphicsImageRendererFormatRangeStandard;
-    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size format:format];
-    NSData *image = [renderer JPEGDataWithCompressionQuality:0.94 actions:^(UIGraphicsImageRendererContext *context) {
-        [banner drawInRect:(CGRect){CGPointZero, size}];
-        NSDictionary *attributes = @{NSFontAttributeName: [UIFont systemFontOfSize:34 weight:UIFontWeightBold],
-                                     NSForegroundColorAttributeName: RGB(0x728918)};
-        CGSize text = [label sizeWithAttributes:attributes];
-        CGFloat width = ceil(text.width) + 48;
-        CGRect pill = CGRectMake(size.width - 144 - width, 94, width, 64);
-        UIBezierPath *outline = [UIBezierPath bezierPathWithRoundedRect:pill cornerRadius:32];
-        [RGB(0xF8F9E5) setFill];
-        [outline fill];
-        [RGB(0xD3DD82) setStroke];
-        outline.lineWidth = 2;
-        [outline stroke];
-        [label drawAtPoint:CGPointMake(CGRectGetMidX(pill) - text.width / 2, CGRectGetMidY(pill) - text.height / 2) withAttributes:attributes];
-    }];
-    if (!image.length) return nil;
-    NSFileManager *files = NSFileManager.defaultManager;
-    NSURL *cache = [[files URLsForDirectory:NSCachesDirectory inDomains:NSUserDomainMask] firstObject];
-    if (!cache) return nil;
-    NSURL *directory = [cache URLByAppendingPathComponent:@"TopShelf" isDirectory:YES];
-    if (![files createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:NULL]) return nil;
-    // A distinct URL prevents the system from reusing the previous day's image.
-    NSString *filename = [NSString stringWithFormat:@"%@-%@.jpg", resource, [label stringByReplacingOccurrencesOfString:@"<" withString:@"under-"]];
-    NSURL *url = [directory URLByAppendingPathComponent:filename];
-    if (![image writeToURL:url options:NSDataWritingAtomic error:NULL]) return nil;
-    // Keep recent images long enough for the system to finish loading them.
-    NSArray<NSURL *> *oldImages = [files contentsOfDirectoryAtURL:directory includingPropertiesForKeys:@[NSURLContentModificationDateKey] options:0 error:NULL];
-    for (NSURL *old in oldImages) {
-        id modified = nil;
-        if (![old isEqual:url] && [old getResourceValue:&modified forKey:NSURLContentModificationDateKey error:NULL] &&
-            [modified isKindOfClass:NSDate.class] && [modified timeIntervalSinceNow] < -172800) {
-            [files removeItemAtURL:old error:NULL];
-        }
-    }
-    return url;
+static NSURL *LongProfileBannerURL(void) {
+    // Longer profiles use the bundled banner without any runtime rendering.
+    return [NSBundle.mainBundle URLForResource:BannerResource() withExtension:@"jpg"];
 }
 
 @interface TopShelfProvider : TVTopShelfContentProvider
@@ -102,14 +50,13 @@ static NSURL *LongProfileBannerURL(NSString *label) {
 
 @implementation TopShelfProvider
 - (void)loadTopShelfContentWithCompletionHandler:(void (^)(id<TVTopShelfContent>))completionHandler {
-    // The extension lives at Browser.app/PlugIns/TopShelf.appex; read the containing app
-    // after it has actually been signed or re-signed, rather than its build-time details.
+    // Use the containing app's actual provisioning expiry to select the daily
+    // rotation, without displaying signing information on the artwork.
     NSURL *appURL = NSBundle.mainBundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
     NSDate *expiry = ProvisioningExpiry(appURL);
     NSTimeInterval remaining = expiry ? [expiry timeIntervalSinceNow] : 0;
     const NSTimeInterval day = 86400;
     NSInteger days = remaining > 0 ? (NSInteger)ceil(remaining / day) : 0;
-    NSString *label = !expiry ? nil : days == 0 ? @"EXPIRED" : remaining <= day ? @"<1 DAY" : [NSString stringWithFormat:@"%ld DAYS", (long)days];
     NSArray<NSURL *> *images = nil;
     if (days <= 7) {
         // Seven themed banners for the current Personal Team countdown state.
@@ -117,11 +64,11 @@ static NSURL *LongProfileBannerURL(NSString *label) {
         NSString *slot = expiry ? [NSString stringWithFormat:@"%ld", (long)days] : @"unknown";
         images = BundledBannerURLs(slot);
     } else {
-        NSURL *image = LongProfileBannerURL(label);
+        NSURL *image = LongProfileBannerURL();
         if (image) images = @[image];
     }
     if (!images.count) {
-        label = nil;
+        expiry = nil;
         images = BundledBannerURLs(@"unknown");
     }
     if (!images.count) { completionHandler(nil); return; }
@@ -135,14 +82,14 @@ static NSURL *LongProfileBannerURL(NSString *label) {
     }
     NSMutableArray<TVTopShelfItem *> *items = [NSMutableArray arrayWithCapacity:images.count];
     for (NSURL *image in images) {
-        NSString *identifier = [NSString stringWithFormat:@"signing-countdown-%@", image.lastPathComponent];
+        NSString *identifier = [NSString stringWithFormat:@"themed-banner-%@", image.lastPathComponent];
         TVTopShelfItem *item = [[TVTopShelfItem alloc] initWithIdentifier:identifier];
-        item.title = label ? [NSString stringWithFormat:@"tvOSofaBrowse — %@", label] : @"tvOSofaBrowse";
+        item.title = @"tvOSofaBrowse";
         item.displayAction = action;
         [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale1x];
         [item setImageURL:image forTraits:TVTopShelfItemImageTraitScreenScale2x];
         // Expire the set at the next countdown boundary; tvOS owns reload timing.
-        if (label && days > 0) item.expirationDate = [expiry dateByAddingTimeInterval:-(days - 1) * day];
+        if (expiry && days > 0) item.expirationDate = [expiry dateByAddingTimeInterval:-(days - 1) * day];
         [items addObject:item];
     }
     completionHandler([[TVTopShelfInsetContent alloc] initWithItems:items]);

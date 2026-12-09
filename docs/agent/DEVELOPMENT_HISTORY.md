@@ -2184,3 +2184,12 @@ extension of the 2.22 line and explicitly selects 2.22.6. Update both shared
 marketing configurations and the single changelog entry. The earlier 2.23.0
 beta package labels remain historical build evidence; no stable 2.23.0 release
 or tag is created by this work. Technical CI build numbering remains independent.
+
+## Top Shelf and signing status — 2026-12-09 (2.22.7)
+
+Remove the provisioning-days capsule from all Top Shelf artwork, preserving
+the BETA capsule, source artwork and existing daily selection. Regenerate all
+114 variants from the original 33 supplied images, remove runtime drawing for
+longer profiles, and omit the expiry label from inset item titles. Keep the
+installed-profile-based rotation and refresh boundaries; use new item identifiers
+to distinguish the updated artwork. No build or device observation requested.
