@@ -166,6 +166,7 @@
 		A1B49A9A2D700060001D58A1 /* BrowserFavoriteEditorViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserFavoriteEditorViewController.m; sourceTree = "<group>"; };
 		A1B49A9C2D700070001D58A1 /* BrowserHistoryViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserHistoryViewController.h; sourceTree = "<group>"; };
 		A1B49A9D2D700070001D58A1 /* BrowserHistoryViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserHistoryViewController.m; sourceTree = "<group>"; };
+		705E1F00000000000000001F /* BrowserProvisioningProfile.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserProvisioningProfile.h; sourceTree = "<group>"; };
 		A1B49A9F2D700080001D58A1 /* BrowserHistoryStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserHistoryStore.h; sourceTree = "<group>"; };
 		A1B49AA02D700080001D58A1 /* BrowserHistoryStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserHistoryStore.m; sourceTree = "<group>"; };
 		C0D3A0010000000000000002 /* BrowserTorrentManager.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BrowserTorrentManager.mm; sourceTree = "<group>"; };
@@ -226,7 +227,7 @@
 		705E1F00000000000000000D /* BannerBeta.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = BannerBeta.jpg; sourceTree = "<group>"; };
 		705E1F00000000000000000E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		705E1F00000000000000000F /* TVServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = TVServices.framework; path = System/Library/Frameworks/TVServices.framework; sourceTree = SDKROOT; };
-		705E1F000000000000000010 /* Countdown */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Countdown; sourceTree = "<group>"; };
+		705E1F000000000000000010 /* Artwork */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Artwork; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -353,6 +354,7 @@
 				ADB500000000000000000001 /* BrowserAdBlockService.h */,
 				ADB500000000000000000002 /* BrowserAdBlockService.m */,
 				A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */,
+				705E1F00000000000000001F /* BrowserProvisioningProfile.h */,
 				A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */,
 				A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */,
 				A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */,
@@ -613,7 +615,7 @@
 				"$(PROJECT_DIR)/TopShelf/rotation-inputs.xcfilelist",
 			);
 			inputPaths = (
-				"$(PROJECT_DIR)/TopShelf/Countdown",
+				"$(PROJECT_DIR)/TopShelf/Artwork",
 				"$(PROJECT_DIR)/../scripts/package-top-shelf.sh",
 			);
 			name = "Package Top Shelf rotation";
@@ -621,7 +623,7 @@
 				"$(PROJECT_DIR)/TopShelf/rotation-outputs.xcfilelist",
 			);
 			outputPaths = (
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Rotation",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Artwork",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -712,7 +714,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.6;
+				MARKETING_VERSION = 2.22.7;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -773,7 +775,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.6;
+				MARKETING_VERSION = 2.22.7;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;

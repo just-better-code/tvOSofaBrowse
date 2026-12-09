@@ -2,6 +2,7 @@
 """Validate app versions, release tags and unsigned Apple TV packages without Apple tools."""
 
 import argparse
+import json
 import pathlib
 import plistlib
 import re
@@ -79,23 +80,30 @@ def verify(path, expected, test_build=None):
         if (extension.get("TopShelfAppIconName") != icon
                 or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
             raise ValueError("Top Shelf artwork does not match the app identity")
-        rotation_prefix = extension_prefix + "Rotation/"
-        rotation = {}
+        rotation_prefix = extension_prefix + "Artwork/"
+        artwork_dir = ROOT / "_Project/TopShelf/Artwork"
+        catalog = json.loads((artwork_dir / "catalog.json").read_text())
+        if (len(catalog) < 8 or any(not re.fullmatch(r"\d{2}-\d{2}", key) for key in catalog)
+                or len(set(catalog.values())) != len(catalog)):
+            raise ValueError("Invalid Top Shelf artwork catalog")
+        expected_artwork = {
+            f"Banner-{key}.jpg": artwork_dir / f"{banner}-{key}.jpg"
+            for key in catalog
+        }
+        rotation = set()
         for name in names:
             if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):
                 continue
-            match = re.fullmatch(r"Banner-(unknown|[0-7])-(\d{2})\.jpg", name[len(rotation_prefix):])
-            if not match or ipa.getinfo(name).file_size == 0:
+            filename = name[len(rotation_prefix):]
+            original = expected_artwork.get(filename)
+            if (not re.fullmatch(r"Banner-\d{2}-\d{2}\.jpg", filename)
+                    or original is None or ipa.getinfo(name).file_size == 0):
                 raise ValueError("Unexpected Top Shelf rotation artwork or app identity")
-            original = ROOT / "_Project/TopShelf/Countdown" / f"{banner}-{match[1]}-{match[2]}.jpg"
             if ipa.read(name) != original.read_bytes():
                 raise ValueError("Top Shelf rotation image does not match the selected app identity")
-            rotation.setdefault(match[1], set()).add(int(match[2]))
-        themes = rotation.get("unknown", set())
-        if (not 3 <= len(themes) <= 8 or themes != set(range(1, len(themes) + 1))
-                or rotation.get("0") != {1}
-                or any(rotation.get(str(days)) != themes for days in range(1, 8))):
-            raise ValueError("Incomplete Top Shelf daily rotation")
+            rotation.add(filename)
+        if rotation != set(expected_artwork):
+            raise ValueError("Incomplete Top Shelf artwork catalog")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",
