@@ -2,6 +2,13 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.7 - 2026-12-09
+
+### Changed
+
+- Move the remaining provisioning-days indicator from Top Shelf artwork to the browser menu footer alongside the installed version and build ([User Guide](docs/USER_GUIDE.md#apple-tv-home-screen)).
+- Select eight different banners at random from the full artwork collection whenever tvOS requests Top Shelf content ([Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
+
 ## 2.22.6 - 2026-12-06
 
 ### Added

@@ -2184,3 +2184,31 @@ extension of the 2.22 line and explicitly selects 2.22.6. Update both shared
 marketing configurations and the single changelog entry. The earlier 2.23.0
 beta package labels remain historical build evidence; no stable 2.23.0 release
 or tag is created by this work. Technical CI build numbering remains independent.
+
+## Top Shelf and signing status — 2026-12-09 (2.22.7)
+
+Remove the provisioning-days capsule from all Top Shelf artwork, preserving
+the BETA capsule, source artwork and existing daily selection. Regenerate all
+114 variants from the original 33 supplied images, remove runtime drawing for
+longer profiles, and omit the expiry label from inset item titles. Keep the
+installed-profile-based rotation and refresh boundaries; use new item identifiers
+to distinguish the updated artwork. No build or device observation requested.
+
+Move the signing status to a native, non-focusable UILabel at the right of
+the main menu footer, aligned with the existing version/build/revision text
+on the left. Share the existing installed-profile expiry reader and day rounding
+with Top Shelf. Report the final day, expiry and unavailable status explicitly;
+read the profile on each menu opening. Retain version 2.22.7 for the combined
+change. No build or TV layout observation requested.
+
+Replace expiry-driven daily artwork sets with a catalog containing each of
+the 33 originals once per identity (66 JPEGs total, 13.9 MiB). At every
+TVServices content request, sample eight distinct URLs in random order with a
+partial Fisher-Yates shuffle; no image decoding, timers, private focus hooks or
+provisioning dependency in the extension. Keep the existing public refresh
+request on app backgrounding. Apple's [provider documentation](https://developer.apple.com/documentation/tvservices/tvtopshelfcontentprovider/loadtopshelfcontent%28completionhandler%3A%29)
+leaves the callback timing to tvOS, and its [Top Shelf guidance](https://developer.apple.com/design/human-interface-guidelines/top-shelf)
+recommends three to eight inset banners; the user accepts reshuffling per
+content request rather than per focus change. Update packaging file lists and
+IPA verification to require the selected identity's complete catalog. Preserve
+2.22.7. No build or device observation requested.

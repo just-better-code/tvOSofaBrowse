@@ -2,8 +2,8 @@
 # Copy one identity's rotation into the built extension. The source catalog
 # contains both appearances; tvOS needs only the selected app's artwork.
 set -eu
-source_dir="$PROJECT_DIR/TopShelf/Countdown"
-destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Rotation"
+source_dir="$PROJECT_DIR/TopShelf/Artwork"
+destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Artwork"
 case "$ASSETCATALOG_COMPILER_APPICON_NAME" in
     'Beta App Icon & Top Shelf Image') prefix=BannerBeta ;;
     'App Icon & Top Shelf Image') prefix=Banner ;;
