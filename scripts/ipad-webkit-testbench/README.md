@@ -19,10 +19,12 @@ Prepare the matching runtime and an iPad once. Skip the fetch and create steps w
 ```sh
 x86sim runtime fetch 24B8117
 x86sim device create --model 'iPad Pro 11-inch (M5)' --ios 24B8117 ipad-webkit
+x86sim --phone ipad-webkit gpu set auto
 x86sim start ipad-webkit --wait 180
 ```
 
 On first boot, wait for the iPad Home Screen to appear before installing. The app requests full-screen landscape geometry and supports both landscape orientations.
+Keep this device's GPU setting on `auto` for ordinary work; select a GPU explicitly only for a controlled comparison.
 
 In a separate terminal, serve the controlled cross-origin iframe fixture. This requires FFmpeg with `libx264`; the media and two web origins are local.
 
