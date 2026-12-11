@@ -1,6 +1,6 @@
 # iPad WebKit and VLC testbench
 
-This separate iPad Simulator app hosts the current tvOSofaBrowse media bridge in an inspectable Apple `WKWebView`. It opens in **WebKit** mode. The Linux desktop VLC mode shows the transferred video in VLC on the host PC. The separate MobileVLCKit 3.7.3 mode is experimental. This is a web-video stand, not a port of the tvOS application.
+This separate iPad Simulator app hosts the current tvOSofaBrowse media bridge in an inspectable Apple `WKWebView`. It opens in **WebKit** mode. **AVPlayer** plays the transferred video inside the iPad using AVKit's native controls. **Desktop VLC** opens VLC on the Linux host. The separate MobileVLCKit 3.7.3 mode is experimental. This is a web-video stand, not a port of the tvOS application.
 
 ## Build
 
@@ -44,6 +44,16 @@ x86sim open ipad-webkit
 
 Use the address bar to open another HTTP(S) URL. For Web Inspector, use `x86sim inspect ipad-webkit --list` and `x86sim inspect ipad-webkit --url <pattern>`.
 
+### Native AVPlayer and AVKit on iPad
+
+Select **AVPlayer** in the top bar, or pass `--avplayer` at launch. The production bridge waits for the iframe's pause acknowledgement, then the stand opens `AVPlayerViewController`, seeks to the acknowledged position and starts playback. **Return to Website** uses the actual AVPlayer clock and closes the native player. This mode is intended for public MP4 and HLS URLs; it does not import the site's cookies or private request headers.
+
+To keep both AVPlayer and Desktop VLC available in the same session, start the companion and select AVPlayer initially:
+
+```sh
+scripts/ipad-webkit-testbench/desktop-vlc.sh ipad-webkit http://127.0.0.1:8765/top --avplayer
+```
+
 ### Visible VLC on Linux
 
 Use the installed iPad app and the running fixture. The launcher opens the iPad page and starts a local companion for the existing desktop VLC transport. Once the iframe confirms the source is paused, the companion plays the source in a real VLC window on Linux. Use **Return to Website** on the iPad, or close VLC to return the final position. Keep the companion terminal open; pressing Ctrl+C stops the companion and its VLC player.
@@ -68,6 +78,10 @@ x86sim --phone ipad-webkit launch --terminate-running-process "$bundle" \
 ```
 
 After the app reports a result, read `$container/Documents/handoff-result.json`. The WebKit check records the iframe video clock and landscape layout. For the experimental VLC check, substitute `--verify-handoff`: a pass requires the iframe pause acknowledgement, an advancing VLC clock with positive decoded-video statistics, and the original iframe's `seeked` event and paused state at the returned position. Build or launch alone does not verify decoding.
+
+For the native check, substitute `--verify-avplayer`. A pass requires AVKit to be ready for display, an advancing AVPlayer clock, and the original iframe to report the returned position while paused. On 2026-12-12 this passed with the MP4 fixture in landscape: the iframe paused at `3.100 s`, then AVPlayer and the returned iframe agreed at `4.106 s`.
+
+The manual UASerials check also passed: after the site's preroll, *Dance Academy* season 1 episode 1 played in AVKit and returned to the same iframe paused at `0:42 / 23:49`. The launched app offered WebKit, AVPlayer and Desktop VLC together.
 
 To exercise the visible desktop handoff instead, run:
 

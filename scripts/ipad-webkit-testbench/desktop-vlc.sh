@@ -14,7 +14,7 @@ container="$(x86sim --phone "$device" get_app_container "$bundle" data)"
 token="$("$node" -p 'crypto.randomUUID()')"
 directory="$container/Library/Caches/ipad-webkit-desktop-vlc/$token"
 mkdir -p "$directory"
-if [[ "$mode" == --verify-handoff ]]; then
+if [[ "$mode" == --verify-handoff || "$mode" == --verify-avplayer ]]; then
     rm -f -- "${container:?}/Documents/handoff-result.json"
 fi
 
@@ -22,7 +22,9 @@ fi
 host=$!
 trap 'kill "$host" 2>/dev/null || true; wait "$host" 2>/dev/null || true' EXIT
 args=(--url "$url" --desktop-vlc "$token")
-if [[ "$mode" == --verify-handoff ]]; then args+=("$mode"); fi
+case "$mode" in
+    --avplayer|--verify-avplayer|--verify-handoff) args+=("$mode") ;;
+esac
 x86sim --phone "$device" launch --terminate-running-process "$bundle" "${args[@]}"
 printf 'Desktop VLC host running; keep this terminal open. Ctrl+C stops VLC.\n'
 wait "$host"

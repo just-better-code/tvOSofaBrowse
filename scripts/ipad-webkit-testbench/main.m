@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import <MobileVLCKit/MobileVLCKit.h>
+#import <AVKit/AVKit.h>
+#import <AVFoundation/AVFoundation.h>
 #import <math.h>
 
 // Pinned MobileVLCKit 3.7.3 bridge to the libVLC 3 playback clock.
@@ -32,6 +34,7 @@ static NSURL *LabHTTPURL(NSString *text) {
 @property (nonatomic, copy) NSString *referrerPolicy;
 @property (nonatomic, copy) NSString *userAgent;
 @property (nonatomic) BOOL desktopReady;
+@property (nonatomic) BOOL appleReady;
 @end
 @implementation LabHandoff
 @end
@@ -44,6 +47,7 @@ static NSURL *LabHTTPURL(NSString *text) {
 @property (nonatomic, strong) UILabel *playerView;
 @property (nonatomic, strong) UIButton *closeButton;
 @property (nonatomic, strong) VLCMediaPlayer *player;
+@property (nonatomic, strong) AVPlayerViewController *applePlayer;
 @property (nonatomic, strong) NSTimer *playbackSampleTimer;
 @property (nonatomic, strong) LabHandoff *handoff;
 @property (nonatomic, strong) LabHandoff *returning;
@@ -54,6 +58,7 @@ static NSURL *LabHTTPURL(NSString *text) {
 @property (nonatomic) BOOL verificationFinished;
 @property (nonatomic) BOOL captureEnabled;
 @property (nonatomic) BOOL verifyWebKit;
+@property (nonatomic) BOOL verifyApple;
 @property (nonatomic, strong) NSURL *desktopDirectory;
 - (void)setSceneActive:(BOOL)active;
 @end
@@ -66,8 +71,10 @@ static NSURL *LabHTTPURL(NSString *text) {
 
     NSArray<NSString *> *arguments = NSProcessInfo.processInfo.arguments;
     self.verifyWebKit = [arguments containsObject:@"--verify-webkit"];
+    self.verifyApple = [arguments containsObject:@"--verify-avplayer"];
+    BOOL useApple = self.verifyApple || [arguments containsObject:@"--avplayer"];
     BOOL verifyHandoff = [arguments containsObject:@"--verify-handoff"];
-    self.verifying = self.verifyWebKit || verifyHandoff;
+    self.verifying = self.verifyWebKit || verifyHandoff || self.verifyApple;
     NSUInteger desktopArgument = [arguments indexOfObject:@"--desktop-vlc"];
     if (desktopArgument != NSNotFound && desktopArgument + 1 < arguments.count) {
         NSString *token = arguments[desktopArgument + 1];
@@ -76,7 +83,7 @@ static NSURL *LabHTTPURL(NSString *text) {
             self.desktopDirectory = [[caches URLByAppendingPathComponent:@"ipad-webkit-desktop-vlc"] URLByAppendingPathComponent:token];
         }
     }
-    self.captureEnabled = !self.verifyWebKit && (self.desktopDirectory || verifyHandoff || [arguments containsObject:@"--vlc"]) &&
+    self.captureEnabled = !self.verifyWebKit && (useApple || self.desktopDirectory || verifyHandoff || [arguments containsObject:@"--vlc"]) &&
         ![arguments containsObject:@"--webkit-only"];
     NSString *defaultURL = @"http://127.0.0.1:8765/top";
     NSUInteger URLArgument = [arguments indexOfObject:@"--url"];
@@ -118,8 +125,8 @@ static NSURL *LabHTTPURL(NSString *text) {
     UIButton *open = [UIButton buttonWithType:UIButtonTypeSystem];
     [open setTitle:@"Open" forState:UIControlStateNormal];
     [open addTarget:self action:@selector(openAddress) forControlEvents:UIControlEventTouchUpInside];
-    self.mode = [[UISegmentedControl alloc] initWithItems:@[@"WebKit", self.desktopDirectory ? @"Desktop VLC" : @"Mobile VLC (experimental)"]];
-    self.mode.selectedSegmentIndex = self.captureEnabled ? 1 : 0;
+    self.mode = [[UISegmentedControl alloc] initWithItems:@[@"WebKit", @"AVPlayer", self.desktopDirectory ? @"Desktop VLC" : @"Mobile VLC (experimental)"]];
+    self.mode.selectedSegmentIndex = self.captureEnabled ? (useApple ? 1 : 2) : 0;
     [self.mode addTarget:self action:@selector(modeChanged) forControlEvents:UIControlEventValueChanged];
     UIStackView *toolbar = [[UIStackView alloc] initWithArrangedSubviews:@[self.address, open, self.mode]];
     toolbar.spacing = 12;
@@ -127,7 +134,7 @@ static NSURL *LabHTTPURL(NSString *text) {
     self.status = [UILabel new];
     self.status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     self.status.numberOfLines = 2;
-    self.status.text = bridge ? (self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · VLC disabled") :
+    self.status.text = bridge ? (self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · website playback") :
         @"Production bridge resource is missing";
 
     self.playerView = [UILabel new];
@@ -178,8 +185,9 @@ static NSURL *LabHTTPURL(NSString *text) {
             NSMutableDictionary *evidence = [NSMutableDictionary dictionary];
             if (handoff) {
                 evidence[@"iframePauseTime"] = @(handoff.position);
-                evidence[@"vlcTime"] = @(handoff.lastClock);
-                evidence[@"vlcDecodedVideoBlocks"] = @(handoff.decodedFrames);
+                evidence[self.verifyApple ? @"avPlayerTime" : @"vlcTime"] = @(handoff.lastClock);
+                if (self.verifyApple) evidence[@"avPlayerReadyForDisplay"] = @(handoff.appleReady);
+                else evidence[@"vlcDecodedVideoBlocks"] = @(handoff.decodedFrames);
             }
             if (self.player) {
                 libvlc_media_player_t *instance = [self.player libVLCMediaPlayer];
@@ -205,7 +213,8 @@ static NSURL *LabHTTPURL(NSString *text) {
     NSMutableDictionary *result = [evidence mutableCopy];
     result[@"passed"] = @(!failure);
     result[@"bridgeSHA256"] = self.bridgeSHA ?: @"";
-    result[@"mode"] = self.verifyWebKit ? @"WebKit" : (self.desktopDirectory ? @"WebKit to Linux desktop VLC" : @"WebKit to MobileVLCKit");
+    result[@"mode"] = self.verifyWebKit ? @"WebKit" : self.verifyApple ? @"WebKit to AVPlayer" :
+        (self.desktopDirectory ? @"WebKit to Linux desktop VLC" : @"WebKit to MobileVLCKit");
     if (failure) result[@"error"] = failure;
     NSData *data = [NSJSONSerialization dataWithJSONObject:result options:NSJSONWritingPrettyPrinted error:NULL];
     [data writeToURL:[self resultURL] atomically:YES];
@@ -229,9 +238,9 @@ static NSURL *LabHTTPURL(NSString *text) {
 }
 
 - (void)modeChanged {
-    self.captureEnabled = self.mode.selectedSegmentIndex == 1;
-    if (!self.captureEnabled && self.handoff) [self finishHandoffWithAction:@"aborted"];
-    self.status.text = self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · VLC disabled";
+    self.captureEnabled = self.mode.selectedSegmentIndex != 0;
+    if (self.handoff) [self finishHandoffWithAction:@"aborted"];
+    self.status.text = self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · website playback";
     [self configureCapture];
 }
 
@@ -335,7 +344,14 @@ static NSURL *LabHTTPURL(NSString *text) {
 }
 
 - (void)startPlayer:(LabHandoff *)handoff {
-    if (self.desktopDirectory) {
+    BOOL useApple = self.mode.selectedSegmentIndex == 1;
+    NSString *backend = useApple ? @"AVPlayer" : self.desktopDirectory ? @"Desktop VLC" : @"MobileVLCKit";
+    self.playerView.hidden = NO;
+    self.closeButton.hidden = NO;
+    self.status.text = [backend stringByAppendingString:@" · opening video"];
+    if (useApple) {
+        [self startApplePlayer:handoff];
+    } else if (self.desktopDirectory) {
         handoff.desktopID = NSUUID.UUID.UUIDString;
         NSDictionary *request = @{@"id":handoff.desktopID, @"action":@"start", @"url":handoff.sourceURL.absoluteString,
             @"documentURL":handoff.documentURL.absoluteString, @"time":@(handoff.position),
@@ -358,14 +374,75 @@ static NSURL *LabHTTPURL(NSString *text) {
         self.player.audio.muted = handoff.muted;
         [self.player play];
     }
-    self.playerView.hidden = NO;
-    self.closeButton.hidden = NO;
-    self.status.text = self.desktopDirectory ? @"Desktop VLC · opening video" : @"MobileVLCKit · opening video";
     [self configureCapture];
     __weak LabViewController *weakController = self;
     self.playbackSampleTimer = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(__unused NSTimer *timer) {
         [weakController samplePlayback];
     }];
+}
+
+- (void)startApplePlayer:(LabHandoff *)handoff {
+    AVPlayerViewController *controller = [AVPlayerViewController new];
+    AVPlayerItem *item = [AVPlayerItem playerItemWithURL:handoff.sourceURL];
+    AVPlayer *player = [AVPlayer playerWithPlayerItem:item];
+    player.volume = (float)handoff.volume;
+    player.muted = handoff.muted;
+    controller.player = player;
+    controller.allowsPictureInPicturePlayback = NO;
+    self.applePlayer = controller;
+
+    [self addChildViewController:controller];
+    UIView *surface = self.playerView.superview;
+    UIView *video = controller.view;
+    video.translatesAutoresizingMaskIntoConstraints = NO;
+    [surface insertSubview:video belowSubview:self.closeButton];
+    [NSLayoutConstraint activateConstraints:@[
+        [video.topAnchor constraintEqualToAnchor:surface.topAnchor],
+        [video.leadingAnchor constraintEqualToAnchor:surface.leadingAnchor],
+        [video.bottomAnchor constraintEqualToAnchor:surface.bottomAnchor],
+        [video.trailingAnchor constraintEqualToAnchor:surface.trailingAnchor],
+    ]];
+    [controller didMoveToParentViewController:self];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(applePlayerEnded:)
+        name:AVPlayerItemDidPlayToEndTimeNotification object:item];
+
+    if (handoff.position <= 0) {
+        [player play];
+        return;
+    }
+    CMTime position = CMTimeMakeWithSeconds(handoff.position, 600);
+    [player seekToTime:position toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero completionHandler:^(BOOL finished) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (self.handoff != handoff || self.applePlayer.player != player) return;
+            if (finished) {
+                [player play];
+            } else {
+                [self finishHandoffWithAction:@"aborted"];
+                self.status.text = @"AVPlayer could not seek to the website position";
+                [self finishVerification:@"AVPlayer initial seek failed" evidence:@{}];
+            }
+        });
+    }];
+}
+
+- (void)applePlayerEnded:(NSNotification *)notification {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (notification.object == self.applePlayer.player.currentItem) [self finishHandoffWithAction:@"ended"];
+    });
+}
+
+- (void)closeApplePlayer {
+    AVPlayerViewController *controller = self.applePlayer;
+    if (!controller) return;
+    self.applePlayer = nil;
+    AVPlayer *player = controller.player;
+    [NSNotificationCenter.defaultCenter removeObserver:self name:AVPlayerItemDidPlayToEndTimeNotification object:player.currentItem];
+    [player.currentItem cancelPendingSeeks];
+    [player pause];
+    controller.player = nil;
+    [controller willMoveToParentViewController:nil];
+    [controller.view removeFromSuperview];
+    [controller removeFromParentViewController];
 }
 
 - (BOOL)sendDesktopRequest:(NSDictionary *)request {
@@ -375,6 +452,10 @@ static NSURL *LabHTTPURL(NSString *text) {
 }
 
 - (void)closePlayer {
+    if (self.handoff.appleReady) {
+        double latest = CMTimeGetSeconds(self.applePlayer.player.currentTime);
+        if (isfinite(latest) && latest >= 0) self.handoff.lastClock = latest;
+    }
     [self finishHandoffWithAction:@"closed"];
 }
 
@@ -384,13 +465,14 @@ static NSURL *LabHTTPURL(NSString *text) {
     self.handoff = nil;
     [self.playbackSampleTimer invalidate];
     self.playbackSampleTimer = nil;
+    [self closeApplePlayer];
     self.player.delegate = nil;
     [self.player stop];
     self.player = nil;
     if (handoff.desktopID) [self sendDesktopRequest:@{@"id":handoff.desktopID, @"action":@"stop"}];
     self.playerView.hidden = YES;
     self.closeButton.hidden = YES;
-    self.status.text = self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · VLC disabled";
+    self.status.text = self.captureEnabled ? @"WebKit · waiting for video" : @"WebKit · website playback";
     if (self.verifying && !self.verificationFinished && [action isEqualToString:@"closed"]) self.returning = handoff;
     NSString *script = @"window.__browserTVSetAutomaticVLCCapture?.(enabled, active);"
         " return window.__browserTVVLCResponse?.(session, action, time, volume, muted, false);";
@@ -408,6 +490,10 @@ static NSURL *LabHTTPURL(NSString *text) {
 - (void)samplePlayback {
     LabHandoff *handoff = self.handoff;
     if (!handoff) return;
+    if (self.applePlayer) {
+        [self sampleApplePlayback:handoff];
+        return;
+    }
     if (handoff.desktopID) {
         [self sampleDesktopPlayback:handoff];
         return;
@@ -421,6 +507,23 @@ static NSURL *LabHTTPURL(NSString *text) {
     handoff.decodedFrames = statistics.decodedVideo;
     self.status.text = [NSString stringWithFormat:@"MobileVLCKit · %.2f s · %d decoded blocks", seconds, handoff.decodedFrames];
     if (self.verifying && !self.verificationFinished && seconds >= handoff.position + 1.0) [self closePlayer];
+}
+
+- (void)sampleApplePlayback:(LabHandoff *)handoff {
+    AVPlayer *player = self.applePlayer.player;
+    if (player.currentItem.status == AVPlayerItemStatusFailed) {
+        [self finishHandoffWithAction:@"aborted"];
+        self.status.text = @"AVPlayer could not play this source";
+        [self finishVerification:@"AVPlayer reported an error" evidence:@{}];
+        return;
+    }
+    double seconds = CMTimeGetSeconds(player.currentTime);
+    if (!self.applePlayer.readyForDisplay || !isfinite(seconds) || seconds < 0) return;
+    handoff.appleReady = YES;
+    handoff.lastClock = seconds;
+    self.status.text = [NSString stringWithFormat:@"AVPlayer · %.2f s", seconds];
+    if (self.verifying && !self.verificationFinished && player.timeControlStatus == AVPlayerTimeControlStatusPlaying &&
+        seconds >= handoff.position + 1.0) [self closePlayer];
 }
 
 - (void)sampleDesktopPlayback:(LabHandoff *)handoff {
@@ -486,11 +589,17 @@ static NSURL *LabHTTPURL(NSString *text) {
     if (fabs(time.doubleValue - handoff.lastClock) > 0.5 || time.doubleValue < handoff.position + 0.5) return;
     self.returning = nil;
     [self configureCapture];
-    NSMutableDictionary *evidence = [@{@"iframePauseTime":@(handoff.position), @"vlcTime":@(handoff.lastClock),
+    NSMutableDictionary *evidence = [@{@"iframePauseTime":@(handoff.position),
         @"iframeReturnTime":time, @"iframePaused":@YES, @"landscape":@(landscape)} mutableCopy];
-    if (handoff.desktopID) evidence[@"desktopVLCClockAdvanced"] = @(handoff.desktopReady);
-    else evidence[@"vlcDecodedVideoBlocks"] = @(handoff.decodedFrames);
-    self.status.text = @"Verified: iframe → VLC → paused iframe";
+    if (handoff.appleReady) {
+        evidence[@"avPlayerTime"] = @(handoff.lastClock);
+        evidence[@"avPlayerReadyForDisplay"] = @YES;
+    } else {
+        evidence[@"vlcTime"] = @(handoff.lastClock);
+        if (handoff.desktopID) evidence[@"desktopVLCClockAdvanced"] = @(handoff.desktopReady);
+        else evidence[@"vlcDecodedVideoBlocks"] = @(handoff.decodedFrames);
+    }
+    self.status.text = handoff.appleReady ? @"Verified: iframe → AVPlayer → paused iframe" : @"Verified: iframe → VLC → paused iframe";
     [self finishVerification:landscape ? nil : @"verified handoff, but layout is not landscape" evidence:evidence];
 }
 

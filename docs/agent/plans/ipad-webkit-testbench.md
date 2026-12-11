@@ -34,3 +34,11 @@ The official x86Sim runtime is iOS 27.2 build `24B8117`. The MobileVLCKit 3.7.3 
 Use the verified Linux desktop VLC transport with the real Apple `WKWebView` and production bridge hosted by the iPad. Keep MobileVLCKit as an independent experiment. Use a nonce-scoped app-container directory for the local desktop companion; the fixture HTTP server serves only pages and media. Require an acknowledged leaf pause, advancing real VLC clock, and the paused leaf's actual returned position in one controlled run. Report this as desktop VLC, not MobileVLCKit verification.
 
 On 2026-12-12 the hybrid check passed: cross-origin iframe pause at `3.183 s`, Linux desktop VLC clock at `5 s`, and the same iframe returned paused at `5 s` in landscape. Verified with `desktop-vlc.sh ipad-webkit http://127.0.0.1:8767/top --verify-handoff`. LLDB connected to a fresh MobileVLCKit test launch but timed out without stopping at the remaining native failure; that is not a diagnosis of the native crash.
+
+## Native AVPlayer comparison
+
+Add `AVPlayerViewController` as an opt-in iPad playback mode. Keep the same production bridge and exact source-bound pause acknowledgement. Present AVKit before seeking to the paused website time, wait for the seek before starting playback, and return the player's time to the original iframe. The controlled check requires an actual landscape video surface ready for display, an advancing AVPlayer clock, and the original paused iframe at the returned position. This mode is limited to the stand; it does not change the tvOS playback engine.
+
+The x86Sim MP4 fixture passed on 2026-12-12: the iframe acknowledged pause at `3.100 s`, AVKit reported ready for display, and the AVPlayer and paused iframe both reported `4.106 s` in landscape. The desktop launcher accepts `--avplayer` so the selected native mode and the desktop VLC option are available together.
+
+The real-site HLS check also passed on UASerials, *Dance Academy* season 1 episode 1. After its preroll, the main picture rendered in AVKit with the clock at `42.13 s`, and the same episode returned paused at `0:42 / 23:49`. The iPad was left on that page with the three modes available.

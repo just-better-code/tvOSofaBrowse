@@ -1,4 +1,4 @@
-import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
+import {access, mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {DesktopVLC} from '../webkit-testbench/desktop-vlc.mjs';
@@ -25,6 +25,7 @@ async function readRequest() {
         return JSON.parse(await readFile(path.join(directory, 'request.json'), 'utf8'));
     } catch (error) {
         if (error.code !== 'ENOENT') throw error;
+        await access(directory);
         return null;
     }
 }
@@ -87,6 +88,9 @@ try {
         }
         await delay(150);
     }
+} catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.log('Simulator app container no longer exists; restart the companion for the new installation.');
 } finally {
     await session?.decoder?.stop();
 }
