@@ -2,6 +2,8 @@
 
 ### The web from your sofa.
 
+**tvOSofaBrowse** is based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to both maintainers and the upstream contributors for building and sharing the browser this project started from.
+
 > **A Siri Remote with a touch surface or touch-enabled clickpad is required.** Button-only remotes cannot move the browser pointer.
 
 > **Do not publish this app on the App Store.** It uses private tvOS and WebKit APIs. The source is provided as-is for personal development and sideloading, without warranty.
@@ -97,7 +99,7 @@ Apple TV packages are also available in the run's Actions artifacts; CI does not
 <details>
 <summary>Compatibility and project notes</summary>
 
-Website players, formats, codecs and DRM vary; some iframe controls and fullscreen paths still need work. This personal-use fork of [tvOS Browser](https://github.com/jvanakker/tvOSBrowser) uses private tvOS and WebKit APIs and is distributed for personal sideloading outside the App Store. See [third-party notices and source references](docs/THIRD_PARTY_NOTICES.md) when redistributing source or binaries.
+Website players, formats, codecs and DRM vary; some iframe controls and fullscreen paths still need work. This personal-use project uses private tvOS and WebKit APIs and is distributed for sideloading outside the App Store. See [third-party notices and source references](docs/THIRD_PARTY_NOTICES.md) when redistributing source or binaries.
 
 Current source version: **2.21.1**. Older changelog entries reconstruct development history; they do not imply separately published releases or tags.
 

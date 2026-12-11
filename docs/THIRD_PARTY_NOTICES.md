@@ -1,6 +1,6 @@
 # Third-party notices
 
-tvOSofaBrowse is a personal-use fork of [tvOS Browser](https://github.com/jvanakker/tvOSBrowser). Upstream provides the project as-is, without warranty or liability, and asks that builds not be distributed on the App Store. This fork retains that notice. No blanket license is assigned here to the upstream application or to third-party code.
+tvOSofaBrowse is a personal-use fork of [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), itself a fork of [Steven Troughton-Smith's tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Upstream provides the project as-is, without warranty or liability, and asks that builds not be distributed on the App Store. This fork retains that notice. No blanket license is assigned here to the upstream application or to third-party code.
 
 The release IPA contains `ThirdPartyNotices/`; the same files are attached separately to the release. Original notices in vendored source remain intact. GitHub's source archive for the release tag contains the application, modified adapters, vendored sources and build scripts used for that release.
 
