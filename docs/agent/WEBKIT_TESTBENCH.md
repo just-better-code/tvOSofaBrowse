@@ -4,8 +4,11 @@ The reusable stand lives in `scripts/webkit-testbench/`. The local
 `webkit-testbench` skill delegates to it. It reads the current application bridge
 on each launch; do not maintain another copy in private scenarios.
 
-The separate [iPad Simulator stand](../../scripts/ipad-webkit-testbench/README.md)
-uses the same bridge with Apple's `WKWebView`; it complements the Linux stand.
+Use the [iPad Simulator stand](../../scripts/ipad-webkit-testbench/README.md) by
+default for checks on real websites. Start in Apple's `WKWebView`, then select
+AVPlayer for native handoff or Desktop VLC when the VLC path matters. Use the
+Linux stand for repeatable headless scenarios, its adblock host and network
+conditioning. Neither stand substitutes for native tvOS verification.
 
 ## User-confirmed simple baseline
 
