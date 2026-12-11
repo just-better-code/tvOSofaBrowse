@@ -53,6 +53,7 @@ _Project/Availability.h
 
 # Generated local knowledge graph
 graphify-out/
+/.graphifyignore
 
 # Personal, machine-local agent notes
 AGENTS.local.md
