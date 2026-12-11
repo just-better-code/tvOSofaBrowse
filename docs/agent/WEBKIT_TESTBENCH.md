@@ -42,7 +42,9 @@ bridge state. Neither route emits a synthetic ended event.
 
 The desktop transport uses RC `get_time`/`get_length`; position precision is one
 second. It passes `:start-time`, `:http-user-agent` and `:http-referrer` as input
-options **after the media URL**. A loopback request capture proved global
+options **after the media URL**. Consume negative RC clock replies without updating
+the clock: the startup `-1` still answers one command, and skipping it can swap
+time and length. A loopback request capture proved global
 `--http-user-agent` left VLC's default UA on master, rendition and segment requests;
 the server returned 403 for that UA and 200 for Firefox. Per-input options fixed
 all three request classes. No command HTTP server or media relay is introduced.
