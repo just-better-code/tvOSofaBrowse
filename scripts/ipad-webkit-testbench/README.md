@@ -1,6 +1,6 @@
 # iPad WebKit and VLC testbench
 
-This separate iPad Simulator app hosts the current tvOSofaBrowse media bridge in an inspectable Apple `WKWebView`. It opens in **WebKit** mode. The optional **VLC (experimental)** mode attempts the handoff with iOS MobileVLCKit 3.7.3 after the original iframe acknowledges its pause. This is a web-video stand, not a port of the tvOS application.
+This separate iPad Simulator app hosts the current tvOSofaBrowse media bridge in an inspectable Apple `WKWebView`. It opens in **WebKit** mode. The Linux desktop VLC mode shows the transferred video in VLC on the host PC. The separate MobileVLCKit 3.7.3 mode is experimental. This is a web-video stand, not a port of the tvOS application.
 
 ## Build
 
@@ -42,7 +42,17 @@ x86sim --phone ipad-webkit launch --terminate-running-process "$bundle" --url ht
 x86sim open ipad-webkit
 ```
 
-Use the address bar to open another HTTP(S) URL. Use the mode switch or pass `--vlc` at launch to opt in to VLC. For Web Inspector, use `x86sim inspect ipad-webkit --list` and `x86sim inspect ipad-webkit --url <pattern>`.
+Use the address bar to open another HTTP(S) URL. For Web Inspector, use `x86sim inspect ipad-webkit --list` and `x86sim inspect ipad-webkit --url <pattern>`.
+
+### Visible VLC on Linux
+
+Use the installed iPad app and the running fixture. The launcher opens the iPad page and starts a local companion for the existing desktop VLC transport. Once the iframe confirms the source is paused, the companion plays the source in a real VLC window on Linux. Use **Return to Website** on the iPad, or close VLC to return the final position. Keep the companion terminal open; pressing Ctrl+C stops the companion and its VLC player.
+
+```sh
+scripts/ipad-webkit-testbench/desktop-vlc.sh ipad-webkit http://127.0.0.1:8765/top
+```
+
+The app and companion exchange one session's status through local files in the simulator's app container. They do not expose an HTTP control endpoint. The companion uses VLC's per-input referrer and user agent; it does not copy the site's cookies. Use public media or the fixture. Desktop VLC's reported clock has one-second resolution. This is real Apple WebKit and real **Linux VLC**, not MobileVLCKit playback inside iPadOS.
 
 ## Verify the fixture
 
@@ -58,6 +68,15 @@ x86sim --phone ipad-webkit launch --terminate-running-process "$bundle" \
 ```
 
 After the app reports a result, read `$container/Documents/handoff-result.json`. The WebKit check records the iframe video clock and landscape layout. For the experimental VLC check, substitute `--verify-handoff`: a pass requires the iframe pause acknowledgement, an advancing VLC clock with positive decoded-video statistics, and the original iframe's `seeked` event and paused state at the returned position. Build or launch alone does not verify decoding.
+
+To exercise the visible desktop handoff instead, run:
+
+```sh
+scripts/ipad-webkit-testbench/desktop-vlc.sh ipad-webkit http://127.0.0.1:8765/top --verify-handoff
+```
+
+The desktop check requires a real advancing VLC clock and then returns to the iframe automatically. Its result reports the acknowledged pause, the desktop clock, and the paused iframe position after return.
+On 2026-12-12 the desktop check passed on the x86Sim iPad: WebKit froze the iframe at `3.183 s`, Linux VLC's clock advanced to `5 s`, and the original iframe reported `5 s` and remained paused in landscape.
 
 Verified on 2026-12-12 with x86Sim iPadOS 27.2 and Intel Vulkan: H.264 playback in the cross-origin iframe advanced to 3.13 s, the app rendered in landscape at `1210 × 834`, and x86Sim listed the inspectable `WKWebView`. If the default fixture port is already occupied by an older fixture, run `scripts/ipad-webkit-testbench/fixture.sh 8767` and use the printed URL for the test.
 

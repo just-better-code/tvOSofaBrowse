@@ -16,7 +16,7 @@ export const hostInitScript=`(() => {
  }
  addEventListener('pagehide',()=>trace('pagehide',{}));
 })();`;
-function referrer(documentURL,mediaURL,policy='strict-origin-when-cross-origin'){
+export function referrer(documentURL,mediaURL,policy='strict-origin-when-cross-origin'){
  const document=new URL(documentURL),media=new URL(mediaURL);
  document.username=document.password=document.hash='';
  const same=document.origin===media.origin,downgrade=document.protocol==='https:'&&media.protocol==='http:';
