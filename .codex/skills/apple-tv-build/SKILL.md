@@ -67,6 +67,28 @@ The product is `.derived/x86sim-beta/Build/Products/Release-appletvos/Browser.ap
 
 CI publishes an unsigned beta and assigns its own build number. Its metadata does not establish the signing team, effective application identifier, or profiles of an installed copy. Before signing an in-place beta update, match the installed identity and avoid replacing a certificate used by server-side renewal. A successful unsigned build does not verify signing or installation.
 
+### Sign a device beta with an existing certificate
+
+Reuse the certificate exported by the signing server as a password-protected `.p12`. Use Apple Developer Services to look up the existing beta and `.topshelf` IDs; they can have a suffix that is absent from CI. Pass the effective app ID as `PRODUCT_BUNDLE_IDENTIFIER` in the device build and verify the extension ID and URL scheme. Request separate tvOS Development profiles for the exact registered IDs, using the exported certificate and the intended registered Apple TV. Verify the profiles' certificate, platform, expiration, application identifiers and device membership. Create profiles under unique names; this does not require changing any certificate or removing a profile.
+
+Sign a copy of the unsigned app. Put the respective `embedded.mobileprovision` in the app and in `PlugIns/TopShelf.appex`. Create separate entitlement plists from the corresponding profile entitlements. For this app, use the provisioned `application-identifier`, `com.apple.developer.team-identifier` and `get-task-allow`; use the app or extension's exact application identifier for its keychain access group when the profile permits it. Keep the two entitlements files outside the app.
+
+On the verified Linux setup, `rcodesign --p12-file` rejected the server's PBES2/AES-256 export with a misleading password error. Use OpenSSL to read the export and pipe the PEM to `rcodesign`. Run in a terminal so OpenSSL can prompt for the password; don't store the password or write an unencrypted key to disk:
+
+```bash
+(
+  set -e -o pipefail
+  pem=$(openssl pkcs12 -in "$p12_path" -noenc)
+  printf '%s\n' "$pem" | rcodesign sign \
+    --pem-file /dev/stdin \
+    --entitlements-xml-file "$app_entitlements" \
+    --entitlements-xml-file "PlugIns/TopShelf.appex:$extension_entitlements" \
+    "$app_path"
+)
+```
+
+Verify the app, Top Shelf and embedded TVVLCKit Mach-O signatures. `rcodesign verify` alone is limited; also extract each detached CMS signature and its raw code directory with `rcodesign extract cms-raw` and `code-directory-raw`, verify them with OpenSSL and compare the signer certificate to the exported certificate. Check the app and extension's signed entitlements against their embedded profiles. These checks passed on Linux; Apple TV installation and launch require their own verification.
+
 ## macOS with Xcode
 
 Use [the Simulator runbook](../../../docs/agent/SIMULATOR_RUNBOOK.md) for toolchain and dependency setup. For a build-only check on macOS, run `scripts/push-to-simulator.sh build`. Use the delivery workflow only when the user requests installation or launch.
