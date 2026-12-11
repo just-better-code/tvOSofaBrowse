@@ -45,6 +45,28 @@ The explicit `PATH` is needed by Swift Build on this setup; without it the build
 
 Require exit status zero and `** BUILD SUCCEEDED **`. The product is `.derived/x86sim/Build/Products/Debug-appletvsimulator/Browser.app`. The verified product included the arm64 app, the Top Shelf extension and the bundled TVVLCKit framework. This result does not establish x86Sim runtime or private WebKit compatibility.
 
+### Device build with the existing beta configuration
+
+Use the identity from the [develop workflow](../../../.github/workflows/develop.yml) when the user requests the existing beta. This build does not require device discovery or an Apple Account.
+
+```sh
+PATH="$HOME/.local/share/x86sim-dev/swift/usr/bin:$PATH" \
+  x86sim tool xcodebuild build \
+  -project _Project/Browser.xcodeproj \
+  -scheme Browser \
+  -configuration Release \
+  -sdk appletvos \
+  -derivedDataPath "$PWD/.derived/x86sim-beta" \
+  -onlyUsePackageVersionsFromResolvedFile \
+  PRODUCT_BUNDLE_IDENTIFIER=org.example.tvosofabrowse.test \
+  'ASSETCATALOG_COMPILER_APPICON_NAME=Beta App Icon & Top Shelf Image' \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM=
+```
+
+The product is `.derived/x86sim-beta/Build/Products/Release-appletvos/Browser.app`. Match the CI packaging step by setting `CFBundleDisplayName` in the built app's `Info.plist` to `tvOSofaBrowse Test` before signing; use `plistlib` on Linux. Verify `AppleTVOS` in both plists, `org.example.tvosofabrowse.test` in the app, its `.topshelf` subidentifier in the extension, and the beta artwork. Pass the bundle identifier explicitly: on the verified Linux toolchain the device build could succeed without a `CFBundleIdentifier` in the app plist when no identifier was passed.
+
+CI publishes an unsigned beta and assigns its own build number. Its metadata does not establish the signing team, effective application identifier, or profiles of an installed copy. Before signing an in-place beta update, match the installed identity and avoid replacing a certificate used by server-side renewal. A successful unsigned build does not verify signing or installation.
+
 ## macOS with Xcode
 
 Use [the Simulator runbook](../../../docs/agent/SIMULATOR_RUNBOOK.md) for toolchain and dependency setup. For a build-only check on macOS, run `scripts/push-to-simulator.sh build`. Use the delivery workflow only when the user requests installation or launch.
