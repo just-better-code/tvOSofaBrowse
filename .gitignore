@@ -1,7 +1,6 @@
 # Hidden directories at any depth
 .*/
 !/.github/
-!/.codex/
 
 # OS X
 .DS_Store
