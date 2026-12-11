@@ -1,14 +1,13 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import {installAdblock} from './adblock.mjs';
 import {NativeMediaHost,hostInitScript} from './native-host.mjs';
+import {productionBridge,projectRoot} from './production-bridge.mjs';
 
-export const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
+export {productionBridge,projectRoot};
 export const dataRoot = path.join(projectRoot, '.data/webkit-testbench');
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(dataRoot, 'browsers');
 process.umask(0o077);
@@ -20,26 +19,6 @@ try { playwright=createRequire(import.meta.url)('playwright'); } catch (error) {
 }
 const {webkit}=playwright;
 const playwrightVersion=(()=>{try{return createRequire(import.meta.url)('playwright/package.json').version}catch{return createRequire(path.join(projectRoot,'.codex/skills/webkit-testbench/scripts/package.json'))('playwright/package.json').version}})();
-
-// Read the current source on every launch; do not maintain a fork of the app bridge.
-export async function productionBridge() {
-    const source = await readFile(path.join(projectRoot, '_Project/Browser/BrowserWebView.m'), 'utf8');
-    const media = await readFile(path.join(projectRoot, '_Project/Browser/BrowserFullscreenMediaBridge.js'), 'utf8');
-    const functionStart = source.indexOf('static NSString *BrowserFrameClickBridgeScript(');
-    const start = source.indexOf('return [NSString stringWithFormat:', functionStart);
-    const end = source.indexOf(', secret, nativeToken, mediaBridge', start);
-    if (functionStart < 0 || start < 0 || end < 0) throw new Error('Bridge template changed; update the extractor before using --bridge.');
-    const strings = source.slice(start, end).match(/@?"(?:\\.|[^"\\])*"/g);
-    const template = strings.map(value => JSON.parse(value.replace(/^@/, ''))).join('');
-    const parts = template.split('%@');
-    if (parts.length !== 4 || /%(?:@|[0-9.]*[sdfiu])/.test(parts.join(''))) {
-        throw new Error('Unexpected Objective-C bridge format; refusing partial injection.');
-    }
-    const secret = randomUUID(), token = randomUUID();
-    const content = parts[0] + secret + parts[1] + token + parts[2] + media + parts[3];
-    new vm.Script(content, { filename: 'production-bridge.js' });
-    return { content, sha256: createHash('sha256').update(template + media).digest('hex') };
-}
 
 function safeURL(value) {
     try {

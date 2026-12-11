@@ -4,6 +4,9 @@ The reusable stand lives in `scripts/webkit-testbench/`. The local
 `webkit-testbench` skill delegates to it. It reads the current application bridge
 on each launch; do not maintain another copy in private scenarios.
 
+The separate [iPad Simulator stand](../../scripts/ipad-webkit-testbench/README.md)
+uses the same bridge with Apple's `WKWebView`; it complements the Linux stand.
+
 ## User-confirmed simple baseline
 
 ```sh

@@ -1,0 +1,62 @@
+# iPad WebKit and VLC testbench
+
+This separate iPad Simulator app hosts the current tvOSofaBrowse media bridge in an inspectable Apple `WKWebView`. It opens in **WebKit** mode. The optional **VLC (experimental)** mode attempts the handoff with iOS MobileVLCKit 3.7.3 after the original iframe acknowledges its pause. This is a web-video stand, not a port of the tvOS application.
+
+## Build
+
+Run from the repository root. Linux requires x86Sim, Swift Build, and the iOS Simulator SDK imported from Xcode. On macOS the build command uses Xcode directly. The script needs Node.js (it prefers `.data/tools/node`), Python 3, and the usual `curl`, `tar` and `shasum` tools. It verifies the pinned VideoLAN archive and extracts its iOS Simulator slice to `.deps/`; it also generates the bundled scripts from the current checkout. No simulator runtime is required to compile the app.
+
+```sh
+scripts/ipad-webkit-testbench/build.sh
+```
+
+The product is `.data/ipad-webkit-testbench/DerivedData/Build/Products/Debug-iphonesimulator/IPadWebKitLab.app`.
+
+## Run on Linux
+
+Prepare the matching runtime and an iPad once. Skip the fetch and create steps when they have already been done.
+
+```sh
+x86sim runtime fetch 24B8117
+x86sim device create --model 'iPad Pro 11-inch (M5)' --ios 24B8117 ipad-webkit
+x86sim start ipad-webkit --wait 180
+```
+
+On first boot, wait for the iPad Home Screen to appear before installing. The app requests full-screen landscape geometry and supports both landscape orientations.
+
+In a separate terminal, serve the controlled cross-origin iframe fixture. This requires FFmpeg with `libx264`; the media and two web origins are local.
+
+```sh
+scripts/ipad-webkit-testbench/fixture.sh
+```
+
+Install the app and launch it directly into the fixture:
+
+```sh
+app="$PWD/.data/ipad-webkit-testbench/DerivedData/Build/Products/Debug-iphonesimulator/IPadWebKitLab.app"
+bundle=org.example.tvosofabrowse.ipadlab
+x86sim --phone ipad-webkit install "$app"
+x86sim --phone ipad-webkit launch --terminate-running-process "$bundle" --url http://127.0.0.1:8765/top
+x86sim open ipad-webkit
+```
+
+Use the address bar to open another HTTP(S) URL. Use the mode switch or pass `--vlc` at launch to opt in to VLC. For Web Inspector, use `x86sim inspect ipad-webkit --list` and `x86sim inspect ipad-webkit --url <pattern>`.
+
+## Verify the fixture
+
+Use `--verify-webkit` with the loopback fixture to verify real video advancement inside the cross-origin iframe and an actual landscape layout. The fixture starts muted to allow real inline playback without synthetic input.
+
+```sh
+bundle=org.example.tvosofabrowse.ipadlab
+container=$(x86sim --phone ipad-webkit get_app_container "$bundle" data)
+# Clear only the previous result so it cannot be mistaken for this run.
+rm -f -- "${container:?}/Documents/handoff-result.json"
+x86sim --phone ipad-webkit launch --terminate-running-process "$bundle" \
+  --url http://127.0.0.1:8765/top --verify-webkit
+```
+
+After the app reports a result, read `$container/Documents/handoff-result.json`. The WebKit check records the iframe video clock and landscape layout. For the experimental VLC check, substitute `--verify-handoff`: a pass requires the iframe pause acknowledgement, an advancing VLC clock with positive decoded-video statistics, and the original iframe's `seeked` event and paused state at the returned position. Build or launch alone does not verify decoding.
+
+Verified on 2026-12-12 with x86Sim iPadOS 27.2 and Intel Vulkan: H.264 playback in the cross-origin iframe advanced to 3.13 s, the app rendered in landscape at `1210 × 834`, and x86Sim listed the inspectable `WKWebView`. If the default fixture port is already occupied by an older fixture, run `scripts/ipad-webkit-testbench/fixture.sh 8767` and use the printed URL for the test.
+
+MobileVLCKit decoding and return are still unverified on x86Sim. The stock OpenGL ES drawable attempted to update UIKit off the main thread on iPadOS 27.2; memory callbacks crashed too. The current opt-in path requests VLC's dummy output, but still exited with `SIGSEGV` on the same Intel iPad and fixture that passed in WebKit mode. It also failed on NVIDIA. The testbench does not import the tvOS view controllers, cookies or signed media context into VLC, the app's ad-blocking runtime, Top Shelf, or torrent code. Use the [Linux WebKit stand](../../docs/agent/WEBKIT_TESTBENCH.md) for verified VLC playback and physical tvOS for final verification of TV-specific behavior.
