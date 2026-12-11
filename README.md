@@ -2,7 +2,7 @@
 
 ### The web from your sofa.
 
-**tvOSofaBrowse** is based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to both maintainers and the upstream contributors for building and sharing the browser this project started from.
+> **Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser)**, which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to both maintainers and the upstream contributors for building and sharing the browser this project started from.
 
 > **A Siri Remote with a touch surface or touch-enabled clickpad is required.** Button-only remotes cannot move the browser pointer.
 
