@@ -1,3 +1,7 @@
+# Hidden directories at any depth
+.*/
+!/.github/
+
 # OS X
 .DS_Store
 
@@ -21,9 +25,6 @@ _Project/build/
 build/
 _Project/DerivedData/
 DerivedData/
-.clang-module-cache/
-.derived/
-.derived-device/
 
 ## Apple toolchain artefacts
 *.hmap
@@ -32,12 +33,6 @@ DerivedData/
 *.dSYM
 *.xcresult
 *.xctestrun
-.swiftpm/
-.build/
-
-## Local editor settings
-.vscode/
-.idea/
 
 ## Playgrounds
 timeline.xctimeline
@@ -55,17 +50,6 @@ fastlane/Preview.html
 fastlane/screenshots
 fastlane/test_output
 _Project/Availability.h
-
-# Generated local knowledge graph
-graphify-out/
-
-# Downloaded source references for targeted research
-/.references/
-
-# Locally downloaded tvOS torrent toolchain (see scripts/bootstrap-torrent-deps.sh)
-.deps/
-.data/
-.codex/
 
 # Personal, machine-local agent notes
 AGENTS.local.md
