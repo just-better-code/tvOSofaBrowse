@@ -2369,5 +2369,5 @@ tab coordinator. Capture the arrow's target at press start and discard the
 action if its tab, document or fullscreen mode changes before release.
 Fullscreen WebKit and VLC retain their seek and visible-panel focus routes.
 New Tab and app-owned dialogs retain their own controls. Beta 3040 built,
-signed, installed and launched; the navigation interaction awaits TV
-observation.
+signed, installed and launched; the user confirmed that the arrow behavior
+works on Apple TV.
