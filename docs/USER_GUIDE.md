@@ -19,7 +19,7 @@ Move the browser icon into the top row of the Home Screen. The browser displays 
 
 The browser menu shows the installed version and build on the left of its bottom row and the remaining signing days on the right. It reads the installed provisioning profile whenever the menu opens; **Signing: <1 day** indicates the last day, **Signing: expired** indicates an expired profile and **Signing: —** indicates that the profile is unavailable.
 
-The static banner comes from the app's asset catalog and does not require the Top Shelf extension to run. Re-signing the app updates the provisioning profile used by the menu's signing indicator.
+The app no longer embeds a dynamic Top Shelf extension. If an update from an older version stalls while that extension is in use, return to the Home Screen and move focus away from the browser icon before retrying. Re-signing the app updates the provisioning profile used by the menu’s signing indicator.
 
 ## Siri Remote controls
 
