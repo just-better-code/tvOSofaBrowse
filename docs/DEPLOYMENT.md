@@ -1,6 +1,6 @@
 # Install and renew tvOSofaBrowse from Linux
 
-GitHub Actions builds an **unsigned Apple TV IPA** when the default branch is updated and automatically publishes a stable GitHub Release for a new app version. A separate workflow builds PRs labeled `deploy to develop` and uploads verification artifacts to the Actions run. A Linux machine at home runs [atvloadly](https://github.com/bitxeno/atvloadly), signs the IPA with your Apple Account, installs it over the local network, and renews its provisioning before it expires. The Linux machine does not need Xcode or a paid Apple Developer membership.
+GitHub Actions builds an **unsigned Apple TV IPA** when the default branch is updated and automatically publishes a stable GitHub Release for a new app version. A separate workflow builds PRs and uploads verification artifacts to the Actions run. A Linux machine at home runs [atvloadly](https://github.com/bitxeno/atvloadly), signs the IPA with your Apple Account, installs it over the local network, and renews its provisioning before it expires. The Linux machine does not need Xcode or a paid Apple Developer membership.
 
 ## Requirements
 
@@ -127,7 +127,7 @@ The selected revision must contain this workflow and the optional-tag version he
 
 ## PR verification builds
 
-The [PR verification workflow](../.github/workflows/develop.yml) builds **Apple TV Release** when a PR has the exact label `deploy to develop`. Adding that label starts a build; later commits and opening or reopening a labeled PR also start it. It builds the PR's merge revision with a separate identity:
+The [PR verification workflow](../.github/workflows/develop.yml) builds **Apple TV Release** when a PR is opened, reopened, or updated with new commits. No label is required. It builds the PR's merge revision with a separate identity:
 
 | Setting | Test app |
 | --- | --- |
