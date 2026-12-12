@@ -2337,7 +2337,7 @@ A future stable update through atvloadly was not tested.
 ## Ad Block preparation feedback — 2026-12-12 (2.22.11)
 
 Place the user-supplied shield, English preparation status and a UIKit spinner
-on the graphite pre-paint canvas behind WebKit. Hide the centered indicator at
+on the graphite pre-paint canvas. Hide the centered indicator at
 the first website paint, preparation completion or cancellation. Retain the
 compact badge for ongoing preparation or errors once site content is visible.
 No changes to filter preparation, navigation, or the New Tab view.
@@ -2345,3 +2345,9 @@ No changes to filter preparation, navigation, or the New Tab view.
 Built 3036 with tvOS SDK 27.2, verified the shield in the compiled catalog,
 signed and installed the beta in place, and confirmed its launch. The transient
 preparation screen was not independently observed on the TV.
+
+On 3036 the user saw only a fragment of the status text at the top-left.
+Center an explicitly sized indicator in the web view's bounds and put it above
+the transparent runtime view only while waiting for the first website paint.
+Built, signed, installed and launched 3037; its transient layout still needs
+visual confirmation.

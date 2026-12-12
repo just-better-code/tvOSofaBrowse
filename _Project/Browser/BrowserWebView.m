@@ -777,7 +777,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 @property (nonatomic, readwrite) BOOL adBlockEnabled;
 @property (nonatomic, readwrite, copy) NSString *adBlockStatus;
 @property (nonatomic, strong) UILabel *adBlockPreparingBadge;
-@property (nonatomic, strong) UIStackView *adBlockInitialIndicator;
+@property (nonatomic, strong) UIView *adBlockInitialIndicator;
 @property (nonatomic, strong) UIActivityIndicatorView *adBlockInitialSpinner;
 @property (nonatomic) BOOL adBlockRuntimePreparing;
 @property (nonatomic, strong) BrowserUBlockHandler *uBlockHandler;
@@ -951,48 +951,46 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)updateAdBlockInitialIndicatorVisible:(BOOL)visible {
     if (visible && !self.adBlockInitialIndicator) {
-        UIImageView *shield = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"AdBlockPreparing"]];
+        UIView *indicator = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 400, 344)];
+        CGFloat width = CGRectGetWidth(indicator.bounds);
+        CGFloat shieldSize = 192;
+        UIImageView *shield = [[UIImageView alloc] initWithFrame:CGRectMake((width - shieldSize) / 2, 0, shieldSize, shieldSize)];
+        shield.image = [UIImage imageNamed:@"AdBlockPreparing"];
         shield.contentMode = UIViewContentModeScaleAspectFit;
-        [NSLayoutConstraint activateConstraints:@[
-            [shield.widthAnchor constraintEqualToConstant:192],
-            [shield.heightAnchor constraintEqualToAnchor:shield.widthAnchor],
-        ]];
 
-        UILabel *title = [[UILabel alloc] init];
+        UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(0, 205, width, 49)];
         title.text = @"Ad Block";
         title.font = [UIFont systemFontOfSize:39 weight:UIFontWeightSemibold];
         title.textColor = BrowserTVFocusedSurfaceColor();
+        title.textAlignment = NSTextAlignmentCenter;
 
-        UILabel *message = [[UILabel alloc] init];
+        UILabel *message = [[UILabel alloc] initWithFrame:CGRectMake(0, 254, width, 36)];
         message.text = @"Preparing filters…";
         message.font = [UIFont systemFontOfSize:26 weight:UIFontWeightMedium];
         message.textColor = [BrowserTVFocusedSurfaceColor() colorWithAlphaComponent:0.76];
+        message.textAlignment = NSTextAlignmentCenter;
 
         UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
         spinner.color = BrowserTVFocusedSurfaceColor();
+        spinner.center = CGPointMake(width / 2, 325);
 
-        UIStackView *indicator = [[UIStackView alloc] initWithArrangedSubviews:@[shield, title, message, spinner]];
-        indicator.axis = UILayoutConstraintAxisVertical;
-        indicator.alignment = UIStackViewAlignmentCenter;
-        indicator.spacing = 8;
-        [indicator setCustomSpacing:16 afterView:shield];
-        [indicator setCustomSpacing:22 afterView:message];
-        indicator.translatesAutoresizingMaskIntoConstraints = NO;
         indicator.userInteractionEnabled = NO;
         indicator.isAccessibilityElement = YES;
         indicator.accessibilityIdentifier = @"AdBlockInitialPreparation";
         indicator.accessibilityLabel = @"Ad Block, preparing filters";
-        [self insertSubview:indicator belowSubview:(UIView *)self.runtimeWebView];
-        [NSLayoutConstraint activateConstraints:@[
-            [indicator.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
-            [indicator.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        ]];
+        for (UIView *view in @[shield, title, message, spinner]) [indicator addSubview:view];
+        [self addSubview:indicator];
         self.adBlockInitialIndicator = indicator;
         self.adBlockInitialSpinner = spinner;
     }
     self.adBlockInitialIndicator.hidden = !visible;
-    if (visible) [self.adBlockInitialSpinner startAnimating];
-    else [self.adBlockInitialSpinner stopAnimating];
+    if (visible) {
+        self.adBlockInitialIndicator.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+        [self bringSubviewToFront:self.adBlockInitialIndicator];
+        [self.adBlockInitialSpinner startAnimating];
+    } else {
+        [self.adBlockInitialSpinner stopAnimating];
+    }
 }
 
 - (void)updateAdBlockPreparingBadge {
@@ -1659,6 +1657,9 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     [super layoutSubviews];
     ((UIView *)self.runtimeWebView).frame = self.bounds;
     [self applyPageScalingIfNeeded];
+    if (self.adBlockInitialIndicator) {
+        self.adBlockInitialIndicator.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    }
     if (self.adBlockPreparingBadge) {
         CGSize size = [self.adBlockPreparingBadge sizeThatFits:CGSizeMake(300, 32)];
         CGFloat width = MIN(size.width + 24, MAX(0, self.bounds.size.width - 40));
