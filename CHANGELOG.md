@@ -2,6 +2,26 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.11 - 2026-12-12
+
+### Changed
+
+- Show a centered Ad Block shield and activity indicator on the blank page while filters prepare before the website first renders ([Main menu](docs/USER_GUIDE.md#main-menu)).
+- Restore Left/Right navigation through tab history on ordinary pages while keeping fullscreen playback shortcuts ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
+- Prefer the video or episode title in web playback headers, using the page title as a fallback ([Video](docs/USER_GUIDE.md#video)).
+
+### Added
+
+- Send visible-pointer movement into embedded frames so website scripts can respond to hovering ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
+
+### Removed
+
+- Remove the HLS loader stop/restart commands during VLC handoff so the website manages its own buffering ([Video](docs/USER_GUIDE.md#video)).
+
+### Fixed
+
+- Keep fullscreen playback controls hidden when tapping or holding Left/Right to seek ([Video](docs/USER_GUIDE.md#video)).
+
 ## 2.22.10 - 2026-12-12
 
 ### Fixed

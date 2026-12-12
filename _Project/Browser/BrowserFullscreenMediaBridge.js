@@ -222,7 +222,7 @@ function requestVLCVideo(video, automatic) {
     saveVLCOffer(id, {video:video, url:source, automatic:!!automatic,
         engineSource:engine && engine.source, player:playerBinding && playerBinding.player,
         hls:playerBinding && playerBinding.hls, playlistID:playlistID});
-    publishVLCRequest(id, {url:source, title:document.title.slice(0,512), automatic:!!automatic,
+    publishVLCRequest(id, {url:source, mediaTitle:videoTitle(video, engine), automatic:!!automatic,
         currentTime:Number.isFinite(video.currentTime) ? video.currentTime : 0,
         volume:video.volume, muted:video.muted, documentURL:location.href,
         referrerPolicy:video.referrerPolicy || document.referrerPolicy ||
@@ -365,55 +365,6 @@ function vlcRequestSourceIsCurrent(request) {
         vlcVideoSource(request.video) === request.url;
 }
 
-function vlcWebsiteLoader(request) {
-    var video = request.video;
-    if (!video || !video.isConnected || video.mediaKeys || !/^blob:/.test(video.currentSrc || video.src)) return null;
-    try {
-        var loader;
-        if (request.engineSource) {
-            var engine = starlightVideoEngine(video), adapter = engine && engine.attachedAdapter;
-            if (!adapter || engine.source !== request.engineSource || !adapter.isSoftwareHLSAdapter ||
-                adapter.mediaSource !== (video.currentSrc || video.src) || adapter.currentUrl !== request.url) return null;
-            loader = adapter.hls;
-        } else if (request.player) {
-            if (request.player.api('playlist_id') !== request.playlistID ||
-                request.player.api('hls') !== request.hls) return null;
-            loader = request.hls;
-        }
-        return loader && loader.media === video && loader.url === request.url &&
-            typeof loader.stopLoad === 'function' && typeof loader.startLoad === 'function' ? loader : null;
-    } catch (error) { return null; }
-}
-function holdVLCWebsiteLoader(request) {
-    if (!request.automatic && window === window.top) return 0;
-    if (!/^blob:/.test(request.video.currentSrc || request.video.src)) {
-        // Direct URL input is not a bound JavaScript HLS.js loader. A
-        // recognizable HLS URL is evidence of WebKit's native HLS path.
-        var source = request.video.currentSrc || request.video.src;
-        return /\.m3u8(?:$|[?#])/i.test(source) ? 2 : 3;
-    }
-    var loader = vlcWebsiteLoader(request);
-    if (!loader) return 4;
-    try {
-        if (loader.loadingEnabled === false) return 5;
-        loader.stopLoad();
-        request.heldLoader = loader;
-        request.heldMediaSrc = request.video.currentSrc || request.video.src;
-        return 1;
-    } catch (error) { return 6; }
-}
-function releaseVLCWebsiteLoader(request) {
-    var loader = request.heldLoader;
-    if (!loader) return;
-    request.heldLoader = null;
-    if (vlcWebsiteLoader(request) !== loader ||
-        (request.video.currentSrc || request.video.src) !== request.heldMediaSrc) return;
-    // Do not restart an input that was already restarted by the website.
-    if (loader.loadingEnabled === true) return;
-    // Restart loading, not playback. Let HLS.js choose the position from the
-    // current media timeline; the bridge still owns the close/EOF seek.
-    try { loader.startLoad(-1); } catch (error) {}
-}
 window.__browserTVVLCRequestIsCurrent = function(id) {
     var request = mediaVLCRequests[id];
     if (request && request.frame) return mediaVLCAutomaticCaptureEnabled && request.frame.isConnected &&
@@ -565,10 +516,7 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
             document.visibilityState !== 'hidden' && vlcRequestSourceIsCurrent(request);
         request.accepted = false;
         request.handoff = {track:'stale'};
-        if (!valid) {
-            releaseVLCWebsiteLoader(request);
-            return true;
-        }
+        if (!valid) return true;
         request.renderer = 'vlc';
         var route = episodeTrackRoute(request, action);
         if (route && route.run) {
@@ -577,11 +525,9 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
                 video.muted = !!muted;
             } catch (error) {}
             if (exitFullscreen === true) exitVLCWebsiteFullscreen(video);
-            releaseVLCWebsiteLoader(request);
             request.handoff = {track:submitEpisodeRoute(route)};
         } else {
             restoreVLCVideo(request, time, volume, muted);
-            releaseVLCWebsiteLoader(request);
             request.handoff = {track:route && route.boundary ? 'boundary' : 'unavailable'};
         }
         return true;
@@ -599,13 +545,14 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         return true;
     }
     if (action === 'accepted') {
+        var episode = episodeMetadata(video);
+        var title = episode && episode.adapterTitle || videoTitle(video, starlightVideoEngine(video));
         stopVLCWatch(video);
         video.pause();
         if (!video.paused) return false;
         request.accepted = true;
-        var hlsState = holdVLCWebsiteLoader(request);
         request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id),
-            hlsHeld:!!request.heldLoader, hlsState:hlsState, episode:episodeMetadata(video)};
+            mediaTitle:title, episode:episode};
         if (window === window.top) acceptEpisodeMetadata(id, request.handoff.episode);
         if (window === window.top && !request.automatic) window.__browserTVExitFullscreen();
         return true;
@@ -637,18 +584,15 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
                 video.muted = !!muted;
             } catch (error) {}
             if (exitFullscreen === true) exitVLCWebsiteFullscreen(video);
-            releaseVLCWebsiteLoader(request);
             submitEpisodeRoute(autoNext);
             return true;
         }
         restoreVLCVideo(request, finish ? duration - 0.1 : time, volume, muted);
-        releaseVLCWebsiteLoader(request);
         // Remove ownership before Play; its real ended event owns episode advance.
         delete mediaVLCRequests[id];
         if (websiteHandoff && ((!finish && action === 'closed') || exitFullscreen === true)) exitVLCWebsiteFullscreen(video);
         if (finish && mediaVLCCaptureActive) playVLCWebsiteEnd(request);
     }
-    releaseVLCWebsiteLoader(request);
     delete mediaVLCRequests[id];
     return true;
 };
@@ -658,7 +602,6 @@ function resumeAbortedVLCVideos() {
         if (!request.resumeWhenVisible) return;
         var video = request.video;
         if (!video.paused || video.ended || video.error || !vlcRequestSourceIsCurrent(request) || ownsVLCVideo(video)) {
-            if (!ownsVLCVideo(video)) releaseVLCWebsiteLoader(request);
             delete mediaVLCRequests[id];
             return;
         }
@@ -667,7 +610,6 @@ function resumeAbortedVLCVideos() {
         delete mediaVLCRequests[id];
         // Rate-limit a persistent pause/abort cycle; do not blacklist this video.
         mediaVLCNextOfferAt = performance.now() + 2000;
-        releaseVLCWebsiteLoader(request);
         try {
             var play = video.play();
             if (play && play.catch) play.catch(function() {});
@@ -724,10 +666,8 @@ window.addEventListener('message', function(event) {
         } else {
             if (!window.__browserTVVLCRequestIsCurrent(data.id)) return;
             pending.handoff = {accepted:!!(data.result && data.result.accepted),
-                hlsHeld:!!(data.result && data.result.hlsHeld),
-                hlsState:data.result && Number.isInteger(data.result.hlsState) &&
-                    data.result.hlsState >= 0 && data.result.hlsState <= 6 ? data.result.hlsState : 0,
                 time:data.result && Number.isFinite(data.result.time) ? data.result.time : 0,
+                mediaTitle:normalizedMediaTitle(data.result && data.result.mediaTitle),
                 episode:validatedEpisodeMetadata(data.result && data.result.episode)};
             if (window === window.top && pending.handoff.accepted) acceptEpisodeMetadata(data.id, pending.handoff.episode);
         }
@@ -799,18 +739,27 @@ function starlightPlayer() {
     return engine && engine.video === video && engine.source && engine.source.id &&
         engine.group && Array.isArray(engine.group.playlist) ? engine : null;
 }
-function starlightSourceTitle() {
-    var p = starlightPlayer();
-    if (!p || typeof p.source.title !== 'string') return '';
-    var parsed = new DOMParser().parseFromString(p.source.title.slice(0, 4096), 'text/html');
-    return (parsed.body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 512);
+function normalizedMediaTitle(value) {
+    return typeof value === 'string' ? value.slice(0,4096).replace(/\s+/g,' ').trim().slice(0,512) : '';
+}
+function starlightSourceTitle(engine) {
+    if (!engine || typeof engine.source.title !== 'string') return '';
+    var parsed = new DOMParser().parseFromString(engine.source.title.slice(0,4096), 'text/html');
+    return normalizedMediaTitle(parsed.body.textContent);
+}
+function standardVideoTitle(video) {
+    var session = navigator.mediaSession, metadata = session && session.metadata;
+    return normalizedMediaTitle(metadata && metadata.title) ||
+        normalizedMediaTitle(video && video.getAttribute('title')) ||
+        normalizedMediaTitle(video && video.getAttribute('aria-label'));
+}
+function videoTitle(video, engine) {
+    return starlightSourceTitle(engine) || standardVideoTitle(video);
 }
 function episodeMetadata(video) {
     var engine = starlightVideoEngine(video);
     if (!engine) return null;
-    var parsed = new DOMParser().parseFromString(String(engine.source.title || '').slice(0,4096), 'text/html');
-    return validatedEpisodeMetadata({starlightSourceID:engine.source.id,
-        adapterTitle:(parsed.body.textContent || '').replace(/\s+/g,' ').trim().slice(0,512)});
+    return validatedEpisodeMetadata({starlightSourceID:engine.source.id, adapterTitle:starlightSourceTitle(engine)});
 }
 function validatedEpisodeMetadata(state) {
     return state && typeof state.starlightSourceID === 'string' && /^[a-f0-9]{64}$/.test(state.starlightSourceID) &&
@@ -920,6 +869,7 @@ function synchronizeStarlightPage(state, captureSession) {
 }
 function mediaState() {
     var v = mediaVideo();
+    var starlight = starlightPlayer(), adapterTitle = starlightSourceTitle(starlight);
     var current = v && Number.isFinite(v.currentTime) ? v.currentTime : 0;
     var duration = v && Number.isFinite(v.duration) ? v.duration : 0;
     var seekable = !!(v && v.seekable.length);
@@ -937,8 +887,9 @@ function mediaState() {
         canNext: !!nextRoute,
         routesNext: !!nextRoute,
         routesPrevious: !!previousRoute,
-        adapterTitle: starlightSourceTitle(),
-        starlightSourceID: starlightPlayer() ? starlightPlayer().source.id : '',
+        adapterTitle: adapterTitle,
+        mediaTitle: adapterTitle || standardVideoTitle(v),
+        starlightSourceID: starlight ? starlight.source.id : '',
         canRestart: seekable || !!mediaHandlers.seekto,
         canEnd: duration > 0 && (seekable || !!mediaHandlers.seekto)};
 }
@@ -946,7 +897,8 @@ function publishNativeMedia(state) {
     if (window !== window.top) return;
     try {
         window.webkit.messageHandlers.browserFullscreenMedia.postMessage(
-            Object.assign({token: nativeToken, session: mediaSessionID, active: mediaActive}, state || {}, {pageTitle: state && typeof state.adapterTitle === 'string' && state.adapterTitle ? state.adapterTitle.slice(0,512) : document.title.slice(0, 512)}));
+            Object.assign({token: nativeToken, session: mediaSessionID, active: mediaActive}, state || {},
+                {pageTitle:normalizedMediaTitle(state && state.mediaTitle) || normalizedMediaTitle(document.title)}));
     } catch (error) {}
 }
 function requestMediaState(request, volume) {

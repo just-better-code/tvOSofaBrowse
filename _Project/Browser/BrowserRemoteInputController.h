@@ -21,7 +21,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSUInteger)browserRemoteInputControllerNewTabPageGeneration;
 - (void)browserRemoteInputControllerNavigateNewTabInDirection:(NSString *)direction;
 - (void)browserRemoteInputControllerActivateNewTabSelection;
-- (void)browserRemoteInputControllerHandleMediaHorizontalPress:(UIPressType)pressType;
 - (void)browserRemoteInputControllerHandleTabOverviewPress;
 - (void)browserRemoteInputControllerHandleMenuPress;
 - (void)browserRemoteInputControllerHandlePlayPausePress;

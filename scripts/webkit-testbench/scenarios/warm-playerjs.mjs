@@ -62,14 +62,17 @@ export default async function(lab) {
     assert.equal(await warm.evaluate(() => window.__webkitLabDocumentToken), documentToken);
     const stats = await host.decoder.status();
     assert(stats.displayedPictures > 0);
-    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), ['stop']);
+    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), []);
+    await leaf.evaluate(() => window.__warmVideo.addEventListener('seeked', () => {
+      window.__warmReturned = true;
+    }, {once:true}));
     await host.close('closed');
-    await waitFor(() => leaf.evaluate(() => window.__warmLoaderEvents.length === 2));
-    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), ['stop', 'start']);
+    await leaf.waitForFunction(() => window.__warmReturned);
+    assert.deepEqual(await leaf.evaluate(() => window.__warmLoaderEvents), []);
     assert(await leaf.evaluate(() => window.__warmVideo.paused));
     console.log(JSON.stringify({runDirectory:lab.runDirectory,actualBlobVideo:true,actualLinuxLibVLC:true,
       captureEnabledAfterPlayerConstruction:!initiallyEnabled,sameDocumentAndVideo:true,offers,
-      playerJSCapability:'controlled',loaderStoppedAndRestored:true,UIKitAndTabOwnership:'modeled'}));
+      playerJSCapability:'controlled',loaderUntouched:true,UIKitAndTabOwnership:'modeled'}));
   } finally {
     host.receive = receive;
     await host.dispose();

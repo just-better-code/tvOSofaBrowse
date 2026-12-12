@@ -56,6 +56,7 @@ FOUNDATION_EXPORT NSString * const BrowserAdBlockSourceStatusDidChangeNotificati
 @property (nonatomic, readonly) NSUInteger documentGeneration;
 @property (nonatomic, readonly) NSUInteger javaScriptGeneration;
 - (void)invalidatePendingJavaScript;
+- (void)resetFramePointer;
 @property (nonatomic, readonly) BOOL pageFullscreenActive;
 @property (nonatomic, readonly) BOOL fullscreenMediaSuspended;
 - (void)evaluateJavaScript:(NSString *)script

@@ -696,14 +696,6 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
         [self.host browserRemoteInputControllerHandlePlayPausePress];
         return YES;
     }
-    if (press.type == UIPressTypeRightArrow) {
-        [self.host browserRemoteInputControllerHandleMediaHorizontalPress:press.type];
-        return YES;
-    }
-    if (press.type == UIPressTypeLeftArrow) {
-        [self.host browserRemoteInputControllerHandleMediaHorizontalPress:press.type];
-        return YES;
-    }
     if (press.type == UIPressTypeUpArrow || press.type == UIPressTypeDownArrow) {
         [self handleVerticalPressEnded:press.type];
         return YES;

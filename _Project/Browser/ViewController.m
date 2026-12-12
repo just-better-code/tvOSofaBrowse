@@ -86,6 +86,10 @@ static UIColor *kTextColor(void) {
 @property (nonatomic, copy) NSString *webVideoHandoffSession;
 @property (nonatomic) NSInteger mediaArrowSeekDirection;
 @property (nonatomic) BrowserSeekButton *arrowPressDriver;
+@property (nonatomic, weak) BrowserWebView *pageArrowWebView;
+@property (nonatomic) NSUInteger pageArrowDocumentGeneration;
+@property (nonatomic) UIPressType pageArrowType;
+@property (nonatomic) BOOL pageArrowFullscreen;
 @property (nonatomic, weak) BrowserWebView *fullscreenMediaWebView;
 @property (nonatomic, copy) NSString *fullscreenMediaSession;
 @property (nonatomic) NSUInteger fullscreenMediaGeneration;
@@ -131,6 +135,7 @@ static UIColor *kTextColor(void) {
     self.remoteInputController.cursorVisibilityDidChange = ^(BOOL visible) {
         typeof(self) owner = cursorOwner;
         owner.fullscreenMediaControls.cursorVisible = visible;
+        if (!visible) [owner.webview resetFramePointer];
         if (visible && owner.fullscreenMediaControls) [owner.view bringSubviewToFront:owner.remoteInputController.cursorView];
     };
     [self.view addSubview:self.remoteInputController.cursorView];
@@ -815,7 +820,7 @@ static UIColor *kTextColor(void) {
 - (void)browserRemoteInputControllerHoverStateAtCursorPoint:(CGPoint)point
                                                 completion:(void (^)(BOOL))completion {
     BrowserWebView *webView = self.webview;
-    if (webView.request == nil) {
+    if (webView.request == nil || !webView.window || !self.remoteInputController.cursorVisible || self.presentedViewController) {
         completion(NO);
         return;
     }
@@ -877,10 +882,7 @@ static UIColor *kTextColor(void) {
     [self.tabCoordinator persistSession];
 }
 
-- (void)browserRemoteInputControllerHandleMediaHorizontalPress:(UIPressType)pressType {
-    if (self.webview == nil) {
-        return;
-    }
+- (void)seekWebsiteFullscreenWithArrow:(UIPressType)pressType {
     NSString *direction = pressType == UIPressTypeRightArrow ? @"right" : @"left";
     NSString *script = [NSString stringWithFormat:
         @"window.__browserTVHandleMediaHorizontalPress ? window.__browserTVHandleMediaHorizontalPress('%@') : false",
@@ -1070,16 +1072,18 @@ static UIColor *kTextColor(void) {
             BOOL anonymous = [info[@"crossOrigin"] isEqualToString:@"anonymous"] && !BrowserMediaSameOrigin(documentURL, URL);
             NSArray *mediaCookies = anonymous ? @[] : BrowserMediaCookies(cookies, URL);
             NSNumber *savedVolume = [owner.preferencesStore playerVolumeForURL:pageURL];
+            NSString *offeredTitle = info[@"mediaTitle"];
             NSString *pageTitle = view.title;
             if (!pageTitle.length) pageTitle = view.request.URL.host ?: @"Video";
-            BrowserVLCPlayerViewController *(^makePlayer)(double) = ^BrowserVLCPlayerViewController *(double startTime) {
+            BrowserVLCPlayerViewController *(^makePlayer)(double, NSString *) = ^BrowserVLCPlayerViewController *(double startTime, NSString *confirmedTitle) {
+                NSString *title = confirmedTitle.length ? confirmedTitle : (offeredTitle.length ? offeredTitle : pageTitle);
                 return [[BrowserVLCPlayerViewController alloc]
-                     initWithWebVideoURL:URL pageURL:pageURL title:pageTitle currentTime:startTime
+                     initWithWebVideoURL:URL pageURL:pageURL title:title currentTime:startTime
                     volume:[savedVolume ?: info[@"volume"] doubleValue] muted:[info[@"muted"] boolValue]
                     requestHeaders:headers cookies:mediaCookies];
             };
             if (!websiteHandoff) {
-                BrowserVLCPlayerViewController *player = makePlayer([info[@"currentTime"] doubleValue]);
+                BrowserVLCPlayerViewController *player = makePlayer([info[@"currentTime"] doubleValue], nil);
                 player.webVideoDidClose = ^(double time, double volume, BOOL muted, __unused NSString *action) { respond(@"closed", time, volume, muted); };
                 respond(@"accepted", 0, 0, NO);
                 [owner removeFullscreenMediaControls];
@@ -1110,11 +1114,11 @@ static UIColor *kTextColor(void) {
                     if (checkpointError || ![reply isKindOfClass:NSDictionary.class] || ![reply[@"accepted"] boolValue]) {
                         failOffer(@"aborted"); return;
                     }
-                    BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue]);
+                    NSString *confirmedTitle = [reply[@"mediaTitle"] isKindOfClass:NSString.class] &&
+                        [reply[@"mediaTitle"] length] <= 512 ? reply[@"mediaTitle"] : nil;
+                    BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue], confirmedTitle);
                     player.returnWebVideoOnEnd = YES;
                     player.webVideoSourceSession = session;
-                    NSDictionary *episode = [reply[@"episode"] isKindOfClass:NSDictionary.class] ? reply[@"episode"] : nil;
-                    [player updateWebVideoTitle:episode[@"adapterTitle"]];
                     player.webVideoDidClose = ^(double time, double volume, BOOL muted, NSString *action) {
                         typeof(self) closingHost = weakSelf;
                         BrowserWebView *page = weakWebView;
@@ -1385,10 +1389,24 @@ static UIColor *kTextColor(void) {
 #pragma mark - Presses / Touches
 
 - (void)arrowShortSeek { [self.fullscreenMediaControls seekWithDirection:self.mediaArrowSeekDirection]; }
-- (BOOL)browserHandlePlaybackArrow:(UIPress *)press {
+- (BOOL)browserHandleHorizontalArrow:(UIPress *)press {
+    UIPressType type = press.type;
+    if (type != UIPressTypeLeftArrow && type != UIPressTypeRightArrow) return NO;
+
     if (press.phase == UIPressPhaseBegan) {
-        if (!([self fullscreenMediaInputActive] && !self.fullscreenMediaControls.controlsVisible && !self.presentedViewController)) return NO;
-        self.mediaArrowSeekDirection = press.type == UIPressTypeLeftArrow ? -1 : 1;
+        if (![self fullscreenMediaInputActive]) {
+            BrowserWebView *webView = self.webview;
+            if (!webView.window || self.presentedViewController || self.tabOverviewController.visible ||
+                [self browserRemoteInputControllerNewTabVisible]) return NO;
+            self.pageArrowWebView = webView;
+            self.pageArrowDocumentGeneration = webView.documentGeneration;
+            self.pageArrowType = type;
+            self.pageArrowFullscreen = webView.pageFullscreenActive;
+            [self.remoteInputController hideCursorForDirectionalNavigation];
+            return YES;
+        }
+        if (self.fullscreenMediaControls.controlsVisible) return NO;
+        self.mediaArrowSeekDirection = type == UIPressTypeLeftArrow ? -1 : 1;
         if (!self.arrowPressDriver) {
             self.arrowPressDriver = [BrowserSeekButton new];
             self.arrowPressDriver.acceptsUnfocusedPress = YES;
@@ -1397,22 +1415,36 @@ static UIColor *kTextColor(void) {
             self.arrowPressDriver.holdBegan = ^{ [weakSelf.fullscreenMediaControls beginDirectionalSeek:weakSelf.mediaArrowSeekDirection]; };
             self.arrowPressDriver.holdEnded = ^{ [weakSelf.fullscreenMediaControls stopSeeking]; };
         }
-    }
+    } else if (self.pageArrowWebView && self.pageArrowType == type) {
+        BrowserWebView *webView = self.pageArrowWebView;
+        if (press.phase == UIPressPhaseEnded || press.phase == UIPressPhaseCancelled) {
+            self.pageArrowWebView = nil;
+            if (press.phase == UIPressPhaseEnded && webView == self.webview &&
+                UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+                webView.documentGeneration == self.pageArrowDocumentGeneration &&
+                webView.pageFullscreenActive == self.pageArrowFullscreen && !self.presentedViewController &&
+                !self.tabOverviewController.visible && ![self fullscreenMediaInputActive] &&
+                ![self browserRemoteInputControllerNewTabVisible]) {
+                if (self.pageArrowFullscreen) [self seekWebsiteFullscreenWithArrow:type];
+                else if (type == UIPressTypeLeftArrow) [self.tabCoordinator goBack];
+                else [self.tabCoordinator goForward];
+            }
+        }
+        return YES;
+    } else if (self.mediaArrowSeekDirection == 0) return NO;
+
     [self.arrowPressDriver handlePlaybackPressPhase:press.phase];
+    if (press.phase == UIPressPhaseEnded || press.phase == UIPressPhaseCancelled) self.mediaArrowSeekDirection = 0;
     return YES;
 }
 
 - (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    if ([self browserHandleHorizontalArrow:presses.anyObject]) return;
     if ([self fullscreenMediaInputActive]) {
         UIPress *press = presses.anyObject;
         if (press.type == UIPressTypeMenu || press.type == UIPressTypePlayPause) return;
-        if (!self.fullscreenMediaControls.controlsVisible && (press.type == UIPressTypeLeftArrow || press.type == UIPressTypeRightArrow)) {
-            self.mediaArrowSeekDirection = press.type == UIPressTypeLeftArrow ? -1 : 1;
-            return;
-        }
         if (!self.fullscreenMediaControls.controlsVisible && self.remoteInputController.cursorView.hidden &&
-            (press.type == UIPressTypeSelect || press.type == UIPressTypeUpArrow || press.type == UIPressTypeDownArrow ||
-             press.type == UIPressTypeLeftArrow || press.type == UIPressTypeRightArrow)) {
+            (press.type == UIPressTypeSelect || press.type == UIPressTypeUpArrow || press.type == UIPressTypeDownArrow)) {
             self.mediaRevealPress = YES; [self.fullscreenMediaControls showControls];
             return;
         }
@@ -1423,12 +1455,9 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    if ([self browserHandleHorizontalArrow:presses.anyObject]) return;
     if ([self fullscreenMediaInputActive]) {
         UIPress *press = presses.anyObject;
-        if (self.mediaArrowSeekDirection && (press.type == UIPressTypeLeftArrow || press.type == UIPressTypeRightArrow)) {
-            NSInteger direction = self.mediaArrowSeekDirection; self.mediaArrowSeekDirection = 0;
-            [self.fullscreenMediaControls seekWithDirection:direction]; return;
-        }
         if (press.type == UIPressTypeMenu) { [self.fullscreenMediaControls closePlayer]; return; }
         if (press.type == UIPressTypePlayPause) { [self.fullscreenMediaControls togglePlayback]; return; }
         if (self.mediaRevealPress) { self.mediaRevealPress = NO; return; }
@@ -1441,6 +1470,7 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+    [self browserHandleHorizontalArrow:presses.anyObject];
     self.mediaRevealPress = NO; self.mediaArrowSeekDirection = 0;
     [self.fullscreenMediaControls stopSeeking];
     [self.remoteInputController handlePressesCancelled:presses];

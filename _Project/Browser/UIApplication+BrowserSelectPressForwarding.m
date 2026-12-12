@@ -6,8 +6,8 @@
 NSString * const BrowserGlobalSelectPressEndedNotification = @"BrowserGlobalSelectPressEndedNotification";
 NSString * const BrowserGlobalDirectionalPressBeganNotification = @"BrowserGlobalDirectionalPressBeganNotification";
 static __weak BrowserSeekButton *sPlaybackSelectOwner;
-static __weak UIViewController *sPlaybackArrowOwner;
-static UIPressType sPlaybackArrowType;
+static __weak UIViewController *sHorizontalArrowOwner;
+static UIPressType sHorizontalArrowType;
 static BOOL sBrowserSwallowTabOverviewMenuUntilEnd = NO;
 static BOOL sBrowserSwallowMainMenuPressUntilEnd = NO;
 
@@ -118,16 +118,16 @@ static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication
             }
         }
         if (press.type == UIPressTypeLeftArrow || press.type == UIPressTypeRightArrow) {
-            SEL route = NSSelectorFromString(@"browserHandlePlaybackArrow:");
-            if (press.phase == UIPressPhaseBegan && !sPlaybackArrowOwner) {
+            SEL route = NSSelectorFromString(@"browserHandleHorizontalArrow:");
+            if (press.phase == UIPressPhaseBegan && !sHorizontalArrowOwner) {
                 UIViewController *candidate = BrowserFindPresentedViewControllerOfClass(self, NSClassFromString(@"BrowserVLCPlayerViewController"));
                 if (!candidate) candidate = BrowserFindPresentedViewControllerOfClass(self, NSClassFromString(@"ViewController"));
                 if ([candidate respondsToSelector:route] && ((BOOL (*)(id, SEL, id))objc_msgSend)(candidate, route, press)) {
-                    sPlaybackArrowOwner = candidate; sPlaybackArrowType = press.type; return;
+                    sHorizontalArrowOwner = candidate; sHorizontalArrowType = press.type; return;
                 }
-            } else if (sPlaybackArrowOwner && press.type == sPlaybackArrowType) {
-                ((BOOL (*)(id, SEL, id))objc_msgSend)(sPlaybackArrowOwner, route, press);
-                if (press.phase == UIPressPhaseEnded || press.phase == UIPressPhaseCancelled) sPlaybackArrowOwner = nil;
+            } else if (sHorizontalArrowOwner && press.type == sHorizontalArrowType) {
+                ((BOOL (*)(id, SEL, id))objc_msgSend)(sHorizontalArrowOwner, route, press);
+                if (press.phase == UIPressPhaseEnded || press.phase == UIPressPhaseCancelled) sHorizontalArrowOwner = nil;
                 return;
             }
         }

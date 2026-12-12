@@ -2333,3 +2333,71 @@ images in the compiled asset catalog. The existing static art and app
 identity remain. Beta 3035 built with tvOS SDK 27.2, signed with only the app
 profile, installed in place over 3034 and launched on the paired Apple TV.
 A future stable update through atvloadly was not tested.
+
+## Ad Block preparation feedback — 2026-12-12 (2.22.11)
+
+Place the user-supplied shield, English preparation status and a UIKit spinner
+on the graphite pre-paint canvas. Hide the centered indicator at
+the first website paint, preparation completion or cancellation. Retain the
+compact badge for distinct error or deferred reload states.
+No changes to filter preparation, navigation, or the New Tab view.
+
+Built 3036 with tvOS SDK 27.2, verified the shield in the compiled catalog,
+signed and installed the beta in place, and confirmed its launch. The transient
+preparation screen was not independently observed on the TV.
+
+On 3036 the user saw only a fragment of the status text at the top-left.
+Center an explicitly sized indicator in the web view's bounds and put it above
+the transparent runtime view only while waiting for the first website paint.
+Built, signed, installed and launched 3037; its transient layout still needs
+visual confirmation.
+
+The user accepted the centered layout and requested removal of the old
+corner Preparing label. Beta 3038 keeps a single preparation indicator,
+retaining the Not ready and Reload pending badges. Built, signed, installed
+and launched the beta.
+
+Route hidden-panel Left/Right seeks separately from focused seek buttons in
+both playback backends. Held arrows no longer pin or reveal the panel; a
+shared five-second guard keeps transient buffering and pause reports from
+opening it after a hidden seek. Explicit control reveals and terminal VLC
+states still show the panel. Built, signed, installed and launched beta
+3039. The remote seek interaction was not independently checked on the TV.
+
+Restore Left/Right history navigation on ordinary pages through the existing
+tab coordinator. Capture the arrow's target at press start and discard the
+action if its tab, document or fullscreen mode changes before release.
+Fullscreen WebKit and VLC retain their seek and visible-panel focus routes.
+New Tab and app-owned dialogs retain their own controls. Beta 3040 built,
+signed, installed and launched; the user confirmed that the arrow behavior
+works on Apple TV.
+
+Relay visible cursor movement to embedded frames using the existing frame
+coordinates and parent message validation. The target receives synthetic
+pointer and mouse enter/move/leave events; hiding the pointer or changing
+tabs clears the frame state. No CSS hover emulation. The production bridge
+on iPad WebKit delivered exact child-local coordinates through two
+cross-origin frame boundaries, switched targets, and sent leave on exit
+and explicit reset without clicks. Built, signed, installed and launched
+beta 3041 on Apple TV. Website-specific hover behavior on the TV was not
+independently observed.
+
+Remove `stopLoad()` and `startLoad()` from the VLC handoff after the user's
+comparison with those calls disabled. Keep the bound-video pause, source
+validation and playback return. The iPad WebKit/AVPlayer fixture returned
+to the same paused Blob video with no loader commands; its controlled
+PlayerJS loader stayed enabled. Built, signed, installed and launched beta
+3043 on Apple TV. The Linux PlayerJS scenario assertions were updated but
+not run on that stand.
+
+Prefer the title of the bound website video in both playback panels.
+Reuse the Starlight episode title first, then the source frame's Media
+Session metadata and the video element's title or accessible label. The
+top-level page title remains the fallback. VLC receives the title at the
+offer and again at accepted handoff, without changing routing or playback.
+The iPad WebKit cross-origin fixture confirmed all four title sources and
+an empty media title for the page-only fallback in both messages. The
+Starlight fixture completed the AVPlayer round trip; the Media Session
+fixture delivered both titles but did not complete its return check.
+Built, signed, installed and launched beta 3044 on Apple TV; the header
+was not independently observed at runtime on the TV.

@@ -359,6 +359,12 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
                     "}"
                     "return null;"
                 "}"
+                "function pointInFrame(frame, x, y) {"
+                    "const rect = frame.getBoundingClientRect();"
+                    "const scaleX = rect.width ? frame.offsetWidth / rect.width : 1;"
+                    "const scaleY = rect.height ? frame.offsetHeight / rect.height : 1;"
+                    "return {x:(x-rect.left)*scaleX-frame.clientLeft,y:(y-rect.top)*scaleY-frame.clientTop,scaleY:scaleY};"
+                "}"
                 "function isFullscreenButton(element) {"
                     "if (!element || !document.querySelector('video')) { return false; }"
                     "var label = [element.id || '', element.className || '', element.getAttribute('aria-label') || '', element.getAttribute('title') || '', element.getAttribute('data-plyr') || ''].join(' ').toLowerCase();"
@@ -382,10 +388,8 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
                     "var frame = frameAtPoint(x, y);"
                     "if (frame && frame.contentWindow) {"
                         "lastActiveFrame = frame;"
-                        "var rect = frame.getBoundingClientRect();"
-                        "var scaleX = rect.width ? frame.offsetWidth / rect.width : 1;"
-                        "var scaleY = rect.height ? frame.offsetHeight / rect.height : 1;"
-                        "frame.contentWindow.postMessage({browserTVFrameClick: secret, x: (x - rect.left) * scaleX - frame.clientLeft, y: (y - rect.top) * scaleY - frame.clientTop, stamp:stamp}, '*');"
+                        "var point = pointInFrame(frame, x, y);"
+                        "frame.contentWindow.postMessage({browserTVFrameClick:secret,x:point.x,y:point.y,stamp:stamp}, '*');"
                         "return true;"
                     "}"
                     "var target = resolvedTarget || (element.closest ? (element.closest('a, button, input, label, select, [role=button], [onclick], [tabindex]') || element) : element);"
@@ -419,6 +423,64 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
                     "return true;"
                 "}"
                 "window.__browserTVFrameClick = clickAt;"
+                "function pointerElementAtPoint(x, y) {"
+                    "let target = document.elementFromPoint(x, y);"
+                    "while (target && target.shadowRoot && target.shadowRoot.elementFromPoint) {"
+                        "const child = target.shadowRoot.elementFromPoint(x, y);"
+                        "if (!child || child === target || child.getRootNode() !== target.shadowRoot) break;"
+                        "target = child;"
+                    "}"
+                    "return target;"
+                "}"
+                "let hoveredFrame = null, hoveredElement = null, hoverX = 0, hoverY = 0;"
+                "function hoverAncestors(node) {"
+                    "const chain = [];"
+                    "for (; node; node = node.assignedSlot || node.parentElement || node.getRootNode().host) chain.push(node);"
+                    "return chain;"
+                "}"
+                "function dispatchHover(node, action, related, bubbles) {"
+                    "const options = {clientX:hoverX,clientY:hoverY,relatedTarget:related,view:window,bubbles:bubbles,"
+                        "composed:bubbles,cancelable:bubbles,buttons:0};"
+                    "if (window.PointerEvent) node.dispatchEvent(new PointerEvent('pointer'+action,"
+                        "Object.assign({pointerType:'mouse',pointerId:1,isPrimary:true,button:-1},options)));"
+                    "node.dispatchEvent(new MouseEvent('mouse'+action,options));"
+                "}"
+                "function updateHover(target) {"
+                    "const previous = hoveredElement;"
+                    "hoveredElement = target;"
+                    "if (previous !== target) {"
+                        "const leaving = hoverAncestors(previous), entering = hoverAncestors(target);"
+                        "while (leaving.length && entering.length && leaving.at(-1) === entering.at(-1)) {"
+                            "leaving.pop(); entering.pop();"
+                        "}"
+                        "if (previous) dispatchHover(previous,'out',target,true);"
+                        "for (const node of leaving) dispatchHover(node,'leave',target,false);"
+                        "if (target) dispatchHover(target,'over',previous,true);"
+                        "for (const node of entering.reverse()) dispatchHover(node,'enter',previous,false);"
+                    "}"
+                    "if (target) dispatchHover(target,'move',null,true);"
+                "}"
+                "function clearHoveredFrame() {"
+                    "if (hoveredFrame) hoveredFrame.postMessage({browserTVFramePointer:secret,leave:true}, '*');"
+                    "hoveredFrame = null;"
+                "}"
+                "function moveFramePointer(x, y) {"
+                    "if (!Number.isFinite(x) || !Number.isFinite(y)) return;"
+                    "const target = pointerElementAtPoint(x, y);"
+                    "const frame = target && target.tagName === 'IFRAME' ? target.contentWindow : null;"
+                    "hoverX = x; hoverY = y;"
+                    "if (hoveredFrame !== frame) clearHoveredFrame();"
+                    "if (frame) {"
+                        "updateHover(null);"
+                        "hoveredFrame = frame;"
+                        "const point = pointInFrame(target, x, y);"
+                        "frame.postMessage({browserTVFramePointer:secret,x:point.x,y:point.y}, '*');"
+                    "} else if (window !== window.top) updateHover(target);"
+                "}"
+                "function resetFramePointer() { clearHoveredFrame(); updateHover(null); }"
+                "window.__browserTVFramePointerMove = moveFramePointer;"
+                "window.__browserTVResetFramePointer = resetFramePointer;"
+                "window.addEventListener('pagehide',resetFramePointer);"
                 "const wheelTargets = new WeakMap();"
                 "function scrollWheelTarget(node, deltaY, smooth) {"
                     "const root = node === document.scrollingElement;"
@@ -445,20 +507,12 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
                     "if (rootOnly) {"
                         "return root && scrollWheelTarget(root, deltaY, smooth) ? 'page' : 'page-edge';"
                     "}"
-                    "let target = document.elementFromPoint(x, y) || root;"
+                    "const target = pointerElementAtPoint(x, y) || root;"
                     "if (!target) return 'page-edge';"
-                    "while (target.shadowRoot && target.shadowRoot.elementFromPoint) {"
-                        "const child = target.shadowRoot.elementFromPoint(x, y);"
-                        "if (!child || child === target || child.getRootNode() !== target.shadowRoot) break;"
-                        "target = child;"
-                    "}"
                     "if (target.tagName === 'IFRAME' && target.contentWindow) {"
-                        "const rect = target.getBoundingClientRect();"
-                        "const scaleX = rect.width ? target.offsetWidth / rect.width : 1;"
-                        "const scaleY = rect.height ? target.offsetHeight / rect.height : 1;"
-                        "target.contentWindow.postMessage({browserTVFrameWheel:secret,"
-                            "x:(x-rect.left)*scaleX-target.clientLeft,"
-                            "y:(y-rect.top)*scaleY-target.clientTop,deltaY:deltaY*scaleY,smooth:smooth}, '*');"
+                        "const point = pointInFrame(target,x,y);"
+                        "target.contentWindow.postMessage({browserTVFrameWheel:secret,x:point.x,y:point.y,"
+                            "deltaY:deltaY*point.scaleY,smooth:smooth}, '*');"
                         "return 'frame';"
                     "}"
                     "const wheel = new WheelEvent('wheel', {"
@@ -521,6 +575,9 @@ static NSString *BrowserFrameClickBridgeScript(NSString *secret, NSString *nativ
                     "if (!data) { return; }"
                     "if (event.source === window.parent && data.browserTVFrameClick === secret) {"
                         "clickAt(Number(data.x), Number(data.y), data.stamp);"
+                    "} else if (window !== window.top && event.source === window.parent && data.browserTVFramePointer === secret) {"
+                        "if (data.leave === true) resetFramePointer();"
+                        "else moveFramePointer(data.x, data.y);"
                     "} else if (event.source === window.parent && data.browserTVFrameWheel === secret) {"
                         "wheelAt(data.x, data.y, data.deltaY, data.smooth === true);"
                     "} else if (event.source === window.parent && data.browserTVFullscreenCommand === secret) {"
@@ -656,7 +713,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
         double time = [body[@"currentTime"] isKindOfClass:NSNumber.class] ? [body[@"currentTime"] doubleValue] : 0;
         double volume = [body[@"volume"] isKindOfClass:NSNumber.class] ? [body[@"volume"] doubleValue] : 1;
         NSMutableDictionary *info = [@{@"session": body[@"session"], @"url": URLString,
-            @"title": [body[@"title"] isKindOfClass:NSString.class] && [body[@"title"] length] <= 512 ? body[@"title"] : @"Video",
+            @"mediaTitle": [body[@"mediaTitle"] isKindOfClass:NSString.class] && [body[@"mediaTitle"] length] <= 512 ? body[@"mediaTitle"] : @"",
             @"currentTime": @(isfinite(time) && time >= 0 && time < 1e9 ? time : 0),
             @"volume": @(isfinite(volume) ? MIN(1, MAX(0, volume)) : 1),
             @"muted": @([body[@"muted"] isKindOfClass:NSNumber.class] && [body[@"muted"] boolValue]),
@@ -777,6 +834,8 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 @property (nonatomic, readwrite) BOOL adBlockEnabled;
 @property (nonatomic, readwrite, copy) NSString *adBlockStatus;
 @property (nonatomic, strong) UILabel *adBlockPreparingBadge;
+@property (nonatomic, strong) UIView *adBlockInitialIndicator;
+@property (nonatomic, strong) UIActivityIndicatorView *adBlockInitialSpinner;
 @property (nonatomic) BOOL adBlockRuntimePreparing;
 @property (nonatomic, strong) BrowserUBlockHandler *uBlockHandler;
 @property (nonatomic, strong) BrowserNetworkRequestHandler *networkRequestHandler;
@@ -947,6 +1006,50 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     [self updateAdBlockPreparingBadge];
 }
 
+- (void)updateAdBlockInitialIndicatorVisible:(BOOL)visible {
+    if (visible && !self.adBlockInitialIndicator) {
+        UIView *indicator = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 400, 344)];
+        CGFloat width = CGRectGetWidth(indicator.bounds);
+        CGFloat shieldSize = 192;
+        UIImageView *shield = [[UIImageView alloc] initWithFrame:CGRectMake((width - shieldSize) / 2, 0, shieldSize, shieldSize)];
+        shield.image = [UIImage imageNamed:@"AdBlockPreparing"];
+        shield.contentMode = UIViewContentModeScaleAspectFit;
+
+        UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(0, 205, width, 49)];
+        title.text = @"Ad Block";
+        title.font = [UIFont systemFontOfSize:39 weight:UIFontWeightSemibold];
+        title.textColor = BrowserTVFocusedSurfaceColor();
+        title.textAlignment = NSTextAlignmentCenter;
+
+        UILabel *message = [[UILabel alloc] initWithFrame:CGRectMake(0, 254, width, 36)];
+        message.text = @"Preparing filters…";
+        message.font = [UIFont systemFontOfSize:26 weight:UIFontWeightMedium];
+        message.textColor = [BrowserTVFocusedSurfaceColor() colorWithAlphaComponent:0.76];
+        message.textAlignment = NSTextAlignmentCenter;
+
+        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+        spinner.color = BrowserTVFocusedSurfaceColor();
+        spinner.center = CGPointMake(width / 2, 325);
+
+        indicator.userInteractionEnabled = NO;
+        indicator.isAccessibilityElement = YES;
+        indicator.accessibilityIdentifier = @"AdBlockInitialPreparation";
+        indicator.accessibilityLabel = @"Ad Block, preparing filters";
+        for (UIView *view in @[shield, title, message, spinner]) [indicator addSubview:view];
+        [self addSubview:indicator];
+        self.adBlockInitialIndicator = indicator;
+        self.adBlockInitialSpinner = spinner;
+    }
+    self.adBlockInitialIndicator.hidden = !visible;
+    if (visible) {
+        self.adBlockInitialIndicator.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+        [self bringSubviewToFront:self.adBlockInitialIndicator];
+        [self.adBlockInitialSpinner startAnimating];
+    } else {
+        [self.adBlockInitialSpinner stopAnimating];
+    }
+}
+
 - (void)updateAdBlockPreparingBadge {
     NSURL *URL = self.adBlockPolicyURL ?: self.request.URL;
     BOOL website = [@[@"http", @"https"] containsObject:URL.scheme.lowercaseString];
@@ -954,7 +1057,13 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         !self.adBlockRuntimeAvailable || ![BrowserAdBlockService.networkSummary[@"available"] boolValue] ||
         BrowserAdBlockService.nativePreparationFailed ||
         ![self.adBlockActiveDocumentToken isEqualToString:self.adBlockDocumentToken];
+    BOOL failed = [@[@"update-failed", @"unavailable", @"installation-unavailable"] containsObject:self.adBlockStatus];
     BOOL visible = website && self.adBlockEnabled && BrowserAdBlockSiteEnabled(URL) && pending;
+    BOOL preparingOnBlankPage = visible && !failed && self.window && self.loading && self.waitingForInitialWebsitePaint &&
+        (self.adBlockRuntimePreparing || self.adBlockPolicyPreparing);
+    [self updateAdBlockInitialIndicatorVisible:preparingOnBlankPage];
+    BOOL reloadPending = self.adBlockReloadDeferred && !self.adBlockRuntimePreparing;
+    visible = visible && !preparingOnBlankPage && (failed || reloadPending);
     if (visible && !self.adBlockPreparingBadge) {
         UILabel *badge = [[UILabel alloc] init];
         badge.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
@@ -968,9 +1077,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         self.adBlockPreparingBadge = badge;
         [self addSubview:badge];
     }
-    BOOL failed = [@[@"update-failed", @"unavailable", @"installation-unavailable"] containsObject:self.adBlockStatus];
-    self.adBlockPreparingBadge.text = failed ? @"Ad Block · Not ready" :
-        (self.adBlockReloadDeferred && !self.adBlockRuntimePreparing ? @"Ad Block · Reload pending" : @"Ad Block · Preparing");
+    self.adBlockPreparingBadge.text = failed ? @"Ad Block · Not ready" : @"Ad Block · Reload pending";
     self.adBlockPreparingBadge.hidden = !visible;
     [self setNeedsLayout];
 }
@@ -1044,7 +1151,11 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)didMoveToWindow {
     [super didMoveToWindow];
-    if (!self.window) [self setFullscreenMediaControlsSuspended:YES];
+    if (!self.window) {
+        [self resetFramePointer];
+        [self setFullscreenMediaControlsSuspended:YES];
+    }
+    [self updateAdBlockPreparingBadge];
 }
 
 // ABI and command values follow WebKit's MediaRemoteSPI.h and its MediaSession
@@ -1240,6 +1351,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     SEL progress = NSSelectorFromString(@"_setObservedRenderingProgressEvents:");
     if ([runtimeView respondsToSelector:progress])
         ((void (*)(id, SEL, NSUInteger))objc_msgSend)(runtimeView, progress, visible ? kBrowserFirstVisuallyNonEmptyLayout : 0);
+    [self updateAdBlockPreparingBadge];
 }
 
 - (void)_webView:(id)webView renderingProgressDidChange:(NSUInteger)events {
@@ -1605,6 +1717,9 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     [super layoutSubviews];
     ((UIView *)self.runtimeWebView).frame = self.bounds;
     [self applyPageScalingIfNeeded];
+    if (self.adBlockInitialIndicator) {
+        self.adBlockInitialIndicator.center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    }
     if (self.adBlockPreparingBadge) {
         CGSize size = [self.adBlockPreparingBadge sizeThatFits:CGSizeMake(300, 32)];
         CGFloat width = MIN(size.width + 24, MAX(0, self.bounds.size.width - 40));
@@ -1801,6 +1916,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         ((void (*)(id, SEL))objc_msgSend)(self.runtimeWebView, selector);
     }
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
 }
 
 - (void)goBack {
@@ -1830,6 +1946,11 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 - (void)invalidatePendingJavaScript {
     // Tab changes invalidate UI replies without canceling page network requests.
     self.javaScriptGeneration += 1;
+    [self resetFramePointer];
+}
+
+- (void)resetFramePointer {
+    [self evaluateJavaScript:@"window.__browserTVResetFramePointer && window.__browserTVResetFramePointer()" completionHandler:nil];
 }
 
 - (void)evaluateJavaScript:(NSString *)script
@@ -2140,6 +2261,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 - (void)webView:(id)webView didFailNavigation:(id)navigation withError:(NSError *)error {
     if (self.initialWebsiteCommitted) [self setInitialPageBackdropVisible:NO];
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
     self.adBlockRefreshAfterNavigation = NO;
     if ([self.delegate respondsToSelector:@selector(webView:didFailLoadWithError:)]) {
         [self.delegate webView:self didFailLoadWithError:error];
@@ -2148,6 +2270,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)webView:(id)webView didFailProvisionalNavigation:(id)navigation withError:(NSError *)error {
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
     self.adBlockRefreshAfterNavigation = NO;
     if ([self.delegate respondsToSelector:@selector(webView:didFailLoadWithError:)]) {
         [self.delegate webView:self didFailLoadWithError:error];
@@ -2155,9 +2278,9 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)webViewWebContentProcessDidTerminate:(id)webView {
+    self.loading = NO;
     [self setInitialPageBackdropVisible:YES];
     self.documentGeneration += 1;
-    self.loading = NO;
     if ([self.delegate respondsToSelector:@selector(webViewWebContentProcessDidTerminate:)]) {
         [self.delegate webViewWebContentProcessDidTerminate:self];
     }

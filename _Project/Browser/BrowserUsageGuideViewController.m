@@ -212,8 +212,8 @@
     NSArray<NSDictionary<NSString *, NSString *> *> *tips = @[
         @{@"symbol": @"cursorarrow.motionlines", @"title": @"Point & click", @"gesture": @"Touchpad · Center", @"detail": @"Slide to move the pointer. Press Center to click."},
         @{@"symbol": @"arrow.up.and.down", @"title": @"Scroll", @"gesture": @"Up / Down", @"detail": @"Tap for a step. Hold to glide faster."},
-        @{@"symbol": @"arrow.left.arrow.right", @"title": @"Video controls", @"gesture": @"Play/Pause · Left/Right", @"detail": @"Pause or resume. Seek supported video by 10 seconds."},
-        @{@"symbol": @"square.on.square", @"title": @"Your tabs", @"gesture": @"Double Left", @"detail": @"Choose a tab or +. Double Up closes the focused card."},
+        @{@"symbol": @"arrow.left.arrow.right", @"title": @"History & video", @"gesture": @"Left / Right", @"detail": @"Go back or forward. In fullscreen, seek by 10 seconds."},
+        @{@"symbol": @"square.on.square", @"title": @"Your tabs", @"gesture": @"Menu → Tabs", @"detail": @"Choose a tab or +. Double Up closes the focused card."},
         @{@"symbol": @"slider.horizontal.3", @"title": @"Quick menu", @"gesture": @"Back", @"detail": @"Open the menu with the domain focused. Back closes it."},
         @{@"symbol": @"magnifyingglass.circle", @"title": @"Magnifier", @"gesture": @"Hold Center", @"detail": @"Toggle the lens. It turns off after 30 seconds idle."},
     ];

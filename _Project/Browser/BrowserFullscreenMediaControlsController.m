@@ -64,6 +64,7 @@
 @property (nonatomic) NSDictionary *mediaState;
 @property (nonatomic) NSTimer *seekTimer;
 @property (nonatomic) NSInteger seekStep;
+@property (nonatomic) BOOL seekRevealsControls;
 @property (nonatomic) NSTimeInterval seekStarted;
 @end
 
@@ -85,7 +86,7 @@
         if (seekControl) {
             __weak typeof(self) weakSelf = self;
             NSInteger kind = [self seekKind:i];
-            ((BrowserSeekButton *)button).holdBegan = ^{ [weakSelf beginHeldSeek:kind]; };
+            ((BrowserSeekButton *)button).holdBegan = ^{ [weakSelf beginHeldSeek:kind revealControls:YES]; };
             ((BrowserSeekButton *)button).holdEnded = ^{ [weakSelf stopSeeking]; [weakSelf showControls]; };
         }
     }
@@ -111,7 +112,7 @@
 }
 - (void)refreshVisibility {
     if (!self.isViewLoaded || !self.mediaState) return;
-    self.playbackSession.controlsPinned = self.cursorVisible || self.seekStep != 0;
+    self.playbackSession.controlsPinned = self.cursorVisible || (self.seekStep != 0 && self.seekRevealsControls);
     BOOL visible = self.playbackSession.controlsVisible;
     BOOL hiding = !visible && !self.panel.hidden;
     self.playbackPanel.focusController = self.parentViewController;
@@ -126,10 +127,13 @@
     [self.playbackSession showControls];
     [self refreshVisibility];
 }
-- (void)beginDirectionalSeek:(NSInteger)direction { [self beginHeldSeek:direction < 0 ? -1 : 1]; }
+- (void)beginDirectionalSeek:(NSInteger)direction { [self beginHeldSeek:direction < 0 ? -1 : 1 revealControls:NO]; }
 - (void)seekWithDirection:(NSInteger)direction {
     NSString *capability = direction < 0 ? @"canSeekBack" : @"canSeekForward";
-    if ([self.mediaState[capability] boolValue]) [self sendSeekKind:direction < 0 ? -1 : 1];
+    if ([self.mediaState[capability] boolValue]) {
+        [self.playbackSession keepControlsHiddenForSeek];
+        [self sendSeekKind:direction < 0 ? -1 : 1];
+    }
 }
 - (void)togglePlayback { [self showControls]; if ([self.mediaState[@"available"] boolValue]) [self.playbackSession performCommand:BrowserPlaybackCommandToggle value:0]; }
 - (void)closePlayer { [self stopSeeking]; [self.playbackSession performCommand:BrowserPlaybackCommandClose value:0]; }
@@ -146,13 +150,15 @@
         command == BrowserPlaybackCommandNext || command == BrowserPlaybackCommandEnd) [self stopSeeking];
     [self.playbackSession performCommand:command value:value];
 }
-- (void)beginHeldSeek:(NSInteger)kind {
+- (void)beginHeldSeek:(NSInteger)kind revealControls:(BOOL)reveal {
     [self stopSeeking]; self.seekStep = kind;
+    self.seekRevealsControls = reveal;
     self.seekStarted = CACurrentMediaTime(); [self repeatSeek];
 }
 - (void)repeatSeek {
     if (!self.seekStep) return;
-    [self showControls];
+    if (self.seekRevealsControls) [self showControls];
+    else [self.playbackSession keepControlsHiddenForSeek];
     [self sendSeekKind:self.seekStep];
     __weak typeof(self) weakSelf = self;
     self.seekTimer = [NSTimer timerWithTimeInterval:BrowserPlaybackSeekInterval(self.seekStarted) repeats:NO block:^(NSTimer *timer) { [weakSelf repeatSeek]; }];
