@@ -2339,7 +2339,7 @@ A future stable update through atvloadly was not tested.
 Place the user-supplied shield, English preparation status and a UIKit spinner
 on the graphite pre-paint canvas. Hide the centered indicator at
 the first website paint, preparation completion or cancellation. Retain the
-compact badge for ongoing preparation or errors once site content is visible.
+compact badge for distinct error or deferred reload states.
 No changes to filter preparation, navigation, or the New Tab view.
 
 Built 3036 with tvOS SDK 27.2, verified the shield in the compiled catalog,
@@ -2351,3 +2351,8 @@ Center an explicitly sized indicator in the web view's bounds and put it above
 the transparent runtime view only while waiting for the first website paint.
 Built, signed, installed and launched 3037; its transient layout still needs
 visual confirmation.
+
+The user accepted the centered layout and requested removal of the old
+corner Preparing label. Beta 3038 keeps a single preparation indicator,
+retaining the Not ready and Reload pending badges. Built, signed, installed
+and launched the beta.

@@ -1005,7 +1005,8 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     BOOL preparingOnBlankPage = visible && !failed && self.window && self.loading && self.waitingForInitialWebsitePaint &&
         (self.adBlockRuntimePreparing || self.adBlockPolicyPreparing);
     [self updateAdBlockInitialIndicatorVisible:preparingOnBlankPage];
-    visible = visible && !preparingOnBlankPage;
+    BOOL reloadPending = self.adBlockReloadDeferred && !self.adBlockRuntimePreparing;
+    visible = visible && !preparingOnBlankPage && (failed || reloadPending);
     if (visible && !self.adBlockPreparingBadge) {
         UILabel *badge = [[UILabel alloc] init];
         badge.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
@@ -1019,8 +1020,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         self.adBlockPreparingBadge = badge;
         [self addSubview:badge];
     }
-    self.adBlockPreparingBadge.text = failed ? @"Ad Block · Not ready" :
-        (self.adBlockReloadDeferred && !self.adBlockRuntimePreparing ? @"Ad Block · Reload pending" : @"Ad Block · Preparing");
+    self.adBlockPreparingBadge.text = failed ? @"Ad Block · Not ready" : @"Ad Block · Reload pending";
     self.adBlockPreparingBadge.hidden = !visible;
     [self setNeedsLayout];
 }
