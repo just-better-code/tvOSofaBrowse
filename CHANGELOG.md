@@ -7,6 +7,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 ### Fixed
 
 - Restore browser launch on tvOS 27 when built with the tvOS 27 SDK ([Apple's scene lifecycle requirements](https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle)).
+- Prevent a crash when pressing Center to open Tabs or interact with playback on tvOS 27 ([Apple's focus system](https://developer.apple.com/documentation/uikit/uifocussystem)).
 
 ## 2.22.7 - 2026-12-09
 

@@ -106,8 +106,8 @@ static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication
     NSSet<UIPress *> *presses = ((id (*)(id, SEL))objc_msgSend)(event, allPressesSelector);
     for (UIPress *press in presses) {
         if (press.type == UIPressTypeSelect) {
-            if (press.phase == UIPressPhaseBegan) {
-                UIView *focused = press.window.screen.focusedView;
+            if (press.phase == UIPressPhaseBegan && press.window) {
+                id focused = [UIFocusSystem focusSystemForEnvironment:press.window].focusedItem;
                 if ([focused isKindOfClass:BrowserSeekButton.class]) sPlaybackSelectOwner = (BrowserSeekButton *)focused;
             }
             BrowserSeekButton *owner = sPlaybackSelectOwner;

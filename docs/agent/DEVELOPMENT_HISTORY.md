@@ -2255,3 +2255,15 @@ still running after ten seconds, and the user confirmed that the beta opens.
 Tab retention after backgrounding and activation through Top Shelf were not
 independently checked. The local signing skill now imports the key once and
 reuses the owner-only PEM for subsequent builds.
+
+Both GitHub workflows now select Xcode 27.2 on the `xcode-27` runner and
+check the effective tvOS SDK. The [manual CI build](https://github.com/just-better-code/tvOSofaBrowse/actions/runs/48949604950)
+verified the stable packaging path without publishing a release.
+
+The user then reported a crash opening Tabs on build 3025. The physical-TV
+crash report shows UIKit throwing in `UIScreen.focusedView` on a Center press.
+Use the focus system of the event window and the VLC player controller for
+both former screen-based focus lookups, preserving held seek routing. Release
+3026 built with SDK 27.2, signed without a password prompt, installed in place,
+and stayed running after launch. The user reported that it appeared to work
+after the update; held VLC seek and Top Shelf were not independently checked.
