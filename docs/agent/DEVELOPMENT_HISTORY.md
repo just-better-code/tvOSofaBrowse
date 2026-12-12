@@ -2381,3 +2381,11 @@ cross-origin frame boundaries, switched targets, and sent leave on exit
 and explicit reset without clicks. Built, signed, installed and launched
 beta 3041 on Apple TV. Website-specific hover behavior on the TV was not
 independently observed.
+
+Remove `stopLoad()` and `startLoad()` from the VLC handoff after the user's
+comparison with those calls disabled. Keep the bound-video pause, source
+validation and playback return. The iPad WebKit/AVPlayer fixture returned
+to the same paused Blob video with no loader commands; its controlled
+PlayerJS loader stayed enabled. Built, signed, installed and launched beta
+3043 on Apple TV. The Linux PlayerJS scenario assertions were updated but
+not run on that stand.

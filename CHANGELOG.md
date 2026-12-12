@@ -13,6 +13,10 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 - Send visible-pointer movement into embedded frames so website scripts can respond to hovering ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
 
+### Removed
+
+- Remove the HLS loader stop/restart commands during VLC handoff so the website manages its own buffering ([Video](docs/USER_GUIDE.md#video)).
+
 ### Fixed
 
 - Keep fullscreen playback controls hidden when tapping or holding Left/Right to seek ([Video](docs/USER_GUIDE.md#video)).
