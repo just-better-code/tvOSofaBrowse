@@ -41,6 +41,7 @@ BOOL BrowserPlaybackCommandForControl(NSUInteger index, BrowserPlaybackCommand *
 @property (nonatomic, copy, nullable) void (^dispatchCommand)(BrowserPlaybackCommand, double);
 @property (nonatomic, readwrite) BOOL controlsVisible;
 @property (nonatomic) BOOL visibilityRequested;
+@property (nonatomic) NSTimeInterval hiddenSeekFeedbackDeadline;
 @property (nonatomic) NSTimer *hideTimer;
 @end
 
@@ -84,14 +85,25 @@ BOOL BrowserPlaybackCommandForControl(NSUInteger index, BrowserPlaybackCommand *
     _controlsPinned = pinned;
     [self refreshVisibility];
 }
+- (BOOL)suppressingSeekFeedback {
+    return NSProcessInfo.processInfo.systemUptime < self.hiddenSeekFeedbackDeadline;
+}
+- (void)keepControlsHiddenForSeek {
+    if (self.controlsVisible) return;
+    // A seek can temporarily report buffering or paused, even when playback
+    // has not been explicitly paused. A prolonged stall may still show status.
+    self.hiddenSeekFeedbackDeadline = NSProcessInfo.processInfo.systemUptime + 5.0;
+}
 - (void)refreshVisibility {
     BOOL paused = [self.state[@"available"] boolValue] && [self.state[@"paused"] boolValue];
-    BOOL visible = self.visibilityRequested || self.controlsPinned || paused || [self.state[@"buffering"] boolValue];
+    BOOL playbackStatus = paused || [self.state[@"buffering"] boolValue];
+    BOOL visible = self.visibilityRequested || self.controlsPinned || (playbackStatus && !self.suppressingSeekFeedback);
     if (visible == self.controlsVisible) return;
     self.controlsVisible = visible;
     if (self.visibilityDidChange) self.visibilityDidChange(visible);
 }
 - (void)showControls {
+    self.hiddenSeekFeedbackDeadline = 0;
     self.visibilityRequested = YES;
     [self.hideTimer invalidate];
     __weak typeof(self) weakSelf = self;

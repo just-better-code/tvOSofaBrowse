@@ -2356,3 +2356,10 @@ The user accepted the centered layout and requested removal of the old
 corner Preparing label. Beta 3038 keeps a single preparation indicator,
 retaining the Not ready and Reload pending badges. Built, signed, installed
 and launched the beta.
+
+Route hidden-panel Left/Right seeks separately from focused seek buttons in
+both playback backends. Held arrows no longer pin or reveal the panel; a
+shared five-second guard keeps transient buffering and pause reports from
+opening it after a hidden seek. Explicit control reveals and terminal VLC
+states still show the panel. Built, signed, installed and launched beta
+3039. The remote seek interaction was not independently checked on the TV.

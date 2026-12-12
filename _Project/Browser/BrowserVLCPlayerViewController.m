@@ -80,6 +80,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 @property (nonatomic) NSTimeInterval lastPositionSaveTime;
 @property (nonatomic) NSTimer *seekHoldTimer;
 @property (nonatomic) NSInteger seekHoldKind;
+@property (nonatomic) BOOL seekHoldRevealsControls;
 @property (nonatomic) NSInteger arrowSeekDirection;
 @property (nonatomic) BrowserSeekButton *arrowPressDriver;
 @property (nonatomic) int64_t seekHoldTargetMs;
@@ -207,7 +208,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     for (BrowserSeekButton *button in @[backPercent, back, forward, forwardPercent]) {
         __weak typeof(self) weakSelf = self;
         NSInteger kind = button.tag;
-        button.holdBegan = ^{ [weakSelf beginHeldSeek:kind]; };
+        button.holdBegan = ^{ [weakSelf beginHeldSeek:kind revealControls:YES]; };
         button.holdEnded = ^{ [weakSelf stopHeldSeek]; };
     }
 
@@ -263,8 +264,9 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     return time ? MAX(0, time.longLongValue) : (int64_t)(self.initialWebTime * 1000);
 }
 
-- (void)beginHeldSeek:(NSInteger)kind {
+- (void)beginHeldSeek:(NSInteger)kind revealControls:(BOOL)reveal {
     [self stopHeldSeek]; self.seekHoldKind = kind;
+    self.seekHoldRevealsControls = reveal;
     self.seekHoldTargetMs = [self playbackTimeMilliseconds];
     self.seekHoldStartTime = CACurrentMediaTime(); [self repeatHeldSeek];
 }
@@ -283,8 +285,9 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     int64_t step = llround(BrowserPlaybackSeekSeconds(self.seekHoldKind, duration / 1000.0) * 1000);
     self.seekHoldTargetMs = MAX(0, self.seekHoldTargetMs + step);
     if (duration > 0) self.seekHoldTargetMs = MIN(self.seekHoldTargetMs, duration);
+    if (!self.seekHoldRevealsControls) [self.playbackSession keepControlsHiddenForSeek];
     [self seekToMilliseconds:self.seekHoldTargetMs];
-    [self showControls];
+    if (self.seekHoldRevealsControls) [self showControls];
     [self refreshProgress];
     if ((step < 0 && self.seekHoldTargetMs == 0) || (step > 0 && duration > 0 && self.seekHoldTargetMs >= duration)) {
         [self stopHeldSeek]; return;
@@ -809,13 +812,13 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         @"previousLabel":self.returnWebVideoOnEnd ? @"Previous episode" : @"Previous file",
         @"nextLabel":self.returnWebVideoOnEnd ? @"Next episode" : @"Go to end and next file",
         @"pageTitle":self.mediaTitle ?: @""};
-    self.playbackSession.controlsPinned = self.presentedViewController != nil || self.seekHoldKind != 0;
+    self.playbackSession.controlsPinned = self.presentedViewController != nil || (self.seekHoldKind != 0 && self.seekHoldRevealsControls);
     [self.playbackSession updateState:snapshot];
     [self.playbackPanel updateState:snapshot];
 }
 
 - (void)showControls {
-    self.playbackSession.controlsPinned = self.presentedViewController != nil || self.seekHoldKind != 0;
+    self.playbackSession.controlsPinned = self.presentedViewController != nil || (self.seekHoldKind != 0 && self.seekHoldRevealsControls);
     [self.playbackSession showControls];
 }
 
@@ -989,6 +992,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 - (void)seekByMilliseconds:(int64_t)delta { [self seekByMilliseconds:delta revealControls:YES]; }
 - (void)seekByMilliseconds:(int64_t)delta revealControls:(BOOL)reveal {
     int64_t position = [self playbackTimeMilliseconds];
+    if (!reveal) [self.playbackSession keepControlsHiddenForSeek];
     [self seekToMilliseconds:position + delta];
     if (reveal) [self showControls];
     [self refreshProgress];
@@ -1008,7 +1012,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
                 if (NSDate.date.timeIntervalSince1970 - self.lastPlaybackProgressTime > 2.5)
                     self.statusLabel.text = [self downloadStatusWithPrefix:@"Buffering"];
                 break;
-            case VLCMediaPlayerStatePlaying: self.statusLabel.text = @""; [self showControls]; break;
+            case VLCMediaPlayerStatePlaying: self.statusLabel.text = @""; break;
             case VLCMediaPlayerStatePaused: self.statusLabel.text = @"Paused"; break;
             case VLCMediaPlayerStateError: self.statusLabel.text = self.webVideoURL
                 ? @"Playback failed. Return to the page to use its player." : @"Playback failed. Check torrent availability or file format."; break;
@@ -1030,9 +1034,10 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
                 break;
             default: break;
         }
-        if (state == VLCMediaPlayerStateOpening || state == VLCMediaPlayerStateBuffering ||
-            state == VLCMediaPlayerStatePaused || state == VLCMediaPlayerStateError ||
-            state == VLCMediaPlayerStateEnded) [self showControls];
+        BOOL playbackTransition = state == VLCMediaPlayerStateOpening || state == VLCMediaPlayerStateBuffering ||
+            state == VLCMediaPlayerStatePaused || state == VLCMediaPlayerStatePlaying;
+        if (state == VLCMediaPlayerStateError || state == VLCMediaPlayerStateEnded ||
+            (playbackTransition && !self.playbackSession.suppressingSeekFeedback)) [self showControls];
         [self refreshProgress];
     });
 }
@@ -1047,7 +1052,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
             self.arrowPressDriver.acceptsUnfocusedPress = YES;
             [self.arrowPressDriver addTarget:self action:@selector(arrowShortSeek) forControlEvents:UIControlEventPrimaryActionTriggered];
             __weak typeof(self) weakSelf = self;
-            self.arrowPressDriver.holdBegan = ^{ [weakSelf beginHeldSeek:weakSelf.arrowSeekDirection]; };
+            self.arrowPressDriver.holdBegan = ^{ [weakSelf beginHeldSeek:weakSelf.arrowSeekDirection revealControls:NO]; };
             self.arrowPressDriver.holdEnded = ^{ [weakSelf stopHeldSeek]; };
         }
     }

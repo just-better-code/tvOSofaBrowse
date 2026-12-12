@@ -34,11 +34,13 @@ FOUNDATION_EXPORT BOOL BrowserPlaybackCommandForControl(NSUInteger index, Browse
 @property (nonatomic, readonly, copy) NSString *identifier;
 @property (nonatomic, readonly, copy) NSDictionary *state;
 @property (nonatomic, readonly) BOOL controlsVisible;
+@property (nonatomic, readonly) BOOL suppressingSeekFeedback;
 @property (nonatomic) BOOL controlsPinned;
 @property (nonatomic, copy, nullable) void (^visibilityDidChange)(BOOL visible);
 - (void)updateState:(NSDictionary *)state;
 - (void)updateTitle:(NSString *)title;
 - (void)performCommand:(BrowserPlaybackCommand)command value:(double)value;
+- (void)keepControlsHiddenForSeek;
 - (void)showControls;
 - (void)invalidate;
 @end
