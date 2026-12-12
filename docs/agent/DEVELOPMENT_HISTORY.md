@@ -2247,7 +2247,11 @@ Local Linux Apple TV Release build 3025 succeeded using the tvOS 27.2 SDK
 from Xcode 27.2. The built arm64 app declares SDK 27.2 and minimum tvOS 15.6
 in its Mach-O load command. Checked the compiled scene delegate, packaged
 Main storyboard, scene role, and beta, Top Shelf and URL scheme identities.
-The build is unsigned. No Simulator or physical-TV launch was performed.
-Before changing either CI workflow's SDK, verify a cold Home Screen launch on
-tvOS 27, return from background with the active tab retained, and a Top Shelf
-launch. Verify both channels against the same toolchain.
+After merging the current origin/master, rebuilt 2.22.8 (3025) on the same
+SDK and signed it with the existing beta identity, verifying both profiles
+and all three executable signers. Installed in place on tvOS 27.2 and
+confirmed build 3025 through InstallationProxy. The launched process was
+still running after ten seconds, and the user confirmed that the beta opens.
+Tab retention after backgrounding and activation through Top Shelf were not
+independently checked. The local signing skill now imports the key once and
+reuses the owner-only PEM for subsequent builds.
