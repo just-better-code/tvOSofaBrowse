@@ -160,14 +160,15 @@ static NSString * const kEditableElementSelector = @"input, textarea, select, [c
 
 - (void)scrollVerticallyBy:(CGFloat)delta
                     smooth:(BOOL)smooth
+                usePointer:(BOOL)usePointer
                 atDOMPoint:(CGPoint)point
                    webView:(BrowserWebView *)webView
                 completion:(void (^)(BOOL applied))completion {
     CGFloat width = CGRectGetWidth(webView.bounds);
     NSString *script = [NSString stringWithFormat:
         @"(function(){var scale=window.innerWidth/%.6f;"
-        "return window.__browserTVWheelAt && window.__browserTVWheelAt(%.6f*scale,%.6f*scale,%.6f*scale,%@) ? 'true' : 'false';})()",
-        width, point.x, point.y, delta, smooth ? @"true" : @"false"];
+        "return window.__browserTVWheelAt && window.__browserTVWheelAt(%.6f*scale,%.6f*scale,%.6f*scale,%@,%@) ? 'true' : 'false';})()",
+        width, point.x, point.y, delta, smooth ? @"true" : @"false", usePointer ? @"false" : @"true"];
     [webView evaluateJavaScript:script completionHandler:^(NSString *result, NSError *error) {
         completion(error == nil && [result isEqualToString:@"true"]);
     }];

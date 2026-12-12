@@ -673,7 +673,8 @@ static UIColor *kTextColor(void) {
     CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:self.remoteInputController.cursorView.frame.origin
                                                                 inView:self.view webView:webView];
     __weak typeof(self) weakSelf = self;
-    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth atDOMPoint:point webView:webView completion:^(BOOL applied) {
+    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth usePointer:self.remoteInputController.cursorVisible
+                                       atDOMPoint:point webView:webView completion:^(BOOL applied) {
         if (!applied || !smooth) {
             completion(applied && weakSelf.webview == webView);
             return;
