@@ -673,13 +673,22 @@ static UIColor *kTextColor(void) {
         completion(NO);
         return;
     }
-    CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:self.remoteInputController.cursorView.frame.origin
+    CGPoint cursorOrigin = self.remoteInputController.cursorView.frame.origin;
+    BOOL usePointer = self.remoteInputController.cursorVisible;
+    CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:cursorOrigin
                                                                 inView:self.view webView:webView];
     __weak typeof(self) weakSelf = self;
-    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth usePointer:self.remoteInputController.cursorVisible
-                                       atDOMPoint:point webView:webView completion:^(BOOL applied) {
+    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth usePointer:usePointer
+                                       atDOMPoint:point webView:webView completion:^(BOOL applied, BOOL mainPage) {
+        ViewController *owner = weakSelf;
+        if (owner.webview != webView) { completion(NO); return; }
+        BrowserRemoteInputController *remote = owner.remoteInputController;
+        if (mainPage && usePointer && !owner.presentedViewController && remote.cursorVisible &&
+            CGPointEqualToPoint(cursorOrigin, remote.cursorView.frame.origin)) {
+            [remote hideCursorForDirectionalNavigation];
+        }
         if (!applied || !smooth) {
-            completion(applied && weakSelf.webview == webView);
+            completion(applied);
             return;
         }
         // A short press animates in WebKit; save the offset after it settles.

@@ -10,7 +10,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Fixed
 
-- Scroll the content under the visible pointer with Up/Down, including dropdowns inside frames, and scroll the main page when the pointer is hidden ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
+- Scroll dropdowns and frames under the visible pointer with Up/Down, hiding the pointer only when scrolling switches to the main page ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
 
 ## 2.22.8 - 2026-12-12
 

@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
                 usePointer:(BOOL)usePointer
                 atDOMPoint:(CGPoint)point
                    webView:(BrowserWebView *)webView
-                completion:(void (^)(BOOL applied))completion;
+                completion:(void (^)(BOOL applied, BOOL mainPage))completion;
 - (NSString *)javaScriptEscapedString:(NSString *)string;
 - (void)linkInfoAtDOMPoint:(CGPoint)point
                               webView:(BrowserWebView *)webView

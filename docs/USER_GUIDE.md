@@ -35,7 +35,7 @@ Keep the Top Shelf extension when signing the app. Installations without the ext
 | Open the menu or return from an overlay | Back/Menu, depending on context |
 | Play/pause supported video | Play/Pause |
 
-On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. On websites, Up/Down keep a visible pointer in place and scroll the content underneath it, including scrollable menus and frames. If the pointer is already hidden, Up/Down scroll the main page. The pointer hides on inactivity; a new touchpad movement brings it back.
+On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. On websites, Up/Down keep the pointer visible while scrolling a frame or nested scrollable control. When Up/Down scroll the main page, the pointer hides and subsequent presses continue scrolling that page. The pointer also hides on inactivity; a new touchpad movement brings it back.
 
 When the pointer reaches the top or bottom of the visible page, continued outward touchpad movement scrolls vertically while the pointer stays at that edge. Move away from the edge to move the pointer again. Scrolling stops when movement stops; there is no touchpad inertia. Edge scrolling is disabled in fullscreen, native dialogs and New Tab.
 

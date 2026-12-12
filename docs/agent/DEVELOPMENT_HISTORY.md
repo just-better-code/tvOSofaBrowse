@@ -2286,3 +2286,10 @@ stable images from the packaging step. Beta 3030 was built, signed with the
 existing identity, installed in place and launched on the paired Apple TV.
 The final remote interaction and Home Screen appearance were not independently
 observed.
+
+In 3031, hide the pointer when an arrow targets the main document, including
+its scroll edges. Keep it visible when a frame or nested control handles the
+wheel. The iPad WebKit fixture confirmed distinct frame and page results,
+and a subsequent page-only wheel kept scrolling the parent with the old
+pointer coordinates over the iframe. Built, signed, installed and launched
+3031; the on-TV cursor transition awaits user observation.

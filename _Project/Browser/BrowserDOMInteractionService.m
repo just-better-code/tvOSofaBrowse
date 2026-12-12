@@ -163,14 +163,17 @@ static NSString * const kEditableElementSelector = @"input, textarea, select, [c
                 usePointer:(BOOL)usePointer
                 atDOMPoint:(CGPoint)point
                    webView:(BrowserWebView *)webView
-                completion:(void (^)(BOOL applied))completion {
+                completion:(void (^)(BOOL applied, BOOL mainPage))completion {
     CGFloat width = CGRectGetWidth(webView.bounds);
     NSString *script = [NSString stringWithFormat:
         @"(function(){var scale=window.innerWidth/%.6f;"
-        "return window.__browserTVWheelAt && window.__browserTVWheelAt(%.6f*scale,%.6f*scale,%.6f*scale,%@,%@) ? 'true' : 'false';})()",
+        "return window.__browserTVWheelAt && window.__browserTVWheelAt(%.6f*scale,%.6f*scale,%.6f*scale,%@,%@);})()",
         width, point.x, point.y, delta, smooth ? @"true" : @"false", usePointer ? @"false" : @"true"];
     [webView evaluateJavaScript:script completionHandler:^(NSString *result, NSError *error) {
-        completion(error == nil && [result isEqualToString:@"true"]);
+        if (error != nil) { completion(NO, NO); return; }
+        BOOL page = [result isEqualToString:@"page"];
+        BOOL applied = page || [result isEqualToString:@"content"] || [result isEqualToString:@"frame"];
+        completion(applied, page || [result isEqualToString:@"page-edge"]);
     }];
 }
 
