@@ -2212,3 +2212,25 @@ recommends three to eight inset banners; the user accepts reshuffling per
 content request rather than per focus change. Update packaging file lists and
 IPA verification to require the selected identity's complete catalog. Preserve
 2.22.7. No build or device observation requested.
+
+## Local beta startup failure — 2026-12-12
+
+On tvOS 27.2, the user reproduced a Home Screen launch crash in local beta
+2.22.7 build 3024. InstallationProxy confirmed the installed build; the
+foreground crash report matched the beta bundle and local executable UUID.
+The main thread trapped with `EXC_BREAKPOINT` in
+`UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. The local app
+and Top Shelf profiles and signatures matched and the profiles were unexpired.
+The live-log connection failed over Bonjour; the crash report was retrieved
+through the existing native RemotePairing record. The earlier DVT PID had
+confirmed process creation only.
+
+The Linux build's unversioned `-sdk appletvos` resolved to SDK 27.2. Both the
+published stable 2.22.7 build 3024 and the develop beta build 84.1 declare SDK
+26.2 in their property lists and Mach-O load commands. None of those three
+artifacts declares a scene manifest. Apple requires it when linking against
+SDK 27 and launching on tvOS 27. The user reported that the stable app opens
+and asked to pause the application changes while investigating the local
+toolchain. Documented the SDK distinction and updated the local diagnostic
+and delivery skills. No rebuild, installation, signing change or application
+source change was delivered.
