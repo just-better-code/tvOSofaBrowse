@@ -2312,3 +2312,9 @@ which tvOS presents edge to edge. Kept the existing extension and signing
 identity for this comparison. Verified the built static wide asset metadata,
 then signed, installed and launched 3033; the Home Screen comparison is
 still pending.
+
+The user supplied separate blue stable and purple BETA compositions. Preserve
+the complete artwork without stretching, extend the background into the wide
+asset's side margins, and update the standard and wide asset sets at both
+scales. Built, signed, installed and launched beta 3034. Verified asset
+dimensions; actual framing on the Home Screen was not independently observed.
