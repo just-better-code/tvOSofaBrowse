@@ -2212,3 +2212,58 @@ recommends three to eight inset banners; the user accepts reshuffling per
 content request rather than per focus change. Update packaging file lists and
 IPA verification to require the selected identity's complete catalog. Preserve
 2.22.7. No build or device observation requested.
+
+## Local beta startup failure — 2026-12-12
+
+On tvOS 27.2, the user reproduced a Home Screen launch crash in local beta
+2.22.7 build 3024. InstallationProxy confirmed the installed build; the
+foreground crash report matched the beta bundle and local executable UUID.
+The main thread trapped with `EXC_BREAKPOINT` in
+`UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. The local app
+and Top Shelf profiles and signatures matched and the profiles were unexpired.
+The live-log connection failed over Bonjour; the crash report was retrieved
+through the existing native RemotePairing record. The earlier DVT PID had
+confirmed process creation only.
+
+The Linux build's unversioned `-sdk appletvos` resolved to SDK 27.2. Both the
+published stable 2.22.7 build 3024 and the develop beta build 84.1 declare SDK
+26.2 in their property lists and Mach-O load commands. None of those three
+artifacts declares a scene manifest. Apple requires it when linking against
+SDK 27 and launching on tvOS 27. The user reported that the stable app opens
+and asked to pause the application changes while investigating the local
+toolchain. Documented the SDK distinction and updated the local diagnostic
+and delivery skills. No rebuild, installation, signing change or application
+source change was delivered.
+
+### Scene lifecycle compatibility build (2.22.8)
+
+Use a single UIKit window scene with the existing Main storyboard. Keep cookie
+saves, torrent scheduling and Top Shelf refresh on the corresponding
+process-wide application notifications, which UIKit still sends for scene-based
+apps. Find the remote input receiver through the visible scene windows. Keep
+the registered Top Shelf URL as a foreground-only action.
+
+Local Linux Apple TV Release build 3025 succeeded using the tvOS 27.2 SDK
+from Xcode 27.2. The built arm64 app declares SDK 27.2 and minimum tvOS 15.6
+in its Mach-O load command. Checked the compiled scene delegate, packaged
+Main storyboard, scene role, and beta, Top Shelf and URL scheme identities.
+After merging the current origin/master, rebuilt 2.22.8 (3025) on the same
+SDK and signed it with the existing beta identity, verifying both profiles
+and all three executable signers. Installed in place on tvOS 27.2 and
+confirmed build 3025 through InstallationProxy. The launched process was
+still running after ten seconds, and the user confirmed that the beta opens.
+Tab retention after backgrounding and activation through Top Shelf were not
+independently checked. The local signing skill now imports the key once and
+reuses the owner-only PEM for subsequent builds.
+
+Both GitHub workflows now select Xcode 27.2 on the `xcode-27` runner and
+check the effective tvOS SDK. The [manual CI build](https://github.com/just-better-code/tvOSofaBrowse/actions/runs/48949604950)
+verified the stable packaging path without publishing a release.
+
+The user then reported a crash opening Tabs on build 3025. The physical-TV
+crash report shows UIKit throwing in `UIScreen.focusedView` on a Center press.
+Use the focus system of the event window and the VLC player controller for
+both former screen-based focus lookups, preserving held seek routing. Release
+3026 built with SDK 27.2, signed without a password prompt, installed in place,
+and stayed running after launch. The user reported that it appeared to work
+after the update; held VLC seek and Top Shelf were not independently checked.

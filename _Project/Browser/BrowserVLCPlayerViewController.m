@@ -254,7 +254,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceivePress:(UIPress *)press {
-    return ![self.view.window.screen.focusedView isKindOfClass:BrowserSeekButton.class];
+    id focused = [UIFocusSystem focusSystemForEnvironment:self].focusedItem;
+    return ![focused isKindOfClass:BrowserSeekButton.class];
 }
 - (int64_t)playbackTimeMilliseconds {
     if (self.pendingResumeMs > 0) return self.pendingResumeMs;

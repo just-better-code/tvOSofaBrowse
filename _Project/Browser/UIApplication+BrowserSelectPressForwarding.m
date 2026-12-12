@@ -54,14 +54,19 @@ static UIViewController *BrowserFindViewControllerOfClass(UIViewController *view
 }
 
 static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication *application, Class targetClass) {
-    for (UIWindow *window in application.windows) {
-        if (window.hidden || window.rootViewController == nil) {
+    for (UIScene *scene in application.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState == UISceneActivationStateBackground) {
             continue;
         }
 
-        UIViewController *match = BrowserFindViewControllerOfClass(window.rootViewController, targetClass);
-        if (match != nil) {
-            return match;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (window.hidden) {
+                continue;
+            }
+            UIViewController *match = BrowserFindViewControllerOfClass(window.rootViewController, targetClass);
+            if (match != nil) {
+                return match;
+            }
         }
     }
     return nil;
@@ -101,8 +106,8 @@ static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication
     NSSet<UIPress *> *presses = ((id (*)(id, SEL))objc_msgSend)(event, allPressesSelector);
     for (UIPress *press in presses) {
         if (press.type == UIPressTypeSelect) {
-            if (press.phase == UIPressPhaseBegan) {
-                UIView *focused = press.window.screen.focusedView;
+            if (press.phase == UIPressPhaseBegan && press.window) {
+                id focused = [UIFocusSystem focusSystemForEnvironment:press.window].focusedItem;
                 if ([focused isKindOfClass:BrowserSeekButton.class]) sPlaybackSelectOwner = (BrowserSeekButton *)focused;
             }
             BrowserSeekButton *owner = sPlaybackSelectOwner;

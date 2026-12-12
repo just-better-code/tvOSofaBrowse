@@ -1,8 +1,8 @@
 # Build and delivery scripts
 
-For **automatic signing from Linux**, follow [the atvloadly deployment guide](../docs/DEPLOYMENT.md). GitHub builds an unsigned IPA and publishes it automatically when a new app version reaches the default branch. The separate workflow for PRs labeled `deploy to develop` publishes an [independent test update source](../docs/DEPLOYMENT.md#automatic-test-app-alongside-stable). atvloadly runs at home and handles signing, installation and renewal. No Apple credentials are needed in GitHub Actions.
+For **automatic signing from Linux**, follow [the atvloadly deployment guide](../docs/DEPLOYMENT.md). GitHub builds an unsigned IPA and publishes it automatically when a new app version reaches the default branch. The separate PR workflow uploads [verification artifacts](../docs/DEPLOYMENT.md#pr-verification-builds). atvloadly runs at home and handles signing, installation and renewal. No Apple credentials are needed in GitHub Actions.
 
-`ci-release.py` validates versions and unsigned IPA contents; `verify --test-build RUN.ATTEMPT` additionally requires the separate test identity, display name and build number. `publish-test-channel.py` runs only in the verified develop publication job: it checks current PR label/head state, uploads immutable prereleases and advances `develop-channel/source.json` through the GitHub API. It does not access a TV or the local atvloadly service.
+`ci-release.py` validates versions and unsigned IPA contents; `verify --test-build RUN.ATTEMPT` additionally requires the separate test identity, display name and build number.
 
 ## Local macOS delivery
 

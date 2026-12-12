@@ -8,6 +8,17 @@ Use the [public delivery-script guide](../../scripts/README.md) for Mac builds a
 - Keep the paired device UUID and expected app identity in ignored `scripts/Deployment.local.env`; signing overrides belong in ignored `Signing.local.xcconfig`.
 - Preserve the development team and bundle identifier when updating an existing installation. Do not uninstall an app to work around an installation or identity error when its data matters.
 
+## Beta launch failure
+
+Use the local `apple-tv-syslog` skill and the existing native RemotePairing record. A user report of a launch failure on the delivered beta authorizes read-only diagnostics on that paired target. Do not look up another TV or pair again because a service does not respond.
+
+1. Look up the installed beta by its exact bundle identifier and record its version and build. Compare it with the delivered artifact and develop feed only as needed: a direct install can differ from the feed. Stable and beta both use the `Browser` executable name.
+2. List recent crash reports first. Pull only the report around the user's launch time, without erasing it. Confirm the bundle identifier, version and build in the report before attributing a `Browser` crash to beta. Check the exception, termination reason and first frames of the triggered thread. A report with a foreground process and a crashing thread establishes that the process started.
+3. If there is no matching report, start a bounded system log capture before requesting one Home Screen launch. Correlate the request with process creation or denial, signing/AMFI, `dyld`, or a later crash. For a pairing transport failure, try another route only if conditions have changed or a known, authorized host can replace the failed Bonjour discovery. Do not reinstall, re-sign, restart, or ask the user to repeat attempts based on an empty capture.
+4. Keep raw evidence under ignored `.data/` with owner-only permissions. Record only the build, relevant findings and verification limits in development history. A signed local artifact, successful install, or DVT PID alone does not demonstrate a successful Home Screen launch.
+
+For a UIKit trap in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`, compare `DTSDKName`, the Mach-O `LC_BUILD_VERSION` SDK, and the scene manifest. On tvOS 27, binaries built with the tvOS 27 SDK require the scene lifecycle; the same app version built with the 26.2 SDK can still launch. An unversioned `-sdk appletvos` selects the local toolchain's installed SDK. See [Apple TN3187](https://developer.apple.com/documentation/technotes/tn3187-migrating-to-the-uikit-scene-based-life-cycle).
+
 ## Before storage paths, migrations or retention change
 
 1. Obtain authorization for device work and identify the intended app and device through the authorized delivery workflow.
