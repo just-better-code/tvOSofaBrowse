@@ -23,6 +23,7 @@ NS_ASSUME_NONNULL_BEGIN
                                 webView:(BrowserWebView *)webView
                              completion:(void (^)(BOOL isInteractive))completion;
 - (void)scrollVerticallyBy:(CGFloat)delta
+                    smooth:(BOOL)smooth
                 atDOMPoint:(CGPoint)point
                    webView:(BrowserWebView *)webView
                 completion:(void (^)(BOOL applied))completion;

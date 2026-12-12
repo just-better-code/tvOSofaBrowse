@@ -497,7 +497,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     self.verticalHoldPendingDelta = 0.0;
     self.verticalHoldRequestInFlight = YES;
     __weak typeof(self) weakSelf = self;
-    [self.host browserRemoteInputControllerScrollWebBy:pendingDelta completion:^(__unused BOOL applied) {
+    [self.host browserRemoteInputControllerScrollWebBy:pendingDelta smooth:NO completion:^(__unused BOOL applied) {
         weakSelf.verticalHoldRequestInFlight = NO;
     }];
 }
@@ -541,7 +541,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     if (scrollView == nil) { return; }
     CGFloat pageStep = MAX(120.0, CGRectGetHeight(scrollView.bounds) * 0.275);
     __weak typeof(self) weakSelf = self;
-    [self.host browserRemoteInputControllerScrollWebBy:direction * pageStep completion:^(BOOL applied) {
+    [self.host browserRemoteInputControllerScrollWebBy:direction * pageStep smooth:YES completion:^(BOOL applied) {
         if (applied) [weakSelf.host browserRemoteInputControllerPersistSession];
     }];
 }

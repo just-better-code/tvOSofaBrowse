@@ -7,7 +7,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (nullable UIScrollView *)browserRemoteInputControllerActiveScrollView;
 - (void)browserRemoteInputControllerScrollWebBy:(CGFloat)delta
-                         completion:(void (^)(BOOL applied))completion;
+                                        smooth:(BOOL)smooth
+                                    completion:(void (^)(BOOL applied))completion;
 - (nullable UIViewController *)browserRemoteInputControllerPresentedViewController;
 - (BOOL)browserRemoteInputControllerTabOverviewVisible;
 - (BOOL)browserRemoteInputControllerPageFullscreenActive;

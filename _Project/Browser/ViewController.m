@@ -663,7 +663,8 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)browserRemoteInputControllerScrollWebBy:(CGFloat)delta
-                         completion:(void (^)(BOOL applied))completion {
+                                        smooth:(BOOL)smooth
+                                    completion:(void (^)(BOOL applied))completion {
     BrowserWebView *webView = self.webview;
     if (webView == nil || CGRectGetWidth(webView.bounds) <= 0.0) {
         completion(NO);
@@ -672,8 +673,15 @@ static UIColor *kTextColor(void) {
     CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:self.remoteInputController.cursorView.frame.origin
                                                                 inView:self.view webView:webView];
     __weak typeof(self) weakSelf = self;
-    [self.domInteractionService scrollVerticallyBy:delta atDOMPoint:point webView:webView completion:^(BOOL applied) {
-        completion(applied && weakSelf.webview == webView);
+    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth atDOMPoint:point webView:webView completion:^(BOOL applied) {
+        if (!applied || !smooth) {
+            completion(applied && weakSelf.webview == webView);
+            return;
+        }
+        // A short press animates in WebKit; save the offset after it settles.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            completion(weakSelf.webview == webView);
+        });
     }];
 }
 
