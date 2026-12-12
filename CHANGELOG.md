@@ -7,6 +7,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 ### Changed
 
 - Show a centered Ad Block shield and activity indicator on the blank page while filters prepare before the website first renders ([Main menu](docs/USER_GUIDE.md#main-menu)).
+- Restore Left/Right navigation through tab history on ordinary pages while keeping fullscreen playback shortcuts ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
 
 ### Fixed
 

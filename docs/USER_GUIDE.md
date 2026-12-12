@@ -28,8 +28,8 @@ The app no longer embeds a dynamic Top Shelf extension. If an update from an old
 | Move the pointer | Slide on the touchpad |
 | Click a link or button | Center |
 | Scroll a page | Up/Down; hold to accelerate; move the pointer beyond the top/bottom edge outside fullscreen |
-| Navigate tab history | Back/Forward in the six-button row below the address |
-| Open the tab overview | Double Left |
+| Navigate tab history | Left/Right outside fullscreen, or Back/Forward in the six-button row below the address |
+| Open the tab overview | Menu → Tabs |
 | Close the focused overview tab | Double Up or Play/Pause |
 | Toggle the magnifier on a website | Hold Center |
 | Open the menu or return from an overlay | Back/Menu, depending on context |
@@ -50,7 +50,7 @@ Page clicks and text-field reads run asynchronously. Rapid Center clicks run in 
 - With the magnifier enabled, turn it off before opening the menu.
 - In a supported fullscreen player, leave fullscreen and return to the page.
 
-Use Back/Forward below the address to navigate browser history. Left/Right on a page are reserved for video and do not open another page.
+Use Back/Forward below the address or Left/Right on an ordinary page to navigate the active tab's history. Fullscreen playback uses Left/Right for seeking or navigating the visible playback panel.
 
 ## Main menu
 
@@ -134,7 +134,7 @@ On New Tab, select a Favorite and press Play/Pause for editing and deletion opti
 
 - Use Center on the player's own controls under the pointer.
 - Use Play/Pause to pause or resume supported video.
-- Use Left/Right to seek supported video by **10 seconds**.
+- Use Left/Right in fullscreen to seek supported video by **10 seconds** while the playback panel is hidden.
 - A website's fullscreen button can expand its player with a dimmed background while retaining the cursor, Play/Pause and Back.
 - Use Back/Menu to leave a supported fullscreen mode.
 

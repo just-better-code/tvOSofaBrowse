@@ -2363,3 +2363,11 @@ shared five-second guard keeps transient buffering and pause reports from
 opening it after a hidden seek. Explicit control reveals and terminal VLC
 states still show the panel. Built, signed, installed and launched beta
 3039. The remote seek interaction was not independently checked on the TV.
+
+Restore Left/Right history navigation on ordinary pages through the existing
+tab coordinator. Capture the arrow's target at press start and discard the
+action if its tab, document or fullscreen mode changes before release.
+Fullscreen WebKit and VLC retain their seek and visible-panel focus routes.
+New Tab and app-owned dialogs retain their own controls. Beta 3040 built,
+signed, installed and launched; the navigation interaction awaits TV
+observation.

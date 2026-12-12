@@ -1043,7 +1043,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 }
 
 - (void)arrowShortSeek { [self seekByMilliseconds:self.arrowSeekDirection * 10000 revealControls:NO]; }
-- (BOOL)browserHandlePlaybackArrow:(UIPress *)press {
+- (BOOL)browserHandleHorizontalArrow:(UIPress *)press {
     if (press.phase == UIPressPhaseBegan) {
         if (!(self.view.window && self.controlsView.hidden && !self.presentedViewController)) return NO;
         self.arrowSeekDirection = press.type == UIPressTypeLeftArrow ? -1 : 1;
