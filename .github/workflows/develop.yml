@@ -1,4 +1,4 @@
-name: Deploy PR to develop
+name: Build PR for verification
 
 on:
   pull_request:
@@ -38,7 +38,7 @@ jobs:
 
   build:
     needs: version
-    name: Apple TV / Develop
+    name: Apple TV / PR verification
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -131,40 +131,3 @@ jobs:
             build/xcodebuild.log
             build/Build.xcresult
           retention-days: 7
-
-  publish:
-    name: Publish develop source
-    # Fork PRs can build with a read token; they never receive a write token.
-    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-    needs: [version, build]
-    runs-on: ubuntu-latest
-    concurrency:
-      group: tvosofabrowse-develop-source
-      cancel-in-progress: false
-    permissions:
-      contents: write
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: tvOSofaBrowse-develop-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
-          path: build/test-release
-      - name: Verify and publish develop source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          SOURCE_SHA: ${{ github.event.pull_request.head.sha }}
-          VERSION: ${{ needs.version.outputs.version }}
-          PACKAGE_PREFIX: ${{ needs.version.outputs.package_prefix }}
-          TEST_BUILD_NUMBER: ${{ needs.version.outputs.build_number }}
-        run: |
-          set -euo pipefail
-          (cd build/test-release && sha256sum --check SHA256SUMS)
-          python3 scripts/ci-release.py verify \
-            "build/test-release/$PACKAGE_PREFIX-unsigned.ipa" "$VERSION" --test-build "$TEST_BUILD_NUMBER"
-          python3 scripts/publish-test-channel.py build/test-release
