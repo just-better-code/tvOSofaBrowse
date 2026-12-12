@@ -222,7 +222,7 @@ function requestVLCVideo(video, automatic) {
     saveVLCOffer(id, {video:video, url:source, automatic:!!automatic,
         engineSource:engine && engine.source, player:playerBinding && playerBinding.player,
         hls:playerBinding && playerBinding.hls, playlistID:playlistID});
-    publishVLCRequest(id, {url:source, title:document.title.slice(0,512), automatic:!!automatic,
+    publishVLCRequest(id, {url:source, mediaTitle:videoTitle(video, engine), automatic:!!automatic,
         currentTime:Number.isFinite(video.currentTime) ? video.currentTime : 0,
         volume:video.volume, muted:video.muted, documentURL:location.href,
         referrerPolicy:video.referrerPolicy || document.referrerPolicy ||
@@ -545,12 +545,14 @@ window.__browserTVVLCResponse = function(id, action, time, volume, muted, exitFu
         return true;
     }
     if (action === 'accepted') {
+        var episode = episodeMetadata(video);
+        var title = episode && episode.adapterTitle || videoTitle(video, starlightVideoEngine(video));
         stopVLCWatch(video);
         video.pause();
         if (!video.paused) return false;
         request.accepted = true;
         request.handoff = {accepted:true, time:window.__browserTVVLCRequestTime(id),
-            episode:episodeMetadata(video)};
+            mediaTitle:title, episode:episode};
         if (window === window.top) acceptEpisodeMetadata(id, request.handoff.episode);
         if (window === window.top && !request.automatic) window.__browserTVExitFullscreen();
         return true;
@@ -665,6 +667,7 @@ window.addEventListener('message', function(event) {
             if (!window.__browserTVVLCRequestIsCurrent(data.id)) return;
             pending.handoff = {accepted:!!(data.result && data.result.accepted),
                 time:data.result && Number.isFinite(data.result.time) ? data.result.time : 0,
+                mediaTitle:normalizedMediaTitle(data.result && data.result.mediaTitle),
                 episode:validatedEpisodeMetadata(data.result && data.result.episode)};
             if (window === window.top && pending.handoff.accepted) acceptEpisodeMetadata(data.id, pending.handoff.episode);
         }
@@ -736,18 +739,27 @@ function starlightPlayer() {
     return engine && engine.video === video && engine.source && engine.source.id &&
         engine.group && Array.isArray(engine.group.playlist) ? engine : null;
 }
-function starlightSourceTitle() {
-    var p = starlightPlayer();
-    if (!p || typeof p.source.title !== 'string') return '';
-    var parsed = new DOMParser().parseFromString(p.source.title.slice(0, 4096), 'text/html');
-    return (parsed.body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 512);
+function normalizedMediaTitle(value) {
+    return typeof value === 'string' ? value.slice(0,4096).replace(/\s+/g,' ').trim().slice(0,512) : '';
+}
+function starlightSourceTitle(engine) {
+    if (!engine || typeof engine.source.title !== 'string') return '';
+    var parsed = new DOMParser().parseFromString(engine.source.title.slice(0,4096), 'text/html');
+    return normalizedMediaTitle(parsed.body.textContent);
+}
+function standardVideoTitle(video) {
+    var session = navigator.mediaSession, metadata = session && session.metadata;
+    return normalizedMediaTitle(metadata && metadata.title) ||
+        normalizedMediaTitle(video && video.getAttribute('title')) ||
+        normalizedMediaTitle(video && video.getAttribute('aria-label'));
+}
+function videoTitle(video, engine) {
+    return starlightSourceTitle(engine) || standardVideoTitle(video);
 }
 function episodeMetadata(video) {
     var engine = starlightVideoEngine(video);
     if (!engine) return null;
-    var parsed = new DOMParser().parseFromString(String(engine.source.title || '').slice(0,4096), 'text/html');
-    return validatedEpisodeMetadata({starlightSourceID:engine.source.id,
-        adapterTitle:(parsed.body.textContent || '').replace(/\s+/g,' ').trim().slice(0,512)});
+    return validatedEpisodeMetadata({starlightSourceID:engine.source.id, adapterTitle:starlightSourceTitle(engine)});
 }
 function validatedEpisodeMetadata(state) {
     return state && typeof state.starlightSourceID === 'string' && /^[a-f0-9]{64}$/.test(state.starlightSourceID) &&
@@ -857,6 +869,7 @@ function synchronizeStarlightPage(state, captureSession) {
 }
 function mediaState() {
     var v = mediaVideo();
+    var starlight = starlightPlayer(), adapterTitle = starlightSourceTitle(starlight);
     var current = v && Number.isFinite(v.currentTime) ? v.currentTime : 0;
     var duration = v && Number.isFinite(v.duration) ? v.duration : 0;
     var seekable = !!(v && v.seekable.length);
@@ -874,8 +887,9 @@ function mediaState() {
         canNext: !!nextRoute,
         routesNext: !!nextRoute,
         routesPrevious: !!previousRoute,
-        adapterTitle: starlightSourceTitle(),
-        starlightSourceID: starlightPlayer() ? starlightPlayer().source.id : '',
+        adapterTitle: adapterTitle,
+        mediaTitle: adapterTitle || standardVideoTitle(v),
+        starlightSourceID: starlight ? starlight.source.id : '',
         canRestart: seekable || !!mediaHandlers.seekto,
         canEnd: duration > 0 && (seekable || !!mediaHandlers.seekto)};
 }
@@ -883,7 +897,8 @@ function publishNativeMedia(state) {
     if (window !== window.top) return;
     try {
         window.webkit.messageHandlers.browserFullscreenMedia.postMessage(
-            Object.assign({token: nativeToken, session: mediaSessionID, active: mediaActive}, state || {}, {pageTitle: state && typeof state.adapterTitle === 'string' && state.adapterTitle ? state.adapterTitle.slice(0,512) : document.title.slice(0, 512)}));
+            Object.assign({token: nativeToken, session: mediaSessionID, active: mediaActive}, state || {},
+                {pageTitle:normalizedMediaTitle(state && state.mediaTitle) || normalizedMediaTitle(document.title)}));
     } catch (error) {}
 }
 function requestMediaState(request, volume) {

@@ -2389,3 +2389,15 @@ to the same paused Blob video with no loader commands; its controlled
 PlayerJS loader stayed enabled. Built, signed, installed and launched beta
 3043 on Apple TV. The Linux PlayerJS scenario assertions were updated but
 not run on that stand.
+
+Prefer the title of the bound website video in both playback panels.
+Reuse the Starlight episode title first, then the source frame's Media
+Session metadata and the video element's title or accessible label. The
+top-level page title remains the fallback. VLC receives the title at the
+offer and again at accepted handoff, without changing routing or playback.
+The iPad WebKit cross-origin fixture confirmed all four title sources and
+an empty media title for the page-only fallback in both messages. The
+Starlight fixture completed the AVPlayer round trip; the Media Session
+fixture delivered both titles but did not complete its return check.
+Built, signed, installed and launched beta 3044 on Apple TV; the header
+was not independently observed at runtime on the TV.

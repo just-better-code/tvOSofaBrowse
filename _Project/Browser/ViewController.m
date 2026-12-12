@@ -1072,16 +1072,18 @@ static UIColor *kTextColor(void) {
             BOOL anonymous = [info[@"crossOrigin"] isEqualToString:@"anonymous"] && !BrowserMediaSameOrigin(documentURL, URL);
             NSArray *mediaCookies = anonymous ? @[] : BrowserMediaCookies(cookies, URL);
             NSNumber *savedVolume = [owner.preferencesStore playerVolumeForURL:pageURL];
+            NSString *offeredTitle = info[@"mediaTitle"];
             NSString *pageTitle = view.title;
             if (!pageTitle.length) pageTitle = view.request.URL.host ?: @"Video";
-            BrowserVLCPlayerViewController *(^makePlayer)(double) = ^BrowserVLCPlayerViewController *(double startTime) {
+            BrowserVLCPlayerViewController *(^makePlayer)(double, NSString *) = ^BrowserVLCPlayerViewController *(double startTime, NSString *confirmedTitle) {
+                NSString *title = confirmedTitle.length ? confirmedTitle : (offeredTitle.length ? offeredTitle : pageTitle);
                 return [[BrowserVLCPlayerViewController alloc]
-                     initWithWebVideoURL:URL pageURL:pageURL title:pageTitle currentTime:startTime
+                     initWithWebVideoURL:URL pageURL:pageURL title:title currentTime:startTime
                     volume:[savedVolume ?: info[@"volume"] doubleValue] muted:[info[@"muted"] boolValue]
                     requestHeaders:headers cookies:mediaCookies];
             };
             if (!websiteHandoff) {
-                BrowserVLCPlayerViewController *player = makePlayer([info[@"currentTime"] doubleValue]);
+                BrowserVLCPlayerViewController *player = makePlayer([info[@"currentTime"] doubleValue], nil);
                 player.webVideoDidClose = ^(double time, double volume, BOOL muted, __unused NSString *action) { respond(@"closed", time, volume, muted); };
                 respond(@"accepted", 0, 0, NO);
                 [owner removeFullscreenMediaControls];
@@ -1112,11 +1114,11 @@ static UIColor *kTextColor(void) {
                     if (checkpointError || ![reply isKindOfClass:NSDictionary.class] || ![reply[@"accepted"] boolValue]) {
                         failOffer(@"aborted"); return;
                     }
-                    BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue]);
+                    NSString *confirmedTitle = [reply[@"mediaTitle"] isKindOfClass:NSString.class] &&
+                        [reply[@"mediaTitle"] length] <= 512 ? reply[@"mediaTitle"] : nil;
+                    BrowserVLCPlayerViewController *player = makePlayer([reply[@"time"] doubleValue], confirmedTitle);
                     player.returnWebVideoOnEnd = YES;
                     player.webVideoSourceSession = session;
-                    NSDictionary *episode = [reply[@"episode"] isKindOfClass:NSDictionary.class] ? reply[@"episode"] : nil;
-                    [player updateWebVideoTitle:episode[@"adapterTitle"]];
                     player.webVideoDidClose = ^(double time, double volume, BOOL muted, NSString *action) {
                         typeof(self) closingHost = weakSelf;
                         BrowserWebView *page = weakWebView;

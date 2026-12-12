@@ -713,7 +713,7 @@ static id BrowserPersistentWebsiteDataStore(void) {
         double time = [body[@"currentTime"] isKindOfClass:NSNumber.class] ? [body[@"currentTime"] doubleValue] : 0;
         double volume = [body[@"volume"] isKindOfClass:NSNumber.class] ? [body[@"volume"] doubleValue] : 1;
         NSMutableDictionary *info = [@{@"session": body[@"session"], @"url": URLString,
-            @"title": [body[@"title"] isKindOfClass:NSString.class] && [body[@"title"] length] <= 512 ? body[@"title"] : @"Video",
+            @"mediaTitle": [body[@"mediaTitle"] isKindOfClass:NSString.class] && [body[@"mediaTitle"] length] <= 512 ? body[@"mediaTitle"] : @"",
             @"currentTime": @(isfinite(time) && time >= 0 && time < 1e9 ? time : 0),
             @"volume": @(isfinite(volume) ? MIN(1, MAX(0, volume)) : 1),
             @"muted": @([body[@"muted"] isKindOfClass:NSNumber.class] && [body[@"muted"] boolValue]),
