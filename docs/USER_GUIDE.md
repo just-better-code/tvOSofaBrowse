@@ -15,7 +15,7 @@ Open the visual quick guide through **Menu → Tools → User Guide**. **Show th
 
 ## Apple TV Home Screen
 
-Move the browser icon into the top row of the Home Screen. The stable app displays eight randomly selected themed Top Shelf banners from the bundled collection of 33; the test app shows a single BETA banner. The stable app selects a new set whenever tvOS requests content, independently of the signing expiry. The system controls refresh timing and may reuse the existing set when focus returns; returning from the browser requests an update.
+Move the browser icon into the top row of the Home Screen. The browser displays a single wide Top Shelf banner. The stable and test apps use separate artwork; the test banner has a BETA badge. The system controls refresh timing, independently of signing expiry.
 
 The browser menu shows the installed version and build on the left of its bottom row and the remaining signing days on the right. It reads the installed provisioning profile whenever the menu opens; **Signing: <1 day** indicates the last day, **Signing: expired** indicates an expired profile and **Signing: —** indicates that the profile is unavailable.
 

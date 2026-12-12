@@ -6,7 +6,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Changed
 
-- Show a single BETA banner in Top Shelf for test builds ([Apple TV Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
+- Show one wide Top Shelf banner per app, with separate artwork for stable and test builds ([Apple TV Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
 
 ### Fixed
 

@@ -2,7 +2,6 @@
 """Validate app versions, release tags and unsigned Apple TV packages without Apple tools."""
 
 import argparse
-import json
 import pathlib
 import plistlib
 import re
@@ -77,36 +76,12 @@ def verify(path, expected, test_build=None):
             raise ValueError("Top Shelf executable permissions were lost")
         banner = "BannerBeta" if test_build is not None else "Banner"
         icon = "Beta App Icon & Top Shelf Image" if test_build is not None else "App Icon & Top Shelf Image"
-        if (extension.get("TopShelfAppIconName") != icon
-                or ipa.getinfo(extension_prefix + banner + ".jpg").file_size == 0):
+        banner_path = extension_prefix + "Banner.jpg"
+        artwork = {name for name in names if name.startswith(extension_prefix) and name.endswith(".jpg")}
+        expected_banner = (ROOT / "_Project/TopShelf" / f"{banner}.jpg").read_bytes()
+        if (extension.get("TopShelfAppIconName") != icon or artwork != {banner_path}
+                or ipa.read(banner_path) != expected_banner):
             raise ValueError("Top Shelf artwork does not match the app identity")
-        rotation_prefix = extension_prefix + "Artwork/"
-        artwork_dir = ROOT / "_Project/TopShelf/Artwork"
-        if test_build is not None:
-            expected_artwork = {"Banner-01-01.jpg": artwork_dir.parent / "BannerBeta.jpg"}
-        else:
-            catalog = json.loads((artwork_dir / "catalog.json").read_text())
-            if (len(catalog) < 8 or any(not re.fullmatch(r"\d{2}-\d{2}", key) for key in catalog)
-                    or len(set(catalog.values())) != len(catalog)):
-                raise ValueError("Invalid Top Shelf artwork catalog")
-            expected_artwork = {
-                f"Banner-{key}.jpg": artwork_dir / f"Banner-{key}.jpg"
-                for key in catalog
-            }
-        rotation = set()
-        for name in names:
-            if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):
-                continue
-            filename = name[len(rotation_prefix):]
-            original = expected_artwork.get(filename)
-            if (not re.fullmatch(r"Banner-\d{2}-\d{2}\.jpg", filename)
-                    or original is None or ipa.getinfo(name).file_size == 0):
-                raise ValueError("Unexpected Top Shelf rotation artwork or app identity")
-            if ipa.read(name) != original.read_bytes():
-                raise ValueError("Top Shelf rotation image does not match the selected app identity")
-            rotation.add(filename)
-        if rotation != set(expected_artwork):
-            raise ValueError("Incomplete Top Shelf artwork catalog")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",

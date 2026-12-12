@@ -2293,3 +2293,13 @@ wheel. The iPad WebKit fixture confirmed distinct frame and page results,
 and a subsequent page-only wheel kept scrolling the parent with the old
 pointer coordinates over the iframe. Built, signed, installed and launched
 3031; the on-TV cursor transition awaits user observation.
+
+The user confirmed that scrolling worked as intended on 3031. They also
+reported seeing a single wide banner under the stable icon after reducing
+the beta catalog. No evidence established that the two installed
+extensions share artwork. Replace both rotations with one packaged image
+per identity and derive the Top Shelf item identifier from the extension
+bundle identifier. Retain the inset presentation and each app's launch URL.
+Both Apple TV Release variants built locally with one JPEG byte-matching
+their own source. Signed, installed and launched beta 3032; the Home
+Screen rendering was not independently observed.
