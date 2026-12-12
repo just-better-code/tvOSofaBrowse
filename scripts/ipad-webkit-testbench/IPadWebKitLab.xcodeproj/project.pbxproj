@@ -1,0 +1,139 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000000000000000000001 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* main.m */; };
+		A10000000000000000000002 /* WebKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* WebKit.framework */; };
+		A10000000000000000000003 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* UIKit.framework */; };
+		A10000000000000000000004 /* MobileVLCKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* MobileVLCKit.xcframework */; };
+		A10000000000000000000005 /* MobileVLCKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* MobileVLCKit.xcframework */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000006 /* ProductionBridge.js in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* ProductionBridge.js */; };
+		A10000000000000000000007 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* AVFoundation.framework */; };
+		A10000000000000000000008 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* AVKit.framework */; };
+
+		A10000000000000000000011 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		A10000000000000000000012 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
+		A10000000000000000000013 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		A10000000000000000000014 /* MobileVLCKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = MobileVLCKit.xcframework; path = ../../.deps/MobileVLCKit.xcframework; sourceTree = "<group>"; };
+		A10000000000000000000015 /* ProductionBridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = ProductionBridge.js; path = ../../.data/ipad-webkit-testbench/Generated/ProductionBridge.js; sourceTree = "<group>"; };
+		A10000000000000000000016 /* IPadWebKitLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = IPadWebKitLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000018 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		A10000000000000000000019 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+
+		A10000000000000000000021 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000001 /* main.m in Sources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000002 /* WebKit.framework in Frameworks */,
+				A10000000000000000000003 /* UIKit.framework in Frameworks */,
+				A10000000000000000000004 /* MobileVLCKit.xcframework in Frameworks */,
+				A10000000000000000000007 /* AVFoundation.framework in Frameworks */,
+				A10000000000000000000008 /* AVKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000023 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (A10000000000000000000005 /* MobileVLCKit.xcframework in Embed Frameworks */, );
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A10000000000000000000006 /* ProductionBridge.js in Resources */, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A10000000000000000000031 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000011 /* main.m */,
+				A10000000000000000000017 /* Info.plist */,
+				A10000000000000000000015 /* ProductionBridge.js */,
+				A10000000000000000000014 /* MobileVLCKit.xcframework */,
+				A10000000000000000000012 /* WebKit.framework */,
+				A10000000000000000000013 /* UIKit.framework */,
+				A10000000000000000000018 /* AVFoundation.framework */,
+				A10000000000000000000019 /* AVKit.framework */,
+				A10000000000000000000032 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000032 /* Products */ = {
+			isa = PBXGroup;
+			children = (A10000000000000000000016 /* IPadWebKitLab.app */, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000041 /* IPadWebKitLab */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000052;
+			buildPhases = (A10000000000000000000021, A10000000000000000000022, A10000000000000000000024, A10000000000000000000023, );
+			buildRules = ();
+			dependencies = ();
+			name = IPadWebKitLab;
+			productName = IPadWebKitLab;
+			productReference = A10000000000000000000016 /* IPadWebKitLab.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000051 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000061 /* Debug */, );
+			defaultConfigurationName = Debug;
+			defaultConfigurationIsVisible = 0;
+		};
+		A10000000000000000000052 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A10000000000000000000062 /* Debug */, );
+			defaultConfigurationName = Debug;
+			defaultConfigurationIsVisible = 0;
+		};
+		A10000000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		A10000000000000000000062 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.tvosofabrowse.ipadlab;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = iphonesimulator;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		A10000000000000000000071 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = A10000000000000000000051;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base, );
+			mainGroup = A10000000000000000000031;
+			productRefGroup = A10000000000000000000032 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000041 /* IPadWebKitLab */, );
+		};
+	};
+	rootObject = A10000000000000000000071 /* Project object */;
+}
