@@ -2303,3 +2303,12 @@ bundle identifier. Retain the inset presentation and each app's launch URL.
 Both Apple TV Release variants built locally with one JPEG byte-matching
 their own source. Signed, installed and launched beta 3032; the Home
 Screen rendering was not independently observed.
+
+After restarting Apple TV, the user observed the installed stable app's
+rotation again and one inset banner with side margins in beta. That is
+consistent with each installed app supplying its own content. Beta 3033
+returns no dynamic Top Shelf content to try the existing wide static asset,
+which tvOS presents edge to edge. Kept the existing extension and signing
+identity for this comparison. Verified the built static wide asset metadata,
+then signed, installed and launched 3033; the Home Screen comparison is
+still pending.
