@@ -2234,3 +2234,20 @@ and asked to pause the application changes while investigating the local
 toolchain. Documented the SDK distinction and updated the local diagnostic
 and delivery skills. No rebuild, installation, signing change or application
 source change was delivered.
+
+### Scene lifecycle compatibility build (2.22.8)
+
+Use a single UIKit window scene with the existing Main storyboard. Keep cookie
+saves, torrent scheduling and Top Shelf refresh on the corresponding
+process-wide application notifications, which UIKit still sends for scene-based
+apps. Find the remote input receiver through the visible scene windows. Keep
+the registered Top Shelf URL as a foreground-only action.
+
+Local Linux Apple TV Release build 3025 succeeded using the tvOS 27.2 SDK
+from Xcode 27.2. The built arm64 app declares SDK 27.2 and minimum tvOS 15.6
+in its Mach-O load command. Checked the compiled scene delegate, packaged
+Main storyboard, scene role, and beta, Top Shelf and URL scheme identities.
+The build is unsigned. No Simulator or physical-TV launch was performed.
+Before changing either CI workflow's SDK, verify a cold Home Screen launch on
+tvOS 27, return from background with the active tab retained, and a Top Shelf
+launch. Verify both channels against the same toolchain.
