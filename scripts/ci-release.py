@@ -60,28 +60,14 @@ def verify(path, expected, test_build=None):
             raise ValueError("App executable must be an arm64 Mach-O")
         if not stat.S_IMODE(ipa.getinfo(prefix + executable).external_attr >> 16) & 0o111:
             raise ValueError("App executable permissions were lost")
-        extension_prefix = prefix + "PlugIns/TopShelf.appex/"
-        extension = plistlib.loads(ipa.read(extension_prefix + "Info.plist"))
-        if (extension.get("CFBundleIdentifier") != info["CFBundleIdentifier"] + ".topshelf"
-                or extension.get("CFBundleShortVersionString") != expected
-                or extension.get("CFBundleVersion") != info["CFBundleVersion"]
-                or extension.get("CFBundleSupportedPlatforms") != ["AppleTVOS"]
-                or extension.get("CFBundlePackageType") != "XPC!"
-                or extension.get("NSExtension", {}).get("NSExtensionPointIdentifier") != "com.apple.tv-top-shelf"):
-            raise ValueError("Top Shelf extension identity, version or platform does not match the app")
-        extension_binary = ipa.read(extension_prefix + "TopShelf")
-        if len(extension_binary) < 32 or struct.unpack_from("<II", extension_binary) != (0xFEEDFACF, 0x0100000C):
-            raise ValueError("Top Shelf extension must be an arm64 Mach-O")
-        if not stat.S_IMODE(ipa.getinfo(extension_prefix + "TopShelf").external_attr >> 16) & 0o111:
-            raise ValueError("Top Shelf executable permissions were lost")
-        banner = "BannerBeta" if test_build is not None else "Banner"
-        icon = "Beta App Icon & Top Shelf Image" if test_build is not None else "App Icon & Top Shelf Image"
-        banner_path = extension_prefix + "Banner.jpg"
-        artwork = {name for name in names if name.startswith(extension_prefix) and name.endswith(".jpg")}
-        expected_banner = (ROOT / "_Project/TopShelf" / f"{banner}.jpg").read_bytes()
-        if (extension.get("TopShelfAppIconName") != icon or artwork != {banner_path}
-                or ipa.read(banner_path) != expected_banner):
-            raise ValueError("Top Shelf artwork does not match the app identity")
+        if any(name.startswith(prefix + "PlugIns/TopShelf.appex/") for name in names):
+            raise ValueError("IPA must not embed the legacy Top Shelf extension")
+        images = info.get("TVTopShelfImage", {})
+        assets = ipa.read(prefix + "Assets.car")
+        for key in ("TVTopShelfPrimaryImage", "TVTopShelfPrimaryImageWide"):
+            name = images.get(key)
+            if not isinstance(name, str) or not name or name.encode() + b"\0" not in assets:
+                raise ValueError(f"Missing static Top Shelf asset: {key}")
         for required in (
             "Frameworks/TVVLCKit.framework/TVVLCKit",
             "ThirdPartyNotices/README.md",

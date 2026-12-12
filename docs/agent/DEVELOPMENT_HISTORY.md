@@ -2318,3 +2318,18 @@ the complete artwork without stretching, extend the background into the wide
 asset's side margins, and update the standard and wide asset sets at both
 scales. Built, signed, installed and launched beta 3034. Verified asset
 dimensions; actual framing on the Home Screen was not independently observed.
+
+## Remove the idle Top Shelf extension — 2026-12-12 (2.22.10)
+
+The atvloadly stable update from 2.22.7 to 2.22.9 reached Apple TV but stalled
+in InstallationCoordinator. The device logged PlugInKit Code 14
+(`plugins are busy`) for the stable Top Shelf extension. The update
+completed after closing that exact extension and the stable app; atvloadly
+reported 2.22.9 and cleared its queue. The Tailscale tunnel responded from
+inside the container during the diagnosis.
+
+Remove the dynamic extension target and validate both static Top Shelf
+images in the compiled asset catalog. The existing static art and app
+identity remain. Beta 3035 built with tvOS SDK 27.2, signed with only the app
+profile, installed in place over 3034 and launched on the paired Apple TV.
+A future stable update through atvloadly was not tested.
