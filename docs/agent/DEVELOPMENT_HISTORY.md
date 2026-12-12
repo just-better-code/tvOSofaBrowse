@@ -2371,3 +2371,13 @@ Fullscreen WebKit and VLC retain their seek and visible-panel focus routes.
 New Tab and app-owned dialogs retain their own controls. Beta 3040 built,
 signed, installed and launched; the user confirmed that the arrow behavior
 works on Apple TV.
+
+Relay visible cursor movement to embedded frames using the existing frame
+coordinates and parent message validation. The target receives synthetic
+pointer and mouse enter/move/leave events; hiding the pointer or changing
+tabs clears the frame state. No CSS hover emulation. The production bridge
+on iPad WebKit delivered exact child-local coordinates through two
+cross-origin frame boundaries, switched targets, and sent leave on exit
+and explicit reset without clicks. Built, signed, installed and launched
+beta 3041 on Apple TV. Website-specific hover behavior on the TV was not
+independently observed.

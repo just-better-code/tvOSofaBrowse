@@ -39,6 +39,8 @@ On app-owned pages, arrows move selection and Center activates the focused item.
 
 When the pointer reaches the top or bottom of the visible page, continued outward touchpad movement scrolls vertically while the pointer stays at that edge. Move away from the edge to move the pointer again. Scrolling stops when movement stops; there is no touchpad inertia. Edge scrolling is disabled in fullscreen, native dialogs and New Tab.
 
+While the pointer is visible, embedded frames receive synthetic mouse and pointer events. This can activate JavaScript hover behavior; it does not set native CSS `:hover`.
+
 Page clicks and text-field reads run asynchronously. Rapid Center clicks run in order; queued clicks from a previous document or inactive tab are discarded. A field dialog opens after its current value is available; results from an old page or inactive tab are ignored. Navigating away while a dialog is open prevents its Done/Submit actions from writing into another document.
 
 ### Back/Menu behavior

@@ -135,6 +135,7 @@ static UIColor *kTextColor(void) {
     self.remoteInputController.cursorVisibilityDidChange = ^(BOOL visible) {
         typeof(self) owner = cursorOwner;
         owner.fullscreenMediaControls.cursorVisible = visible;
+        if (!visible) [owner.webview resetFramePointer];
         if (visible && owner.fullscreenMediaControls) [owner.view bringSubviewToFront:owner.remoteInputController.cursorView];
     };
     [self.view addSubview:self.remoteInputController.cursorView];
@@ -819,7 +820,7 @@ static UIColor *kTextColor(void) {
 - (void)browserRemoteInputControllerHoverStateAtCursorPoint:(CGPoint)point
                                                 completion:(void (^)(BOOL))completion {
     BrowserWebView *webView = self.webview;
-    if (webView.request == nil) {
+    if (webView.request == nil || !webView.window || !self.remoteInputController.cursorVisible || self.presentedViewController) {
         completion(NO);
         return;
     }

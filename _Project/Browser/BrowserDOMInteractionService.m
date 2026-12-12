@@ -146,8 +146,9 @@ static NSString * const kEditableElementSelector = @"input, textarea, select, [c
     }
 
     NSString *script = [self resolvedElementJavaScriptAtPoint:viewPoint
-                                               viewportWidth:CGRectGetWidth(webView.bounds)
-                                                        body:@"var candidate = interactiveElement || resolvedElement;"
+                                                viewportWidth:CGRectGetWidth(webView.bounds)
+                                                         body:@"if (window.__browserTVFramePointerMove) window.__browserTVFramePointerMove(x,y);"
+                                                              "var candidate = interactiveElement || resolvedElement;"
                                                              "while (candidate) {"
                                                                  "if (candidate.matches && candidate.matches(interactiveSelector)) { return 'true'; }"
                                                                  "candidate = candidate.parentElement;"
