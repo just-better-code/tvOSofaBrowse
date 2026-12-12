@@ -2267,3 +2267,54 @@ both former screen-based focus lookups, preserving held seek routing. Release
 3026 built with SDK 27.2, signed without a password prompt, installed in place,
 and stayed running after launch. The user reported that it appeared to work
 after the update; held VLC seek and Top Shelf were not independently checked.
+
+## Pointer-targeted scrolling and test Top Shelf — 2026-12-12 (2.22.9)
+
+Web arrows send wheel events to the content under a visible pointer. Use
+WebKit smooth scrolling for short presses and retain the held-scroll ramp.
+Reuse the all-frame click bridge's parent-to-child route for iframe wheel
+events. When the pointer is hidden, scroll the main document directly.
+On iPad WebKit, the cross-origin fixture showed intermediate smooth positions,
+and wheel input with the pointer hidden moved only the parent. On the TV,
+the user confirmed iframe scrolling in 3028 and reported that Down hid
+the pointer before routing. Keep a visible pointer active during vertical
+web presses; the usual idle timeout still hides it after release.
+
+Package one existing BETA banner for the test identity and keep the stable
+catalog. Checked the built beta's single image and byte-compared all 33
+stable images from the packaging step. Beta 3030 was built, signed with the
+existing identity, installed in place and launched on the paired Apple TV.
+The final remote interaction and Home Screen appearance were not independently
+observed.
+
+In 3031, hide the pointer when an arrow targets the main document, including
+its scroll edges. Keep it visible when a frame or nested control handles the
+wheel. The iPad WebKit fixture confirmed distinct frame and page results,
+and a subsequent page-only wheel kept scrolling the parent with the old
+pointer coordinates over the iframe. Built, signed, installed and launched
+3031; the on-TV cursor transition awaits user observation.
+
+The user confirmed that scrolling worked as intended on 3031. They also
+reported seeing a single wide banner under the stable icon after reducing
+the beta catalog. No evidence established that the two installed
+extensions share artwork. Replace both rotations with one packaged image
+per identity and derive the Top Shelf item identifier from the extension
+bundle identifier. Retain the inset presentation and each app's launch URL.
+Both Apple TV Release variants built locally with one JPEG byte-matching
+their own source. Signed, installed and launched beta 3032; the Home
+Screen rendering was not independently observed.
+
+After restarting Apple TV, the user observed the installed stable app's
+rotation again and one inset banner with side margins in beta. That is
+consistent with each installed app supplying its own content. Beta 3033
+returns no dynamic Top Shelf content to try the existing wide static asset,
+which tvOS presents edge to edge. Kept the existing extension and signing
+identity for this comparison. Verified the built static wide asset metadata,
+then signed, installed and launched 3033; the Home Screen comparison is
+still pending.
+
+The user supplied separate blue stable and purple BETA compositions. Preserve
+the complete artwork without stretching, extend the background into the wide
+asset's side margins, and update the standard and wide asset sets at both
+scales. Built, signed, installed and launched beta 3034. Verified asset
+dimensions; actual framing on the Home Screen was not independently observed.

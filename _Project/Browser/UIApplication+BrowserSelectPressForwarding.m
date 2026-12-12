@@ -134,7 +134,7 @@ static UIViewController *BrowserFindPresentedViewControllerOfClass(UIApplication
         if (press.phase == UIPressPhaseBegan &&
             (press.type == UIPressTypeUpArrow || press.type == UIPressTypeDownArrow ||
              press.type == UIPressTypeLeftArrow || press.type == UIPressTypeRightArrow)) {
-            [[NSNotificationCenter defaultCenter] postNotificationName:BrowserGlobalDirectionalPressBeganNotification object:nil];
+            [[NSNotificationCenter defaultCenter] postNotificationName:BrowserGlobalDirectionalPressBeganNotification object:@(press.type)];
         }
         if (press.type == UIPressTypeMenu) {
             if (sBrowserSwallowMainMenuPressUntilEnd) {

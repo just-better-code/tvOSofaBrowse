@@ -78,8 +78,6 @@
 		ADB500000000000000000005 /* uassets-pin.json in Resources */ = {isa = PBXBuildFile; fileRef = ADB500000000000000000004; };
 		705E1F000000000000000001 /* TopShelf.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000A; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		705E1F000000000000000002 /* TopShelfProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000B; };
-		705E1F000000000000000003 /* Banner.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000C; };
-		705E1F000000000000000004 /* BannerBeta.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000D; };
 		705E1F000000000000000005 /* TVServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000F; };
 		705E1F000000000000000006 /* TVServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 705E1F00000000000000000F; };
 		705E1F000000000000000007 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9675E1FE20857AEF00A4A84A; };
@@ -602,27 +600,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (705E1F000000000000000003, 705E1F000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+		705E1F00000000000000001A /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		705E1F000000000000000011 /* Package Top Shelf rotation */ = {
+		705E1F000000000000000011 /* Package Top Shelf banner */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = ();
-			inputFileListPaths = (
-				"$(PROJECT_DIR)/TopShelf/rotation-inputs.xcfilelist",
-			);
 			inputPaths = (
-				"$(PROJECT_DIR)/TopShelf/Artwork",
+				"$(PROJECT_DIR)/TopShelf/Banner.jpg",
+				"$(PROJECT_DIR)/TopShelf/BannerBeta.jpg",
 				"$(PROJECT_DIR)/../scripts/package-top-shelf.sh",
 			);
-			name = "Package Top Shelf rotation";
-			outputFileListPaths = (
-				"$(PROJECT_DIR)/TopShelf/rotation-outputs.xcfilelist",
-			);
+			name = "Package Top Shelf banner";
 			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Banner.jpg",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BannerBeta.jpg",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Artwork",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -714,7 +709,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.8;
+				MARKETING_VERSION = 2.22.9;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -775,7 +770,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.8;
+				MARKETING_VERSION = 2.22.9;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;

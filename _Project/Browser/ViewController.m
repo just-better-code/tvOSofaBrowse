@@ -252,8 +252,11 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)handleGlobalDirectionalPressBeganNotification:(NSNotification *)notification {
-    (void)notification;
     if ([self fullscreenMediaInputActive]) return;
+    UIPressType type = [notification.object integerValue];
+    if ((type == UIPressTypeUpArrow || type == UIPressTypeDownArrow) && self.webview &&
+        !self.presentedViewController && !self.tabOverviewController.visible &&
+        ![self browserRemoteInputControllerNewTabVisible]) return;
     [self.remoteInputController hideCursorForDirectionalNavigation];
 }
 
@@ -660,6 +663,39 @@ static UIColor *kTextColor(void) {
 
 - (UIScrollView *)browserRemoteInputControllerActiveScrollView {
     return self.webview.scrollView;
+}
+
+- (void)browserRemoteInputControllerScrollWebBy:(CGFloat)delta
+                                        smooth:(BOOL)smooth
+                                    completion:(void (^)(BOOL applied))completion {
+    BrowserWebView *webView = self.webview;
+    if (webView == nil || CGRectGetWidth(webView.bounds) <= 0.0) {
+        completion(NO);
+        return;
+    }
+    CGPoint cursorOrigin = self.remoteInputController.cursorView.frame.origin;
+    BOOL usePointer = self.remoteInputController.cursorVisible;
+    CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:cursorOrigin
+                                                                inView:self.view webView:webView];
+    __weak typeof(self) weakSelf = self;
+    [self.domInteractionService scrollVerticallyBy:delta smooth:smooth usePointer:usePointer
+                                       atDOMPoint:point webView:webView completion:^(BOOL applied, BOOL mainPage) {
+        ViewController *owner = weakSelf;
+        if (owner.webview != webView) { completion(NO); return; }
+        BrowserRemoteInputController *remote = owner.remoteInputController;
+        if (mainPage && usePointer && !owner.presentedViewController && remote.cursorVisible &&
+            CGPointEqualToPoint(cursorOrigin, remote.cursorView.frame.origin)) {
+            [remote hideCursorForDirectionalNavigation];
+        }
+        if (!applied || !smooth) {
+            completion(applied);
+            return;
+        }
+        // A short press animates in WebKit; save the offset after it settles.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 350 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            completion(weakSelf.webview == webView);
+        });
+    }];
 }
 
 - (UIViewController *)browserRemoteInputControllerPresentedViewController {

@@ -38,12 +38,11 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
 @property (nonatomic, readwrite, getter=isCursorModeEnabled) BOOL cursorModeEnabled;
 @property (nonatomic) CGPoint lastTouchLocation;
 @property (nonatomic) CGPoint cursorMotionRemainder;
-@property (nonatomic, weak) UIScrollView *animatedScrollView;
-@property (nonatomic) CGFloat animatedScrollTargetY;
-@property (nonatomic) CFTimeInterval lastAnimatedScrollPressTimestamp;
 @property (nonatomic) CADisplayLink *verticalHoldDisplayLink;
 @property (nonatomic) CFTimeInterval verticalHoldLastTimestamp;
 @property (nonatomic) CFTimeInterval verticalHoldStartTimestamp;
+@property (nonatomic) CGFloat verticalHoldPendingDelta;
+@property (nonatomic) BOOL verticalHoldRequestInFlight;
 @property (nonatomic) UIPressType heldVerticalPressType;
 @property (nonatomic) BOOL verticalPressPending;
 @property (nonatomic) BOOL verticalHoldActive;
@@ -262,7 +261,8 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kBrowserCursorIdleDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (strongSelf == nil || generation != strongSelf.cursorIdleGeneration || !strongSelf.cursorModeEnabled) {
+        if (strongSelf == nil || generation != strongSelf.cursorIdleGeneration ||
+            !strongSelf.cursorModeEnabled || strongSelf.verticalPressPending) {
             return;
         }
         strongSelf.cursorIdleHidden = YES;
@@ -344,8 +344,6 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     if (scrollView == nil) {
         return NO;
     }
-    self.animatedScrollView = nil;
-
     CGPoint contentOffset = scrollView.contentOffset;
     CGFloat maxOffsetX = MAX(0.0, scrollView.contentSize.width - CGRectGetWidth(scrollView.bounds));
     CGFloat maxOffsetY = MAX(0.0, scrollView.contentSize.height - CGRectGetHeight(scrollView.bounds));
@@ -462,11 +460,13 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
 }
 
 - (void)stopVerticalHold {
+    if (self.verticalPressPending && self.cursorVisible) [self noteCursorActivity];
     self.verticalHoldGeneration += 1;
     self.verticalPressPending = NO;
     self.verticalHoldActive = NO;
     self.verticalHoldLastTimestamp = 0.0;
     self.verticalHoldStartTimestamp = 0.0;
+    self.verticalHoldPendingDelta = 0.0;
     [self.verticalHoldDisplayLink invalidate];
     self.verticalHoldDisplayLink = nil;
 }
@@ -492,7 +492,16 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     CGFloat speed = kBrowserVerticalHoldInitialSpeed +
         (kBrowserVerticalHoldMaximumSpeed - kBrowserVerticalHoldInitialSpeed) * easedProgress;
     CGFloat direction = self.heldVerticalPressType == UIPressTypeDownArrow ? 1.0 : -1.0;
-    [self applyManualScrollDelta:CGPointMake(0.0, direction * speed * elapsed)];
+    self.verticalHoldPendingDelta += direction * speed * elapsed;
+    if (self.verticalHoldRequestInFlight) return;
+
+    CGFloat pendingDelta = self.verticalHoldPendingDelta;
+    self.verticalHoldPendingDelta = 0.0;
+    self.verticalHoldRequestInFlight = YES;
+    __weak typeof(self) weakSelf = self;
+    [self.host browserRemoteInputControllerScrollWebBy:pendingDelta smooth:NO completion:^(__unused BOOL applied) {
+        weakSelf.verticalHoldRequestInFlight = NO;
+    }];
 }
 
 - (void)beginVerticalHoldForPressType:(UIPressType)pressType {
@@ -507,6 +516,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     [self stopVerticalHold];
     self.verticalPressPending = YES;
     self.heldVerticalPressType = pressType;
+    if (self.cursorVisible) [self noteCursorActivity];
     NSUInteger generation = self.verticalHoldGeneration;
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kBrowserVerticalHoldDelay * NSEC_PER_SEC)),
@@ -533,17 +543,10 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     UIScrollView *scrollView = [self.host browserRemoteInputControllerActiveScrollView];
     if (scrollView == nil) { return; }
     CGFloat pageStep = MAX(120.0, CGRectGetHeight(scrollView.bounds) * 0.275);
-    CFTimeInterval now = CACurrentMediaTime();
-    BOOL continuePreviousScroll = self.animatedScrollView == scrollView &&
-        now - self.lastAnimatedScrollPressTimestamp < 0.6;
-    CGFloat baseY = continuePreviousScroll ? self.animatedScrollTargetY : scrollView.contentOffset.y;
-    CGFloat maxOffsetY = MAX(0.0, scrollView.contentSize.height - CGRectGetHeight(scrollView.bounds));
-    CGFloat targetY = MIN(MAX(baseY + direction * pageStep, 0.0), maxOffsetY);
-    self.animatedScrollView = scrollView;
-    self.animatedScrollTargetY = targetY;
-    self.lastAnimatedScrollPressTimestamp = now;
-    [scrollView setContentOffset:CGPointMake(scrollView.contentOffset.x, targetY) animated:YES];
-    [self.host browserRemoteInputControllerPersistSession];
+    __weak typeof(self) weakSelf = self;
+    [self.host browserRemoteInputControllerScrollWebBy:direction * pageStep smooth:YES completion:^(BOOL applied) {
+        if (applied) [weakSelf.host browserRemoteInputControllerPersistSession];
+    }];
 }
 
 - (void)handlePressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {

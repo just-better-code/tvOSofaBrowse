@@ -1,21 +1,14 @@
 #!/bin/sh
-# Copy one identity's rotation into the built extension. The source catalog
-# contains both appearances; tvOS needs only the selected app's artwork.
+# Package a single banner for the selected app identity.
 set -eu
-source_dir="$PROJECT_DIR/TopShelf/Artwork"
-destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Artwork"
+destination="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
 case "$ASSETCATALOG_COMPILER_APPICON_NAME" in
-    'Beta App Icon & Top Shelf Image') prefix=BannerBeta ;;
-    'App Icon & Top Shelf Image') prefix=Banner ;;
+    'Beta App Icon & Top Shelf Image') banner=BannerBeta ;;
+    'App Icon & Top Shelf Image') banner=Banner ;;
     *) echo 'Unknown Top Shelf app icon identity' >&2; exit 1 ;;
 esac
 mkdir -p "$destination"
-count=0
-for file in "$source_dir/$prefix-"*.jpg; do
-    [ -f "$file" ] || exit 1
-    name=${file##*/}
-    suffix=${name#"$prefix"-}
-    cp "$file" "$destination/Banner-$suffix"
-    count=$((count + 1))
-done
-printf 'Packaged %s Top Shelf rotation images for %s\n' "$count" "$prefix"
+# Remove resources left by earlier incremental builds of the extension.
+rm -f "$destination/BannerBeta.jpg" "$destination"/Artwork/Banner-*.jpg
+cp "$PROJECT_DIR/TopShelf/$banner.jpg" "$destination/Banner.jpg"
+printf 'Packaged Top Shelf image %s.jpg\n' "$banner"

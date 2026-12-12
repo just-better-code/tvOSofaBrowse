@@ -15,11 +15,11 @@ Open the visual quick guide through **Menu → Tools → User Guide**. **Show th
 
 ## Apple TV Home Screen
 
-Move the browser icon into the top row of the Home Screen. Focusing it displays a rotation of eight randomly selected themed Top Shelf banners from the bundled collection of 33. A new random selection is made whenever tvOS requests Top Shelf content, independently of the signing expiry. The system controls when content refreshes and may reuse the existing set when focus returns; returning from the browser requests an update.
+Move the browser icon into the top row of the Home Screen. The browser displays a single wide static Top Shelf banner. The stable and test apps use separate artwork; the test banner has a BETA badge. The system controls refresh timing, independently of signing expiry.
 
 The browser menu shows the installed version and build on the left of its bottom row and the remaining signing days on the right. It reads the installed provisioning profile whenever the menu opens; **Signing: <1 day** indicates the last day, **Signing: expired** indicates an expired profile and **Signing: —** indicates that the profile is unavailable.
 
-Keep the Top Shelf extension when signing the app. Installations without the extension still show the static logo banner. Re-signing the app updates the actual provisioning profile used by the menu’s signing indicator. If tvOS cannot load the banner after an in-place update, restart Apple TV; a stale PlugInKit path was observed and a restart restored the banner without removing the app.
+The static banner comes from the app's asset catalog and does not require the Top Shelf extension to run. Re-signing the app updates the provisioning profile used by the menu's signing indicator.
 
 ## Siri Remote controls
 
@@ -35,7 +35,7 @@ Keep the Top Shelf extension when signing the app. Installations without the ext
 | Open the menu or return from an overlay | Back/Menu, depending on context |
 | Play/pause supported video | Play/Pause |
 
-On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. Website controls retain their own behavior. The pointer hides on inactivity; a new touchpad movement brings it back.
+On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. On websites, Up/Down keep the pointer visible while scrolling a frame or nested scrollable control. When Up/Down scroll the main page, the pointer hides and subsequent presses continue scrolling that page. The pointer also hides on inactivity; a new touchpad movement brings it back.
 
 When the pointer reaches the top or bottom of the visible page, continued outward touchpad movement scrolls vertically while the pointer stays at that edge. Move away from the edge to move the pointer again. Scrolling stops when movement stops; there is no touchpad inertia. Edge scrolling is disabled in fullscreen, native dialogs and New Tab.
 
