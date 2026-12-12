@@ -252,8 +252,11 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)handleGlobalDirectionalPressBeganNotification:(NSNotification *)notification {
-    (void)notification;
     if ([self fullscreenMediaInputActive]) return;
+    UIPressType type = [notification.object integerValue];
+    if ((type == UIPressTypeUpArrow || type == UIPressTypeDownArrow) && self.webview &&
+        !self.presentedViewController && !self.tabOverviewController.visible &&
+        ![self browserRemoteInputControllerNewTabVisible]) return;
     [self.remoteInputController hideCursorForDirectionalNavigation];
 }
 

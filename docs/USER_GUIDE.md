@@ -15,7 +15,7 @@ Open the visual quick guide through **Menu → Tools → User Guide**. **Show th
 
 ## Apple TV Home Screen
 
-Move the browser icon into the top row of the Home Screen. Focusing it displays a rotation of eight randomly selected themed Top Shelf banners from the bundled collection of 33. A new random selection is made whenever tvOS requests Top Shelf content, independently of the signing expiry. The system controls when content refreshes and may reuse the existing set when focus returns; returning from the browser requests an update.
+Move the browser icon into the top row of the Home Screen. The stable app displays eight randomly selected themed Top Shelf banners from the bundled collection of 33; the test app shows a single BETA banner. The stable app selects a new set whenever tvOS requests content, independently of the signing expiry. The system controls refresh timing and may reuse the existing set when focus returns; returning from the browser requests an update.
 
 The browser menu shows the installed version and build on the left of its bottom row and the remaining signing days on the right. It reads the installed provisioning profile whenever the menu opens; **Signing: <1 day** indicates the last day, **Signing: expired** indicates an expired profile and **Signing: —** indicates that the profile is unavailable.
 
@@ -35,7 +35,7 @@ Keep the Top Shelf extension when signing the app. Installations without the ext
 | Open the menu or return from an overlay | Back/Menu, depending on context |
 | Play/pause supported video | Play/Pause |
 
-On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. Website controls retain their own behavior. The pointer hides on inactivity; a new touchpad movement brings it back.
+On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. On websites, Up/Down keep a visible pointer in place and scroll the content underneath it, including scrollable menus and frames. If the pointer is already hidden, Up/Down scroll the main page. The pointer hides on inactivity; a new touchpad movement brings it back.
 
 When the pointer reaches the top or bottom of the visible page, continued outward touchpad movement scrolls vertically while the pointer stays at that edge. Move away from the edge to move the pointer again. Scrolling stops when movement stops; there is no touchpad inertia. Edge scrolling is disabled in fullscreen, native dialogs and New Tab.
 

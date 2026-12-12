@@ -2267,3 +2267,22 @@ both former screen-based focus lookups, preserving held seek routing. Release
 3026 built with SDK 27.2, signed without a password prompt, installed in place,
 and stayed running after launch. The user reported that it appeared to work
 after the update; held VLC seek and Top Shelf were not independently checked.
+
+## Pointer-targeted scrolling and test Top Shelf — 2026-12-12 (2.22.9)
+
+Web arrows send wheel events to the content under a visible pointer. Use
+WebKit smooth scrolling for short presses and retain the held-scroll ramp.
+Reuse the all-frame click bridge's parent-to-child route for iframe wheel
+events. When the pointer is hidden, scroll the main document directly.
+On iPad WebKit, the cross-origin fixture showed intermediate smooth positions,
+and wheel input with the pointer hidden moved only the parent. On the TV,
+the user confirmed iframe scrolling in 3028 and reported that Down hid
+the pointer before routing. Keep a visible pointer active during vertical
+web presses; the usual idle timeout still hides it after release.
+
+Package one existing BETA banner for the test identity and keep the stable
+catalog. Checked the built beta's single image and byte-compared all 33
+stable images from the packaging step. Beta 3030 was built, signed with the
+existing identity, installed in place and launched on the paired Apple TV.
+The final remote interaction and Home Screen appearance were not independently
+observed.

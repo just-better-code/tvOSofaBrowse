@@ -261,7 +261,8 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kBrowserCursorIdleDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (strongSelf == nil || generation != strongSelf.cursorIdleGeneration || !strongSelf.cursorModeEnabled) {
+        if (strongSelf == nil || generation != strongSelf.cursorIdleGeneration ||
+            !strongSelf.cursorModeEnabled || strongSelf.verticalPressPending) {
             return;
         }
         strongSelf.cursorIdleHidden = YES;
@@ -459,6 +460,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
 }
 
 - (void)stopVerticalHold {
+    if (self.verticalPressPending && self.cursorVisible) [self noteCursorActivity];
     self.verticalHoldGeneration += 1;
     self.verticalPressPending = NO;
     self.verticalHoldActive = NO;
@@ -514,6 +516,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     [self stopVerticalHold];
     self.verticalPressPending = YES;
     self.heldVerticalPressType = pressType;
+    if (self.cursorVisible) [self noteCursorActivity];
     NSUInteger generation = self.verticalHoldGeneration;
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kBrowserVerticalHoldDelay * NSEC_PER_SEC)),

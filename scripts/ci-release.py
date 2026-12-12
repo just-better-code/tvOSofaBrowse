@@ -82,14 +82,17 @@ def verify(path, expected, test_build=None):
             raise ValueError("Top Shelf artwork does not match the app identity")
         rotation_prefix = extension_prefix + "Artwork/"
         artwork_dir = ROOT / "_Project/TopShelf/Artwork"
-        catalog = json.loads((artwork_dir / "catalog.json").read_text())
-        if (len(catalog) < 8 or any(not re.fullmatch(r"\d{2}-\d{2}", key) for key in catalog)
-                or len(set(catalog.values())) != len(catalog)):
-            raise ValueError("Invalid Top Shelf artwork catalog")
-        expected_artwork = {
-            f"Banner-{key}.jpg": artwork_dir / f"{banner}-{key}.jpg"
-            for key in catalog
-        }
+        if test_build is not None:
+            expected_artwork = {"Banner-01-01.jpg": artwork_dir.parent / "BannerBeta.jpg"}
+        else:
+            catalog = json.loads((artwork_dir / "catalog.json").read_text())
+            if (len(catalog) < 8 or any(not re.fullmatch(r"\d{2}-\d{2}", key) for key in catalog)
+                    or len(set(catalog.values())) != len(catalog)):
+                raise ValueError("Invalid Top Shelf artwork catalog")
+            expected_artwork = {
+                f"Banner-{key}.jpg": artwork_dir / f"Banner-{key}.jpg"
+                for key in catalog
+            }
         rotation = set()
         for name in names:
             if not name.startswith(rotation_prefix) or not name.endswith(".jpg"):

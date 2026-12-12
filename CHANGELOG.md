@@ -2,6 +2,16 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.9 - 2026-12-12
+
+### Changed
+
+- Show a single BETA banner in Top Shelf for test builds ([Apple TV Home Screen](docs/USER_GUIDE.md#apple-tv-home-screen)).
+
+### Fixed
+
+- Scroll the content under the visible pointer with Up/Down, including dropdowns inside frames, and scroll the main page when the pointer is hidden ([Siri Remote controls](docs/USER_GUIDE.md#siri-remote-controls)).
+
 ## 2.22.8 - 2026-12-12
 
 ### Fixed
