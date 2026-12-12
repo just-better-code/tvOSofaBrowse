@@ -158,6 +158,46 @@ static NSString * const kEditableElementSelector = @"input, textarea, select, [c
     }];
 }
 
+- (void)scrollVerticallyBy:(CGFloat)delta
+                atDOMPoint:(CGPoint)point
+                   webView:(BrowserWebView *)webView
+                completion:(void (^)(BOOL applied))completion {
+    NSString *body = [NSString stringWithFormat:
+        @"const deltaY = %.6f * scale;"
+        "const target = resolvedElement || document.scrollingElement;"
+        "if (!target || !deltaY) return 'false';"
+        "const view = target.ownerDocument.defaultView;"
+        "let clientX = x, clientY = y;"
+        "for (let frame = view.frameElement; frame; frame = frame.ownerDocument.defaultView.frameElement) {"
+            "const rect = frame.getBoundingClientRect();"
+            "clientX -= rect.left + frame.clientLeft;"
+            "clientY -= rect.top + frame.clientTop;"
+        "}"
+        "const wheel = new view.WheelEvent('wheel', {"
+            "deltaY, clientX, clientY, bubbles: true, cancelable: true, composed: true"
+        "});"
+        "if (!target.dispatchEvent(wheel)) return 'true';"
+        // Programmatic WheelEvents run listeners but do not perform WebKit's default scroll.
+        "for (let node = target; node;) {"
+            "const doc = node.ownerDocument;"
+            "const isRoot = node === doc.scrollingElement;"
+            "const style = doc.defaultView.getComputedStyle(node);"
+            "if (node.scrollHeight > node.clientHeight &&"
+                " (isRoot ? !/^(hidden|clip)$/.test(style.overflowY) : /^(auto|scroll|overlay)$/.test(style.overflowY))) {"
+                "const before = node.scrollTop;"
+                "node.scrollBy({ top: deltaY, behavior: 'instant' });"
+                "if (node.scrollTop !== before) return 'true';"
+                "if (/^(contain|none)$/.test(style.overscrollBehaviorY)) return 'false';"
+            "}"
+            "node = isRoot ? doc.defaultView.frameElement :"
+                " (node.parentElement || node.getRootNode().host || doc.scrollingElement);"
+        "}"
+        "return 'false';", delta];
+    [self evaluateResolvedElementJavaScriptAtPoint:point webView:webView body:body completion:^(NSString *result, NSError *error) {
+        completion(error == nil && [result isEqualToString:@"true"]);
+    }];
+}
+
 - (NSString *)javaScriptEscapedString:(NSString *)string {
     NSString *escapedString = string ?: @"";
     escapedString = [escapedString stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];

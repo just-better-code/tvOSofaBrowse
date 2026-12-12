@@ -662,6 +662,21 @@ static UIColor *kTextColor(void) {
     return self.webview.scrollView;
 }
 
+- (void)browserRemoteInputControllerScrollWebBy:(CGFloat)delta
+                         completion:(void (^)(BOOL applied))completion {
+    BrowserWebView *webView = self.webview;
+    if (webView == nil || CGRectGetWidth(webView.bounds) <= 0.0) {
+        completion(NO);
+        return;
+    }
+    CGPoint point = [self.domInteractionService DOMPointForCursorOrigin:self.remoteInputController.cursorView.frame.origin
+                                                                inView:self.view webView:webView];
+    __weak typeof(self) weakSelf = self;
+    [self.domInteractionService scrollVerticallyBy:delta atDOMPoint:point webView:webView completion:^(BOOL applied) {
+        completion(applied && weakSelf.webview == webView);
+    }];
+}
+
 - (UIViewController *)browserRemoteInputControllerPresentedViewController {
     return self.presentedViewController;
 }

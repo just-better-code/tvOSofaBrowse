@@ -22,6 +22,10 @@ NS_ASSUME_NONNULL_BEGIN
                                  inView:(UIView *)containerView
                                 webView:(BrowserWebView *)webView
                              completion:(void (^)(BOOL isInteractive))completion;
+- (void)scrollVerticallyBy:(CGFloat)delta
+                atDOMPoint:(CGPoint)point
+                   webView:(BrowserWebView *)webView
+                completion:(void (^)(BOOL applied))completion;
 - (NSString *)javaScriptEscapedString:(NSString *)string;
 - (void)linkInfoAtDOMPoint:(CGPoint)point
                               webView:(BrowserWebView *)webView
