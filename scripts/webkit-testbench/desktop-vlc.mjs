@@ -29,8 +29,16 @@ export class DesktopVLC {
   this.process.stdout.on('data',data=>{this.writes=this.writes.then(()=>log.write(data)).catch(()=>{})});
   this.lines=createInterface({input:this.process.stdout,terminal:false});
   this.lines.on('line',line=>{
-   const time=/^(?:>\s*)*(\d+)\s*$/.exec(line);
-   if(time){const field=this.numeric.shift()||'timeMs';this.last[field]=Number(time[1])*1000;if(field==='lengthMs')return;record('desktop-time',{timeMs:this.last.timeMs});if(this.last.timeMs>=((configuration.currentTime||0)+1)*1000)this.resolveReady({event:'clock-advanced',timeMs:this.last.timeMs,positionResolutionMs:1000})}
+    const time=/^(?:>\s*)*(-?\d+)\s*$/.exec(line);
+    if(time){
+     const field=this.numeric.shift(),seconds=Number(time[1]);
+     // RC can return -1 before the duration is known. It still answers one command.
+     if(!field||!Number.isSafeInteger(seconds)||seconds<0)return;
+     this.last[field]=seconds*1000;
+     if(field==='lengthMs')return;
+     record('desktop-time',{timeMs:this.last.timeMs});
+     if(this.last.timeMs>=((configuration.currentTime||0)+1)*1000)this.resolveReady({event:'clock-advanced',timeMs:this.last.timeMs,positionResolutionMs:1000});
+    }
    const state=/state\s+(playing|paused|stopped)/i.exec(line);
    if(state)this.last.state=state[1].toLowerCase()==='playing'?3:state[1].toLowerCase()==='paused'?4:5;
   });

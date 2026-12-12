@@ -4,6 +4,12 @@ The reusable stand lives in `scripts/webkit-testbench/`. The local
 `webkit-testbench` skill delegates to it. It reads the current application bridge
 on each launch; do not maintain another copy in private scenarios.
 
+Use the [iPad Simulator stand](../../scripts/ipad-webkit-testbench/README.md) by
+default for checks on real websites. Start in Apple's `WKWebView`, then select
+AVPlayer for native handoff or Desktop VLC when the VLC path matters. Use the
+Linux stand for repeatable headless scenarios, its adblock host and network
+conditioning. Neither stand substitutes for native tvOS verification.
+
 ## User-confirmed simple baseline
 
 ```sh
@@ -39,7 +45,9 @@ bridge state. Neither route emits a synthetic ended event.
 
 The desktop transport uses RC `get_time`/`get_length`; position precision is one
 second. It passes `:start-time`, `:http-user-agent` and `:http-referrer` as input
-options **after the media URL**. A loopback request capture proved global
+options **after the media URL**. Consume negative RC clock replies without updating
+the clock: the startup `-1` still answers one command, and skipping it can swap
+time and length. A loopback request capture proved global
 `--http-user-agent` left VLC's default UA on master, rendition and segment requests;
 the server returned 403 for that UA and 200 for Firefox. Per-input options fixed
 all three request classes. No command HTTP server or media relay is introduced.
