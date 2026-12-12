@@ -11,7 +11,7 @@ Use the existing translucent browser menu and `BrowserTVAppearance.h` as the vis
 ## Layout and controls
 
 - Preserve the existing browser menu layout and its translucent panel. Use `BrowserTVPanelEffect` and the shared surface and text colors for app-owned dialogs.
-- Keep filter-preparation feedback non-obscuring; use the existing status badge rather than a full-screen overlay over website content.
+- Show the centered Ad Block shield, preparation text and spinner only on the blank canvas before the first website paint. Keep any subsequent preparation or error feedback in the compact status badge.
 - Use a neutral dark canvas behind WebKit before the first website paints. Do not cover the site, inject a page theme, or delay its first render; once content appears, let the website and WebKit own the background.
 - Let modern system glass buttons draw their own surfaces; do not add a separate rectangular background beneath their capsule or replace the accepted native focus appearance.
 - For `UIButtonTypeSystem`, use `BrowserTVConfigureSystemButtonSurface` at creation and `BrowserTVSystemButtonSurfaceColor` in custom focus updates. Keep custom backing/clipping only on the older-tvOS fallback. Do not apply this rule to custom `UIControl` toggles, badges, cards, fields or panel containers, which still own their surfaces.

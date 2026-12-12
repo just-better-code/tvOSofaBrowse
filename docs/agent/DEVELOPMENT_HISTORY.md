@@ -2333,3 +2333,15 @@ images in the compiled asset catalog. The existing static art and app
 identity remain. Beta 3035 built with tvOS SDK 27.2, signed with only the app
 profile, installed in place over 3034 and launched on the paired Apple TV.
 A future stable update through atvloadly was not tested.
+
+## Ad Block preparation feedback — 2026-12-12 (2.22.11)
+
+Place the user-supplied shield, English preparation status and a UIKit spinner
+on the graphite pre-paint canvas behind WebKit. Hide the centered indicator at
+the first website paint, preparation completion or cancellation. Retain the
+compact badge for ongoing preparation or errors once site content is visible.
+No changes to filter preparation, navigation, or the New Tab view.
+
+Built 3036 with tvOS SDK 27.2, verified the shield in the compiled catalog,
+signed and installed the beta in place, and confirmed its launch. The transient
+preparation screen was not independently observed on the TV.

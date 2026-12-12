@@ -777,6 +777,8 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 @property (nonatomic, readwrite) BOOL adBlockEnabled;
 @property (nonatomic, readwrite, copy) NSString *adBlockStatus;
 @property (nonatomic, strong) UILabel *adBlockPreparingBadge;
+@property (nonatomic, strong) UIStackView *adBlockInitialIndicator;
+@property (nonatomic, strong) UIActivityIndicatorView *adBlockInitialSpinner;
 @property (nonatomic) BOOL adBlockRuntimePreparing;
 @property (nonatomic, strong) BrowserUBlockHandler *uBlockHandler;
 @property (nonatomic, strong) BrowserNetworkRequestHandler *networkRequestHandler;
@@ -947,6 +949,52 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     [self updateAdBlockPreparingBadge];
 }
 
+- (void)updateAdBlockInitialIndicatorVisible:(BOOL)visible {
+    if (visible && !self.adBlockInitialIndicator) {
+        UIImageView *shield = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"AdBlockPreparing"]];
+        shield.contentMode = UIViewContentModeScaleAspectFit;
+        [NSLayoutConstraint activateConstraints:@[
+            [shield.widthAnchor constraintEqualToConstant:192],
+            [shield.heightAnchor constraintEqualToAnchor:shield.widthAnchor],
+        ]];
+
+        UILabel *title = [[UILabel alloc] init];
+        title.text = @"Ad Block";
+        title.font = [UIFont systemFontOfSize:39 weight:UIFontWeightSemibold];
+        title.textColor = BrowserTVFocusedSurfaceColor();
+
+        UILabel *message = [[UILabel alloc] init];
+        message.text = @"Preparing filters…";
+        message.font = [UIFont systemFontOfSize:26 weight:UIFontWeightMedium];
+        message.textColor = [BrowserTVFocusedSurfaceColor() colorWithAlphaComponent:0.76];
+
+        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+        spinner.color = BrowserTVFocusedSurfaceColor();
+
+        UIStackView *indicator = [[UIStackView alloc] initWithArrangedSubviews:@[shield, title, message, spinner]];
+        indicator.axis = UILayoutConstraintAxisVertical;
+        indicator.alignment = UIStackViewAlignmentCenter;
+        indicator.spacing = 8;
+        [indicator setCustomSpacing:16 afterView:shield];
+        [indicator setCustomSpacing:22 afterView:message];
+        indicator.translatesAutoresizingMaskIntoConstraints = NO;
+        indicator.userInteractionEnabled = NO;
+        indicator.isAccessibilityElement = YES;
+        indicator.accessibilityIdentifier = @"AdBlockInitialPreparation";
+        indicator.accessibilityLabel = @"Ad Block, preparing filters";
+        [self insertSubview:indicator belowSubview:(UIView *)self.runtimeWebView];
+        [NSLayoutConstraint activateConstraints:@[
+            [indicator.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+            [indicator.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        ]];
+        self.adBlockInitialIndicator = indicator;
+        self.adBlockInitialSpinner = spinner;
+    }
+    self.adBlockInitialIndicator.hidden = !visible;
+    if (visible) [self.adBlockInitialSpinner startAnimating];
+    else [self.adBlockInitialSpinner stopAnimating];
+}
+
 - (void)updateAdBlockPreparingBadge {
     NSURL *URL = self.adBlockPolicyURL ?: self.request.URL;
     BOOL website = [@[@"http", @"https"] containsObject:URL.scheme.lowercaseString];
@@ -954,7 +1002,12 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         !self.adBlockRuntimeAvailable || ![BrowserAdBlockService.networkSummary[@"available"] boolValue] ||
         BrowserAdBlockService.nativePreparationFailed ||
         ![self.adBlockActiveDocumentToken isEqualToString:self.adBlockDocumentToken];
+    BOOL failed = [@[@"update-failed", @"unavailable", @"installation-unavailable"] containsObject:self.adBlockStatus];
     BOOL visible = website && self.adBlockEnabled && BrowserAdBlockSiteEnabled(URL) && pending;
+    BOOL preparingOnBlankPage = visible && !failed && self.window && self.loading && self.waitingForInitialWebsitePaint &&
+        (self.adBlockRuntimePreparing || self.adBlockPolicyPreparing);
+    [self updateAdBlockInitialIndicatorVisible:preparingOnBlankPage];
+    visible = visible && !preparingOnBlankPage;
     if (visible && !self.adBlockPreparingBadge) {
         UILabel *badge = [[UILabel alloc] init];
         badge.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
@@ -968,7 +1021,6 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         self.adBlockPreparingBadge = badge;
         [self addSubview:badge];
     }
-    BOOL failed = [@[@"update-failed", @"unavailable", @"installation-unavailable"] containsObject:self.adBlockStatus];
     self.adBlockPreparingBadge.text = failed ? @"Ad Block · Not ready" :
         (self.adBlockReloadDeferred && !self.adBlockRuntimePreparing ? @"Ad Block · Reload pending" : @"Ad Block · Preparing");
     self.adBlockPreparingBadge.hidden = !visible;
@@ -1045,6 +1097,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 - (void)didMoveToWindow {
     [super didMoveToWindow];
     if (!self.window) [self setFullscreenMediaControlsSuspended:YES];
+    [self updateAdBlockPreparingBadge];
 }
 
 // ABI and command values follow WebKit's MediaRemoteSPI.h and its MediaSession
@@ -1240,6 +1293,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     SEL progress = NSSelectorFromString(@"_setObservedRenderingProgressEvents:");
     if ([runtimeView respondsToSelector:progress])
         ((void (*)(id, SEL, NSUInteger))objc_msgSend)(runtimeView, progress, visible ? kBrowserFirstVisuallyNonEmptyLayout : 0);
+    [self updateAdBlockPreparingBadge];
 }
 
 - (void)_webView:(id)webView renderingProgressDidChange:(NSUInteger)events {
@@ -1801,6 +1855,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
         ((void (*)(id, SEL))objc_msgSend)(self.runtimeWebView, selector);
     }
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
 }
 
 - (void)goBack {
@@ -2140,6 +2195,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 - (void)webView:(id)webView didFailNavigation:(id)navigation withError:(NSError *)error {
     if (self.initialWebsiteCommitted) [self setInitialPageBackdropVisible:NO];
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
     self.adBlockRefreshAfterNavigation = NO;
     if ([self.delegate respondsToSelector:@selector(webView:didFailLoadWithError:)]) {
         [self.delegate webView:self didFailLoadWithError:error];
@@ -2148,6 +2204,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)webView:(id)webView didFailProvisionalNavigation:(id)navigation withError:(NSError *)error {
     self.loading = NO;
+    [self updateAdBlockPreparingBadge];
     self.adBlockRefreshAfterNavigation = NO;
     if ([self.delegate respondsToSelector:@selector(webView:didFailLoadWithError:)]) {
         [self.delegate webView:self didFailLoadWithError:error];
@@ -2155,9 +2212,9 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)webViewWebContentProcessDidTerminate:(id)webView {
+    self.loading = NO;
     [self setInitialPageBackdropVisible:YES];
     self.documentGeneration += 1;
-    self.loading = NO;
     if ([self.delegate respondsToSelector:@selector(webViewWebContentProcessDidTerminate:)]) {
         [self.delegate webViewWebContentProcessDidTerminate:self];
     }
