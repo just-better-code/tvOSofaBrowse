@@ -295,7 +295,7 @@ static UIColor *kTextColor(void) {
                                                                       preferredStyle:UIAlertControllerStyleAlert];
 
     [alertController addTextFieldWithConfigurationHandler:^(UITextField *textField) {
-        textField.keyboardType = UIKeyboardTypeURL;
+        textField.keyboardType = UIKeyboardTypeWebSearch;
         textField.placeholder = @"Enter URL or Search Terms";
         textField.text = initialText;
         textField.textColor = kTextColor();
