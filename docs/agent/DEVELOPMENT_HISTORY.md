@@ -2530,5 +2530,6 @@ rejected both confidently identified unwanted-language phrases.
 Release configuration beta 2.22.13 (3060) built with the tvOS 27.2 SDK,
 verified the scene manifest, and signed successfully with the existing
 beta profile, certificate and embedded VLC identity. The user reclaimed
-the Apple TV after 3056; no subsequent physical installation or interaction
-was performed.
+the Apple TV after 3056. On a subsequent explicit request, installed 3060
+in place without launching. The device query confirmed version 2.22.13
+(3060) and the exact beta process lookup returned PID 0.
