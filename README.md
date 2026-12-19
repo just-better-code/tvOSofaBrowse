@@ -1,10 +1,10 @@
 # tvOSofaBrowse
 
-**A unified web browser and media player for Apple TV.**
+**Your web browser and VLC-powered media player, together on Apple TV.**
 
-Find a video, press Play and watch from your sofa. Move around websites with the Siri Remote like a mouse, navigate the native tvOS menus, and control fullscreen playback with the same remote. Controls adapt to the screen automatically. Skip backward or forward with Left/Right without opening a menu.
+Found something you want to watch? Hit Play, lean back and enjoy. Use your Siri Remote as a mouse to browse, then as a video remote to pause, skip ahead or jump to the next episode. It all happens in one app.
 
-Enable **Menu → Settings → VLC** and start playing a supported web video. tvOSofaBrowse automatically captures the stream and opens it in the same fullscreen VLC player used by the torrent library. Supported embedded website players also have a unified fullscreen control panel.
+Supported web videos automatically open in a fullscreen VLC player. It’s the same player you get when watching movies from your torrent library. You can turn automatic VLC playback off in the browser menu.
 
 ![Fullscreen VLC player with seek bar and transport controls](assets/readme/fullscreen-player.png)
 
@@ -12,94 +12,91 @@ Enable **Menu → Settings → VLC** and start playing a supported web video. tv
 
 ## Quick Install
 
-You need an Apple TV (tvOS 17.4 or later for the atvloadly setup), a Siri Remote with a touch surface or touch-enabled clickpad, and a dedicated Apple Account with access to its two-factor authentication codes. A free account is sufficient. Connect your computer and Apple TV to the same local network.
+You’ll need a touch-enabled Siri Remote and a dedicated Apple Account. A free account works. Keep your computer and Apple TV on the same network for wireless installation.
 
-### Prepare atvloadly
+### Option 1 · atvloadly (Mac, Windows or Linux)
 
-1. Install [atvloadly](https://github.com/bitxeno/atvloadly#installation) on macOS or Windows, or follow the [Linux setup guide](docs/DEPLOYMENT.md#1-start-atvloadly) to run it in Docker.
-2. On Apple TV, open **Settings → Remotes and Devices → Remote App and Devices**.
-3. In atvloadly, select the discovered TV, choose **Start Pairing**, enter the PIN shown on the TV and confirm.
-4. Open **Accounts → Add Account**, sign in with your Apple Account and complete 2FA when prompted.
+1. Install [atvloadly](https://github.com/bitxeno/atvloadly#installation), select your TV and choose **Start Pairing**. On the TV, open **Settings → Remotes and Devices → Remote App and Devices** to make it discoverable. Enter the PIN, then sign in under **Accounts → Add Account**.
+2. Select your TV, choose **Source → GitHub**, enter `just-better-code/tvOSofaBrowse` and click **Fetch**. Select the latest stable unsigned IPA.
+3. Choose your account under **Apple ID or Certificate** and click **Install**. Open tvOSofaBrowse from the Apple TV Home Screen.
 
-### Install directly from GitHub Releases
+You can also download the IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) and select it manually using **IPA file** in atvloadly.
 
-1. On atvloadly's home page, select your TV under **Paired Devices**.
-2. Choose **Source → GitHub**, enter `just-better-code/tvOSofaBrowse` and click **Fetch**.
-3. Leave **Include pre-releases** unchecked and select the Apple TV asset named `tvOSofaBrowse-…-unsigned.ipa` from the latest stable release.
-4. Under **Apple ID or Certificate**, choose your Apple Account and click **Install**. Wait for installation to finish, then open tvOSofaBrowse from the Apple TV Home Screen.
+[atvloadly setup and renewal guide](docs/DEPLOYMENT.md) (tvOS 17.4+ for the documented setup).
 
-### Install an IPA manually
+### Option 2 · Sideloadly
 
-1. Open the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) and download the `tvOSofaBrowse-…-unsigned.ipa` file from **Assets**.
-2. In atvloadly, select your paired TV and choose **IPA file**. Under **Choose IPA**, select the downloaded file.
-3. Select your Apple Account and click **Install**, then open the app on Apple TV.
+1. Install [Sideloadly](https://sideloadly.io/) and download the unsigned IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest).
+2. Drop the IPA into Sideloadly, select your Apple TV and enter your Apple Account.
+3. Start the installation and follow the sign-in prompts. Once installed, open the app on your TV.
 
-atvloadly signs the unsigned package as part of installation. Keep the same signing account and effective bundle identifier for in-place updates. For source updates, atvloadly offers **Install updates automatically**. For signing renewal, keep atvloadly running and the TV reachable. Verify the installed version and signing expiry in the browser menu after installation and subsequent renewals.
+Use a Mac for wireless Apple TV pairing. Windows requires a USB-equipped Apple TV. See the [Sideloadly FAQ](https://sideloadly.io/faq) for pairing and setup. Sideloadly documents tvOS support; installation of tvOSofaBrowse with it is still unverified.
 
-[Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) · [Full installation and renewal guide](docs/DEPLOYMENT.md)
+Keep the same account and bundle identifier for updates. Check signing expiry in the browser menu and renew your signature before it expires.
 
-## What you can do
+[Build from source with Xcode](#alternative-setup-and-development) · [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest)
 
-### Watch and seek with the remote
+## Made for watching
 
-- **Seek without a menu.** Press Left/Right in supported fullscreen playback to jump ten seconds while the controls are hidden. Hold either direction for accelerating repeats. Press Center to show the progress bar, ten-second and 10% jumps, and transport controls.
-- **Keep watching the next episode.** Previous and Next can invoke supported website series navigation, including automatic continuation when the site advances playback. The same controls move between playable torrent files.
-- **Set up the picture and sound.** Choose video quality for supported adaptive web streams, change VLC playback speed, enable Night Mode for quieter effects and clearer dialogue, and choose available audio tracks and subtitles.
+Skip a recap, go back to a line you missed or jump ahead. Tap Left/Right in fullscreen for a ten-second seek with the controls hidden. Hold either direction to move through the video faster. Want more control? Press Center for the timeline, transport controls and 10% jumps.
 
-Episode navigation, quality choices, audio tracks and subtitles depend on the source. Format, codec and DRM compatibility also vary. Back/Menu returns to the website or torrent library. Web playback position across visits depends on the website.
+- **Keep the episodes coming.** Use Previous and Next on supported web players, with automatic continuation when the website advances to the next episode.
+- **Watch at your own pace.** Adjust playback speed and choose the quality of supported adaptive streams.
+- **Make it sound right.** Turn on Night Mode to tame loud effects and hear dialogue more clearly. Pick the audio track or subtitles you want, when the source offers them.
 
-### Browse comfortably on a TV
+Web and torrent video share the fullscreen controls. Press Back/Menu to return to the website or library. Episode switching, tracks, quality and media compatibility depend on the source. Web playback position across visits depends on the website.
+
+## The web feels at home on your TV
 
 ![Native browser menu over the NASA website](assets/readme/browser-menu.png)
 
-Everything is within reach of the Siri Remote. Press Back/Menu to open the translucent browser menu over the current page. Navigate back or forward, reload, open tabs, change zoom, save a favorite, visit history, open the torrent library or adjust playback and ad blocking.
-
-- **Point, click and scroll.** Move the pointer with the touchpad and click with Center. Use Up/Down to scroll with accelerating repeats, or hold Center for a magnifier.
-- **Navigate naturally.** The native tvOS interface uses the same contextual remote controls throughout browsing, menus, tabs and video playback.
+Press Back/Menu and everything you need slides into view over the page — the address, tabs, zoom, favorites, history, torrents and settings. Browse with the touchpad, click with Center and scroll with Up/Down. Hold a direction to scroll faster or hold Center for a closer look with the magnifier.
 
 ![In-app guide to Siri Remote gestures and shortcuts](assets/readme/user-guide.png)
 
-### Read websites from the sofa
+### Read from the other side of the room
 
 ![Wikimedia Commons enlarged to 150% using the browser zoom controls](assets/readme/page-zoom.png)
 
-Read small print from the sofa with page zoom from 50% to 200%. Increase or decrease the scale in 10% steps directly from the menu, with the current percentage visible at a glance. Zoom applies to the page layout and is remembered separately for each domain, so websites keep their preferred scale across visits.
+Tiny text on a big screen? Zoom in. Scale the whole page from 50% to 200% in 10% steps. Every site remembers its own zoom level, so once you find a comfortable size, you can get straight back to reading when you visit again.
 
-### Switch between websites
+### Keep your tabs handy
 
 ![Tab overview showing NASA, Yosemite and Wikimedia Commons](assets/readme/tabs-overview.png)
 
 *Wikimedia Commons chital photo by [Giles Laurent](https://commons.wikimedia.org/wiki/File:004_Chital_in_Keoladeo_National_Park_Photo_by_Giles_Laurent.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-Switch tabs using visual previews. Inactive pages are suspended after five minutes to free memory while retaining their addresses, previews and Back/Forward history. Reopening a suspended tab reloads the page and attempts to restore scrolling. Saved tabs return on launch.
+Find an open page at a glance with visual tab cards. Leave a few sites open for the next time you sit down. After five minutes away from a tab, the browser releases its webpage from memory while keeping its preview and navigation history. Reopen it to reload the page and return to your browsing session.
 
-### Find your favorites and history
+### Get back to the things you love
 
-Save a page from the main menu, then open it directly from the Favorites list on the native New Tab page, alongside recent visits.
+Save a favorite straight from the menu. Open a new tab and your favorite sites and recent visits are right there, ready to go.
 
 ![Save a public website as a named favorite](assets/readme/add-favorite.png)
 
-The local history database retains visits across launches. Open the full history view to revisit a page, mark multiple entries and delete selected visits. Manage history, cookies and cached data for the current site or all websites.
+Can't remember where you found that video yesterday? Dig through your saved history, open a page or mark and remove several visits at once. History stays in a local database across launches.
 
 ![Full browsing history with public website visits and selection actions](assets/readme/history.png)
 
-### Reduce advertising and interruptions
+### Less clutter, more watching
 
 ![Ad Block settings with per-site controls, enabled filter lists and update action](assets/readme/adblock-settings.png)
 
-The built-in ad blocker combines uBlock Origin engines with AdGuard filter lists. It prepares filters in parallel, reuses compiled caches across launches, checks enabled online lists for updates automatically and supports individual site exceptions. Ads embedded directly into video streams may remain.
+tvOSofaBrowse brings uBlock Origin engines and AdGuard filter lists together right on your Apple TV. Filter preparation runs in parallel, compiled rules are cached, and online lists check for updates automatically. You can turn blocking off for an individual website whenever you need to. Ads baked into a video stream may still appear.
 
-### Stream torrents and revisit your library
+### Your own torrent cinema
 
 ![Torrent library with completed video and Resume transfer button](assets/readme/torrent-library.png)
 
-Open a magnet or `.torrent` link to add it to the torrent library. Select individual files or download an entire torrent. Pause and resume transfers from the library. Press Center or Play/Pause on a playable file to start watching as verified pieces arrive, then resume each torrent video from its saved playback position when you reopen it. The library keeps your selected downloads together, and transfers can continue while you browse. Background downloading outside the app is experimental and can be interrupted by tvOS.
+Open a magnet or `.torrent` link, pick the files you want and press Play. VLC can start watching as verified pieces arrive. Come back later and the player remembers where you left off.
 
-See the [User Guide](docs/USER_GUIDE.md) or open **Menu → Tools → User Guide** on Apple TV for the full remote controls and settings.
+Downloads can continue while you explore the web, and you can pause or resume transfers whenever you like. With experimental Keep Alive, torrents can also continue downloading when the app is in the background, subject to tvOS limits.
+
+Want to explore every gesture and shortcut? Open **Menu → Tools → User Guide** on the TV or read the [full User Guide](docs/USER_GUIDE.md).
 
 ## Alternative setup and development
 
-For an always-on Linux host, the [Docker deployment guide](docs/DEPLOYMENT.md) covers pairing, account authentication, installation, update tracking and signing renewal.
+Running a home server? Follow the [Docker deployment guide](docs/DEPLOYMENT.md) for installation, updates and signing renewal.
 
 <details>
 <summary>Build and install with Xcode on a Mac</summary>
@@ -131,7 +128,7 @@ From the repository root, run:
 ./scripts/bootstrap-vlc-deps.sh
 ```
 
-The scripts download pinned libtorrent, Boost and TVVLCKit versions, check archive SHA-256 hashes, and place the binaries in the ignored `.deps/` directory. Run them before building the Xcode project. They can be rerun if a dependency is missing; an existing complete installation is skipped.
+These scripts fetch and verify the pinned libtorrent, Boost and TVVLCKit binaries in `.deps/`. Run them before building, or again if a dependency is missing.
 
 ### 3. Set up local signing
 
@@ -156,9 +153,9 @@ If Xcode reports a missing libtorrent or TVVLCKit binary, rerun both bootstrap s
 <details>
 <summary>Build and publish a release (including from Linux)</summary>
 
-The [build workflow](.github/workflows/build.yml) automatically publishes a stable GitHub Release with the verified Apple TV IPA when a new app version reaches the default branch. Manual Actions builds and [PR verification builds](docs/DEPLOYMENT.md#pr-verification-builds) produce artifacts without publishing a release.
+The [build workflow](.github/workflows/build.yml) builds the Apple TV IPA and publishes a stable GitHub Release when a new app version reaches the default branch. You can also build a branch with a manual Actions run or use [PR verification builds](docs/DEPLOYMENT.md#pr-verification-builds) to get artifacts.
 
-Compilation runs on GitHub-hosted macOS 15 Intel with Xcode 26.2. The workflow builds **Apple TV Release** without an Apple Account or signing secrets, verifies the IPA, and attaches the unsigned IPA, dependency notices and SHA-256 checksums to the published release after the device build and package checks pass. While the build is running, the release does not yet have an installable package.
+GitHub Actions uses macOS 15 Intel and Xcode 26.2 to build and verify the unsigned Apple TV Release package. Published releases include the IPA, dependency notices and SHA-256 checksums. You can sign the IPA locally with your own Apple Account.
 
 Apple TV packages are also available in the run's Actions artifacts; CI does not build the Simulator. App artifacts are retained for 14 days and diagnostics for 7 days; release assets persist. A successful run confirms compilation and package checks, not playback, TV installation or automatic renewal.
 
