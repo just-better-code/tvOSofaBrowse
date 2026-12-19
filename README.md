@@ -10,44 +10,7 @@ Supported web videos automatically open in a fullscreen VLC player. It’s the s
 
 *Big Buck Bunny trailer — © 2008, Blender Foundation / [bigbuckbunny.org](https://peach.blender.org/about/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
 
-## Quick Install
-
-[Download the latest release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest)
-
-<details>
-<summary>Install with atvloadly (Mac, Windows or Linux)</summary>
-
-You’ll need a touch-enabled Siri Remote and a dedicated Apple Account (a free account works). Keep your computer and Apple TV on the same network for wireless installation.
-
-1. Install [atvloadly](https://github.com/bitxeno/atvloadly#installation), select your TV and choose **Start Pairing**. On the TV, open **Settings → Remotes and Devices → Remote App and Devices** to make it discoverable. Enter the PIN, then sign in under **Accounts → Add Account**.
-2. Select your TV, choose **Source → GitHub**, enter `just-better-code/tvOSofaBrowse` and click **Fetch**. Select the latest stable unsigned IPA.
-3. Choose your account under **Apple ID or Certificate** and click **Install**. Open tvOSofaBrowse from the Apple TV Home Screen.
-
-You can also download the IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) and select it manually using **IPA file** in atvloadly.
-
-[atvloadly setup and renewal guide](docs/DEPLOYMENT.md) (tvOS 17.4+ for the documented setup).
-
-</details>
-
-<details>
-<summary>Install with Sideloadly</summary>
-
-1. Install [Sideloadly](https://sideloadly.io/) and download the unsigned IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest).
-2. Drop the IPA into Sideloadly, select your Apple TV and enter your Apple Account.
-3. Start the installation and follow the sign-in prompts. Once installed, open the app on your TV.
-
-Use a Mac for wireless Apple TV pairing. Windows requires a USB-equipped Apple TV. See the [Sideloadly FAQ](https://sideloadly.io/faq) for pairing and setup. Sideloadly documents tvOS support; installation of tvOSofaBrowse with it is still unverified.
-
-</details>
-
-<details>
-<summary>Updating and renewing your signature</summary>
-
-Keep the same account and bundle identifier for updates. Check signing expiry in the browser menu and renew your signature before it expires. See the [full installation and renewal guide](docs/DEPLOYMENT.md).
-
-</details>
-
-[Build from source with Xcode](#alternative-setup-and-development)
+[Download the latest release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) · [Installation guide](#installation)
 
 ## Made for watching
 
@@ -107,12 +70,38 @@ Downloads can continue while you explore the web, and you can pause or resume tr
 
 Want to explore every gesture and shortcut? Open **Menu → Tools → User Guide** on the TV or read the [full User Guide](docs/USER_GUIDE.md).
 
-## Alternative setup and development
+## Installation
+
+You’ll need a touch-enabled Siri Remote and an Apple Account (a free account works). Use a dedicated account for signing, and keep your computer and Apple TV on the same network for wireless installation.
 
 <details>
-<summary>Installing and renewing from a Linux home server</summary>
+<summary>Install with atvloadly (Mac, Windows or Linux)</summary>
 
-Follow the [Docker deployment guide](docs/DEPLOYMENT.md) for installation, updates and signing renewal.
+1. Install [atvloadly](https://github.com/bitxeno/atvloadly#installation), select your TV and choose **Start Pairing**. On the TV, open **Settings → Remotes and Devices → Remote App and Devices** to make it discoverable. Enter the PIN, then sign in under **Accounts → Add Account**.
+2. Select your TV, choose **Source → GitHub**, enter `just-better-code/tvOSofaBrowse` and click **Fetch**. Select the latest stable unsigned IPA.
+3. Choose your account under **Apple ID or Certificate** and click **Install**. Open tvOSofaBrowse from the Apple TV Home Screen.
+
+You can also download the IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) and select it manually using **IPA file** in atvloadly.
+
+Using Linux or a home server? The [Docker setup and renewal guide](docs/DEPLOYMENT.md) covers the full atvloadly setup for tvOS 17.4+.
+
+</details>
+
+<details>
+<summary>Install with Sideloadly</summary>
+
+1. Install [Sideloadly](https://sideloadly.io/) and download the unsigned IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest).
+2. Drop the IPA into Sideloadly, select your Apple TV and enter your Apple Account.
+3. Start the installation and follow the sign-in prompts. Once installed, open the app on your TV.
+
+Use a Mac for wireless Apple TV pairing. Windows requires a USB-equipped Apple TV. See the [Sideloadly FAQ](https://sideloadly.io/faq) for pairing and setup. Sideloadly documents tvOS support; installation of tvOSofaBrowse with it is still unverified.
+
+</details>
+
+<details>
+<summary>Updating and renewing your signature</summary>
+
+Keep the same account and bundle identifier for updates. Check signing expiry in the browser menu and renew your signature before it expires. See the [full installation and renewal guide](docs/DEPLOYMENT.md).
 
 </details>
 
@@ -164,9 +153,11 @@ Edit only that local file: replace `YOUR_TEAM_ID` with the team ID selected in X
 2. Select the shared **Browser** scheme and your paired Apple TV as the destination.
 3. Press **Run** (`⌘R`). Xcode builds, signs, installs and launches the app. Use a touchpad-equipped remote to control it.
 
-If Xcode reports a missing libtorrent or TVVLCKit binary, rerun both bootstrap scripts and confirm `.deps/` contains their `.xcframework` directories. If signing fails, check the team and bundle identifier in `Signing.local.xcconfig` and Xcode's automatic signing status. The app is intended for personal sideloading outside the App Store. [Unsigned release packages](https://github.com/just-better-code/tvOSofaBrowse/releases/latest) provide an alternative to building locally.
+If Xcode reports a missing libtorrent or TVVLCKit binary, rerun both bootstrap scripts and confirm `.deps/` contains their `.xcframework` directories. If signing fails, check the team and bundle identifier in `Signing.local.xcconfig` and Xcode's automatic signing status.
 
 </details>
+
+## Development and compatibility
 
 <details>
 <summary>Build and publish a release (including from Linux)</summary>
