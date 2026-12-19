@@ -4,6 +4,11 @@
 
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
 static NSString * const kMobileModeDefaultsKey = @"MobileMode";
+static NSString * const kUserAgentBySiteDefaultsKey = @"UserAgentBySite";
+
+@interface BrowserSiteDomain : NSObject
++ (NSString *)registrableDomainForHost:(NSString *)host;
+@end
 static NSString * const kTextFontSizeDefaultsKey = @"TextFontSize";
 static NSString * const kPageZoomByHostDefaultsKey = @"PageZoomByHost";
 static NSString * const kAdBlockEnabledDefaultsKey = @"AdBlockEnabled";
@@ -25,7 +30,7 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 @implementation BrowserPreferencesStore
 
 + (NSString *)desktopUserAgent {
-    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 }
 
 + (NSString *)firefoxUserAgent {
@@ -75,34 +80,41 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     return [NSUserDefaults standardUserDefaults];
 }
 
-- (void)ensureUserAgentConsistency {
-    if (self.userAgent.length > 0) {
-        return;
-    }
-    self.userAgent = self.mobileModeEnabled ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
+- (NSString *)userAgentSiteForURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    return host ? [BrowserSiteDomain registrableDomainForHost:host] : nil;
 }
 
-- (NSString *)userAgent {
-    if (self.mobileModeEnabled) return BrowserPreferencesStore.mobileUserAgent;
-    NSString *userAgent = [[self defaults] stringForKey:kUserAgentDefaultsKey];
-    if (userAgent.length > 0 && ![userAgent containsString:@"(iPhone;"] && ![userAgent isEqualToString:BrowserPreferencesStore.mobileUserAgent]) {
-        return userAgent;
-    }
+- (NSString *)userAgentForURL:(NSURL *)URL {
+    NSString *site = [self userAgentSiteForURL:URL];
+    NSString *profile = site ? [[self defaults] dictionaryForKey:kUserAgentBySiteDefaultsKey][site] : nil;
+    if ([profile isEqual:@"ipad"]) return BrowserPreferencesStore.mobileUserAgent;
+    if ([profile isEqual:@"firefox"]) return BrowserPreferencesStore.firefoxUserAgent;
+    if ([profile isEqual:@"chrome"]) return BrowserPreferencesStore.chromeUserAgent;
     return BrowserPreferencesStore.desktopUserAgent;
 }
 
-- (void)setUserAgent:(NSString *)userAgent {
-    [[self defaults] setObject:userAgent ?: @"" forKey:kUserAgentDefaultsKey];
+- (void)setUserAgent:(NSString *)userAgent forURL:(NSURL *)URL {
+    NSString *site = [self userAgentSiteForURL:URL];
+    if (!site) return;
+    NSMutableDictionary *values = [[[self defaults] dictionaryForKey:kUserAgentBySiteDefaultsKey] mutableCopy]
+        ?: [NSMutableDictionary dictionary];
+    if ([userAgent isEqualToString:BrowserPreferencesStore.mobileUserAgent]) values[site] = @"ipad";
+    else if ([userAgent isEqualToString:BrowserPreferencesStore.firefoxUserAgent]) values[site] = @"firefox";
+    else if ([userAgent isEqualToString:BrowserPreferencesStore.chromeUserAgent]) values[site] = @"chrome";
+    else [values removeObjectForKey:site];
+    [[self defaults] setObject:values forKey:kUserAgentBySiteDefaultsKey];
     [[self defaults] synchronize];
 }
 
-- (BOOL)mobileModeEnabled {
-    return [[self defaults] boolForKey:kMobileModeDefaultsKey];
-}
-
-- (void)setMobileModeEnabled:(BOOL)mobileModeEnabled {
-    [[self defaults] setBool:mobileModeEnabled forKey:kMobileModeDefaultsKey];
-    [[self defaults] synchronize];
+- (void)migrateLegacyUserAgentForURL:(NSURL *)URL {
+    NSString *legacy = [[self defaults] stringForKey:kUserAgentDefaultsKey];
+    BOOL mobile = [[self defaults] boolForKey:kMobileModeDefaultsKey];
+    if ((legacy.length || mobile) && [self userAgentSiteForURL:URL]) {
+        [self setUserAgent:mobile ? BrowserPreferencesStore.mobileUserAgent : legacy forURL:URL];
+    }
+    [[self defaults] removeObjectForKey:kUserAgentDefaultsKey];
+    [[self defaults] removeObjectForKey:kMobileModeDefaultsKey];
 }
 
 - (NSUInteger)textFontSize {
@@ -208,6 +220,8 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 - (void)clearSitePreferencesForURL:(NSURL *)URL {
     NSString *host = URL ? [self pageZoomHostForURL:URL] : nil;
     if (URL && !host) return;
+    if (!URL) [[self defaults] removeObjectForKey:kUserAgentBySiteDefaultsKey];
+    else [self setUserAgent:BrowserPreferencesStore.desktopUserAgent forURL:URL];
     for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey,
                              kWebQualityByHostDefaultsKey]) {
         if (!URL) { [[self defaults] removeObjectForKey:key]; continue; }

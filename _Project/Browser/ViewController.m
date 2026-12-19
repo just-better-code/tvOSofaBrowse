@@ -121,7 +121,6 @@ static UIColor *kTextColor(void) {
     self.scrollViewAllowBounces = YES;
 
     self.preferencesStore = [BrowserPreferencesStore new];
-    [self.preferencesStore ensureUserAgentConsistency];
 
     self.viewModel = [BrowserViewModel new];
     self.viewModel.textFontSize = 100;
@@ -1065,7 +1064,7 @@ static UIColor *kTextColor(void) {
             NSURL *documentURL = [NSURL URLWithString:info[@"documentURL"]];
             if (!documentURL.host.length || ![@[@"http", @"https"] containsObject:documentURL.scheme.lowercaseString]) documentURL = view.request.URL;
             NSString *referrer = BrowserMediaReferrer(documentURL, URL, info[@"referrerPolicy"]);
-            NSString *agent = owner.preferencesStore.userAgent;
+            NSString *agent = view.userAgent;
             NSMutableDictionary *headers = [NSMutableDictionary dictionary];
             if (agent.length && [agent rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location == NSNotFound) headers[@"User-Agent"] = agent;
             if (referrer.length) headers[@"Referer"] = referrer;

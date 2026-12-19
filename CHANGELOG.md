@@ -6,7 +6,7 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ### Added
 
-- Choose iPad Safari or macOS Safari, Firefox and Chrome profiles from Settings, with the active User Agent visible in the menu ([Main menu](docs/USER_GUIDE.md#main-menu)).
+- Choose and remember iPad Safari or macOS Safari, Firefox and Chrome profiles per website from Settings, with the active User Agent visible in the menu ([Main menu](docs/USER_GUIDE.md#main-menu)).
 
 ### Fixed
 

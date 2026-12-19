@@ -1705,6 +1705,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)reloadRuntimeWebView {
+    [self applyUserAgentForURL:self.request.URL];
     self.adBlockRefreshAfterNavigation = NO;
     self.adBlockReloadDeferred = NO;
     self.loading = YES;
@@ -1867,6 +1868,12 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)loadRequest:(NSURLRequest *)request {
     if (!request || !self.runtimeWebView) return;
+    NSString *scheme = request.URL.scheme.lowercaseString;
+    if ([@[@"http", @"https"] containsObject:scheme]) {
+        NSMutableURLRequest *configuredRequest = [request mutableCopy];
+        [configuredRequest setValue:[[BrowserPreferencesStore new] userAgentForURL:request.URL] forHTTPHeaderField:@"User-Agent"];
+        request = configuredRequest;
+    }
     self.adBlockReloadDeferred = NO;
     self.adBlockPolicyGeneration += 1;
     self.adBlockRefreshAfterNavigation = NO;
@@ -1879,6 +1886,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     void (^load)(void) = ^{
         BrowserWebView *owner = weakSelf;
         if (!owner || generation != owner.documentGeneration) return;
+        [owner applyUserAgentForURL:request.URL];
         SEL selector = NSSelectorFromString(@"loadRequest:");
         if ([owner.runtimeWebView respondsToSelector:selector]) ((id (*)(id, SEL, id))objc_msgSend)(owner.runtimeWebView, selector, request);
     };
@@ -1920,6 +1928,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)goBack {
+    [self applyUserAgentForURL:[NSURL URLWithString:self.backURLString ?: @""]];
     self.adBlockPolicyGeneration += 1;
     self.documentGeneration += 1;
     SEL selector = NSSelectorFromString(@"goBack");
@@ -1929,6 +1938,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)goForward {
+    [self applyUserAgentForURL:[NSURL URLWithString:self.forwardURLString ?: @""]];
     self.adBlockPolicyGeneration += 1;
     self.documentGeneration += 1;
     SEL selector = NSSelectorFromString(@"goForward");
@@ -2085,6 +2095,11 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     if (self.runtimeWebView != nil && [self.runtimeWebView respondsToSelector:selector]) {
         ((void (*)(id, SEL, id))objc_msgSend)(self.runtimeWebView, selector, _userAgent);
     }
+}
+
+- (void)applyUserAgentForURL:(NSURL *)URL {
+    NSString *userAgent = [[BrowserPreferencesStore new] userAgentForURL:URL];
+    if (![self.userAgent isEqualToString:userAgent]) [self setUserAgent:userAgent];
 }
 
 - (void)applyDomainZoomForURL:(NSURL *)URL {
@@ -2413,6 +2428,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     }
 
     if (shouldAllow && isMainFrameRequest && request != nil) {
+        [self applyUserAgentForURL:request.URL];
         self.lastRequest = request;
     }
 

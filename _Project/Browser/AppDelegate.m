@@ -7,7 +7,6 @@
 //
 
 #import "AppDelegate.h"
-#import "BrowserPreferencesStore.h"
 #import "BrowserTorrentKeepAlive.h"
 #import "BrowserTorrentManager.h"
 #import "BrowserWebView.h"
@@ -63,17 +62,6 @@ static NSString * const kTorrentRefreshTaskIdentifier = @"org.justbettercode.bro
 }
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
-	// Override point for customization after application launch.
-    if ([[NSUserDefaults standardUserDefaults] boolForKey:@"MobileMode"]) {
-        [[NSUserDefaults standardUserDefaults] setObject:BrowserPreferencesStore.mobileUserAgent forKey:@"UserAgent"];
-        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"MobileMode"];
-        [[NSUserDefaults standardUserDefaults] synchronize];
-    }
-    else {
-        [[NSUserDefaults standardUserDefaults] setObject:BrowserPreferencesStore.desktopUserAgent forKey:@"UserAgent"];
-        [[NSUserDefaults standardUserDefaults] setBool:NO forKey:@"MobileMode"];
-        [[NSUserDefaults standardUserDefaults] synchronize];
-    }
     [self restoreCookiesFromDefaults];
     if ([NSUserDefaults.standardUserDefaults boolForKey:@"AdBlockEnabled"]) {
         [BrowserAdBlockService prepareForLaunch];

@@ -21,7 +21,6 @@
     self = [super init];
     if (self) {
         _preferencesStore = preferencesStore ?: [BrowserPreferencesStore new];
-        [_preferencesStore ensureUserAgentConsistency];
     }
     return self;
 }
@@ -99,7 +98,7 @@
     }
 
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:URL];
-    NSString *userAgent = self.preferencesStore.userAgent;
+    NSString *userAgent = [self.preferencesStore userAgentForURL:URL];
     if (userAgent.length > 0) {
         [request setValue:userAgent forHTTPHeaderField:@"User-Agent"];
     }

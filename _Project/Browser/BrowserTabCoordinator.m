@@ -78,7 +78,6 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
             name:UIApplicationDidBecomeActiveNotification object:nil];
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(applicationWillResignActive:)
             name:UIApplicationWillResignActiveNotification object:nil];
-        [_preferencesStore ensureUserAgentConsistency];
         [self ensureThumbnailStagingView];
     }
     return self;
@@ -227,7 +226,7 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
 }
 
 - (BrowserWebView *)createConfiguredWebView {
-    BrowserWebView *webView = [[BrowserWebView alloc] initWithUserAgent:self.preferencesStore.userAgent
+    BrowserWebView *webView = [[BrowserWebView alloc] initWithUserAgent:BrowserPreferencesStore.desktopUserAgent
                                             allowsInlineMediaPlayback:YES];
     webView.translatesAutoresizingMaskIntoConstraints = NO;
     webView.clipsToBounds = NO;
@@ -270,6 +269,7 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
 
 - (void)restoreInitialStateOrCreateFirstTab {
     BOOL restored = [self restoreBrowserSession];
+    [self.preferencesStore migrateLegacyUserAgentForURL:restored ? [NSURL URLWithString:self.activeTab.URLString] : nil];
     [self pruneThumbnailCache];
     if (!restored) {
         [self createNewTabLoadingHomePage:NO];
@@ -348,6 +348,11 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
     }
     self.activeWebView = webView;
     [self attachActiveWebView];
+    NSURL *loadedURL = webView.request.URL;
+    if ([self.preferencesStore userAgentSiteForURL:loadedURL] &&
+        ![webView.userAgent isEqualToString:[self.preferencesStore userAgentForURL:loadedURL]]) {
+        [webView reload];
+    }
 }
 
 - (void)attachActiveWebView {
@@ -852,9 +857,6 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
 }
 
 - (void)recreateActiveWebViewPreservingCurrentURL {
-    for (BrowserWebView *webView in self.webViewsByTabIdentifier.allValues) {
-        [webView setUserAgent:self.preferencesStore.userAgent];
-    }
     BrowserTabViewModel *tab = self.activeTab;
     if (tab == nil) {
         return;

@@ -31,7 +31,7 @@
 
 ## Спостереження під час підготовки README — 2026-12-19
 
-- **YouTube:** на Apple TV відео [Big Buck Bunny, 4K](https://www.youtube.com/watch?v=NGDTkc3O3oQ) зупинялося на 0:00 із повідомленням про неможливість відтворення браузером. 2026-12-19 цей ролик відтворився в iPad WKWebView без adblock і в Chrome зі стандартним та desktop User-Agent застосунку. Для встановлення причини потрібне порівняння на tvOS з діагностикою помилки плеєра, adblock і VLC; див. [результати](DEVELOPMENT_HISTORY.md#2026-12-19--address-keyboard-and-youtube-investigation).
+- **YouTube:** на Apple TV відео [Big Buck Bunny, 4K](https://www.youtube.com/watch?v=NGDTkc3O3oQ) зупинялося на 0:00 з повідомленням про неможливість відтворення в desktop-профілях Safari, Firefox і Chrome, зокрема Safari після виправлення UA та з вимкненими adblock і VLC. Safari (iPad) перенаправив на мобільний сайт і відтворив ролик у VLC до 0:26. Збереження профілю для сайту дозволяє обрати цей варіант; точна причина відмови desktop-вебплеєра потребує діагностики WebKit. Див. [результати](DEVELOPMENT_HISTORY.md#2026-12-19--address-keyboard-and-youtube-investigation).
 - **Відображення відповіді XML:** на HTTP 403 від публічного медіахостингу Google Storage перед текстом `AccessDenied` на сторінці видно CSS-селектори adblock. Перевірити застосування косметичних правил до XML та інших не-HTML документів.
 - **Cloudflare:** на `https://www.blender.org/` перевірка Turnstile тривалий час залишалася на екрані очікування. Перевірити сумісність штатної перевірки у WebKit; причину не встановлено.
 - **New Tab:** після відкриття нової вкладки фокус був на першому Favorite, а поле пошуку частково виходило за верхню межу прокрутки. Перевірити початковий фокус і видимість рядка адреси.

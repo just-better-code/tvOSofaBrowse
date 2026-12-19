@@ -20,8 +20,10 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 + (BOOL)nightModeEnabled;
 + (void)setNightModeEnabled:(BOOL)enabled;
 
-@property (nonatomic, copy) NSString *userAgent;
-@property (nonatomic) BOOL mobileModeEnabled;
+- (NSString *)userAgentForURL:(nullable NSURL *)URL;
+- (void)setUserAgent:(NSString *)userAgent forURL:(NSURL *)URL;
+- (nullable NSString *)userAgentSiteForURL:(nullable NSURL *)URL;
+- (void)migrateLegacyUserAgentForURL:(nullable NSURL *)URL;
 @property (nonatomic) NSUInteger textFontSize;
 // Page zoom belongs to the top-level HTTP(S) host, shared across its tabs.
 - (NSUInteger)pageZoomPercentForURL:(nullable NSURL *)URL;
@@ -42,7 +44,6 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 @property (nonatomic) BOOL debugEnabled;
 @property (nonatomic, copy) NSString *homePageURLString;
 
-- (void)ensureUserAgentConsistency;
 
 @end
 

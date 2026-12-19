@@ -2435,3 +2435,43 @@ Built, signed and installed Release beta 2.22.13 build 3047 using the
 local tvOS 27.2 SDK. Verified the packaged scene manifest, signatures and
 installed build number. The DVT launch command succeeded. The profile
 selection and YouTube playback have not been observed on the TV yet.
+
+Physical Apple TV verification of build 3047 confirmed the Space key on
+the Ukrainian web-search keyboard; remote input produced `Big а`.
+The User Agent tile fit its two lines, and the selected profile appeared
+with a checkmark and blue initial focus. With adblock and automatic VLC
+enabled, the same YouTube video failed at 0:00 with desktop Safari and
+Firefox. Chrome first opened a browser compatibility screen; opening the
+canonical watch URL again produced the same playback error. Safari (iPad)
+redirected to m.youtube.com and handed the video to VLC, where the actual
+clock advanced to 0:26 of 10:34. Both ON settings were retained for this
+successful run.
+
+Compare Apple's documented macOS Safari UA
+([WebKit](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/))
+with the existing string. Change the frozen macOS component from
+`14_0` to `10_15_7`, retaining Safari 17.0 to isolate that correction.
+Build 3048 reproduced the failure even after a fresh watch URL navigation
+with both adblock and automatic VLC OFF. Restore both settings ON and
+confirm their menu badges. The exact desktop WebKit player failure remains
+undiagnosed. The previous global profile was also reset to Safari at app
+launch by AppDelegate. Remove that reset in the subsequent implementation.
+
+The user requested per-site UA persistence. Store stable profile
+identifiers by registrable domain using the existing Public Suffix List,
+including private suffixes, with Safari macOS as the default. Migrate the
+former global profile to the restored active site where available. Select
+the profile for top-level navigation, reload, back/forward, restored tabs,
+and cached tabs when activated; embedded media uses the owning web view's
+effective UA for VLC requests. Clear Cache resets the site's profile.
+The menu displays the site domain in the selection dialog.
+
+Built, signed, installed and launched physical beta 3051. YouTube's active
+site retained the iPad profile through the update, automatically switched
+to VLC with an advancing clock, and displayed Safari (iPad) on the menu
+while on m.youtube.com. Opening a separate httpbingo.org tab returned the
+actual HTTP User-Agent with macOS 10_15_7 and Safari 17.0, confirming the
+default on a different site. The user needed the TV back, so further
+cross-site link/back navigation and a second cold launch after a newly
+saved per-site selection were not observed. Updated the local remote
+skill's focus map and keyboard observations.

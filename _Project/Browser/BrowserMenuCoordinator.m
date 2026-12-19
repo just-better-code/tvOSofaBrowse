@@ -1419,7 +1419,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     if (self) {
         _host = host;
         _preferencesStore = preferencesStore ?: [BrowserPreferencesStore new];
-        [_preferencesStore ensureUserAgentConsistency];
     }
     return self;
 }
@@ -1627,9 +1626,8 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     [self.host browserPresentViewController:alertController];
 }
 
-- (void)applyUserAgent:(NSString *)userAgent mobileMode:(BOOL)mobileMode {
-    if (!mobileMode) self.preferencesStore.userAgent = userAgent;
-    self.preferencesStore.mobileModeEnabled = mobileMode;
+- (void)applyUserAgent:(NSString *)userAgent forURL:(NSURL *)URL {
+    [self.preferencesStore setUserAgent:userAgent forURL:URL];
     
     NSURLRequest *request = [[self.host browserWebView] request];
     if (request != nil && [self stringHasVisibleContent:request.URL.absoluteString]) {
@@ -1720,6 +1718,8 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 }
 
 - (BrowserAdvancedMenuItem *)switchUserAgentMenuItem {
+    NSURL *URL = self.host.browserWebView.request.URL;
+    NSString *site = [self.preferencesStore userAgentSiteForURL:URL];
     NSArray<NSString *> *names = @[@"Safari (iPad)", @"Safari (macOS)", @"Firefox (macOS)", @"Chrome (macOS)"];
     NSArray<NSString *> *shortNames = @[@"Safari (iPad)", @"Safari (Mac)", @"Firefox (Mac)", @"Chrome (Mac)"];
     NSArray<NSString *> *agents = @[BrowserPreferencesStore.mobileUserAgent,
@@ -1729,11 +1729,11 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Switch User Agent"
                                     style:UIAlertActionStyleDefault
                                   handler:^{
-        NSString *current = self.preferencesStore.userAgent;
+        NSString *current = [self.preferencesStore userAgentForURL:URL];
         NSUInteger currentIndex = [agents indexOfObject:current];
         NSString *currentName = currentIndex != NSNotFound ? names[currentIndex] : @"Custom";
         UIAlertController *alert = [self browserAlertControllerWithTitle:@"Switch User Agent"
-                                                                 message:[NSString stringWithFormat:@"Current: %@", currentName]];
+                                                                 message:[NSString stringWithFormat:@"%@ · %@", site, currentName]];
         for (NSUInteger index = 0; index < agents.count; index++) {
             NSString *agent = agents[index];
             BOOL selected = index == currentIndex;
@@ -1742,7 +1742,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
                                                           style:UIAlertActionStyleDefault
                                                         handler:^(__unused UIAlertAction *selected) {
                 if (![agent isEqualToString:current]) {
-                    [self applyUserAgent:agent mobileMode:[agent isEqualToString:BrowserPreferencesStore.mobileUserAgent]];
+                    [self applyUserAgent:agent forURL:URL];
                 }
             }];
             [alert addAction:action];
@@ -1751,8 +1751,9 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
         [alert addAction:[self browserCancelAction]];
         [self.host browserPresentViewController:alert];
     }];
+    item.enabled = site != nil;
     item.tileTitleProvider = ^NSString *{
-        NSUInteger index = [agents indexOfObject:self.preferencesStore.userAgent];
+        NSUInteger index = [agents indexOfObject:[self.preferencesStore userAgentForURL:URL]];
         NSString *name = index != NSNotFound ? shortNames[index] : @"Custom";
         return [NSString stringWithFormat:@"Switch User Agent\n%@", name];
     };
