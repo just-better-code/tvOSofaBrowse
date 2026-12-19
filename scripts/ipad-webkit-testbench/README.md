@@ -44,6 +44,8 @@ x86sim open ipad-webkit
 
 Use the address bar to open another HTTP(S) URL. For Web Inspector, use `x86sim inspect ipad-webkit --list` and `x86sim inspect ipad-webkit --url <pattern>`.
 
+Pass `--user-agent '<string>'` or `--language uk-UA` at launch for controlled language and UA comparisons. The language option reuses the app's WebKit override and document-start script, and sends the chosen tag on the initial request. Inspect the server's received headers and the page's JavaScript values separately.
+
 ### Native AVPlayer and AVKit on iPad
 
 Select **AVPlayer** in the top bar, or pass `--avplayer` at launch. The production bridge waits for the iframe's pause acknowledgement, then the stand opens `AVPlayerViewController`, seeks to the acknowledged position and starts playback. **Return to Website** uses the actual AVPlayer clock and closes the native player. This mode is intended for public MP4 and HLS URLs; it does not import the site's cookies or private request headers.

@@ -65,6 +65,10 @@ FOUNDATION_EXPORT NSString * const BrowserAdBlockSourceStatusDidChangeNotificati
 - (void)evaluateVideoJavaScript:(NSString *)script frame:(nullable id)frame
     completionHandler:(void (^)(NSString * _Nullable result, NSError * _Nullable error))completion;
 - (void)setUserAgent:(NSString * _Nullable)userAgent;
+@property (nonatomic, copy, readonly, nullable) NSString *userAgent;
+@property (nonatomic, copy, readonly) NSString *websiteLanguage;
++ (void)applyNativeWebsiteLanguage;
+- (BOOL)restartWebsiteLanguageProcesses;
 - (void)pauseAllMediaPlayback;
 - (void)setFullscreenMediaControlsSuspended:(BOOL)suspended;
 - (void)resetSitePlaybackPreferences;

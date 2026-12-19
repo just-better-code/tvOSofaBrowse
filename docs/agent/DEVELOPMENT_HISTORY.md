@@ -2401,3 +2401,135 @@ Starlight fixture completed the AVPlayer round trip; the Media Session
 fixture delivered both titles but did not complete its return check.
 Built, signed, installed and launched beta 3044 on Apple TV; the header
 was not independently observed at runtime on the TV.
+
+### 2026-12-19 — Address keyboard and YouTube investigation
+
+On `fix/address-input-youtube`, change the combined address/search field from
+`UIKeyboardTypeURL` to `UIKeyboardTypeWebSearch` to allow search terms with
+spaces. Keep the existing navigation and confirmation behavior. Version
+2.22.13 is unreleased; the keyboard layout has not been visually verified.
+
+Investigate the public Big Buck Bunny YouTube video noted during README
+capture (video ID NGDTkc3O3oQ). Chrome with its default user agent reached
+9.94 seconds, and with the app's desktop Safari user agent reached 9.98
+seconds. Both returned initial playability status OK, readyState 4 and no
+media error. The existing iPad lab app in WebKit mode, without app adblock,
+returned initial status OK and reached 8.37 seconds with no media error.
+An Inspector user-agent override did not change the observed
+`navigator.userAgent`; it did not establish an iPad custom-UA result. The
+Linux WebKit stand could not launch because required shared libraries
+(including libicu 74) were unavailable. These observations establish that the
+public source plays on both tested engines. They leave the actual tvOS
+client error and the effects of app filtering and automatic VLC unconfirmed.
+
+Replace the Mobile Site tile with Switch User Agent in Settings, preserving
+the existing User Guide layout. Offer iPad Safari first, followed by the
+default macOS Safari, macOS Firefox and macOS Chrome profiles. Show the
+short active profile on the tile and mark the selected option with a
+checkmark and the native preferred action. Preserve saved selection across
+launches and map the former mobile setting to iPad Safari. Recreate the
+active web view using the chosen profile and update cached web views' user
+agents for subsequent requests.
+
+Built, signed and installed Release beta 2.22.13 build 3047 using the
+local tvOS 27.2 SDK. Verified the packaged scene manifest, signatures and
+installed build number. The DVT launch command succeeded. The profile
+selection and YouTube playback have not been observed on the TV yet.
+
+Physical Apple TV verification of build 3047 confirmed the Space key on
+the Ukrainian web-search keyboard; remote input produced `Big а`.
+The User Agent tile fit its two lines, and the selected profile appeared
+with a checkmark and blue initial focus. With adblock and automatic VLC
+enabled, the same YouTube video failed at 0:00 with desktop Safari and
+Firefox. Chrome first opened a browser compatibility screen; opening the
+canonical watch URL again produced the same playback error. Safari (iPad)
+redirected to m.youtube.com and handed the video to VLC, where the actual
+clock advanced to 0:26 of 10:34. Both ON settings were retained for this
+successful run.
+
+Compare Apple's documented macOS Safari UA
+([WebKit](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/))
+with the existing string. Change the frozen macOS component from
+`14_0` to `10_15_7`, retaining Safari 17.0 to isolate that correction.
+Build 3048 reproduced the failure even after a fresh watch URL navigation
+with both adblock and automatic VLC OFF. Restore both settings ON and
+confirm their menu badges. The exact desktop WebKit player failure remains
+undiagnosed. The previous global profile was also reset to Safari at app
+launch by AppDelegate. Remove that reset in the subsequent implementation.
+
+The user requested per-site UA persistence. Store stable profile
+identifiers by registrable domain using the existing Public Suffix List,
+including private suffixes, with Safari macOS as the default. Migrate the
+former global profile to the restored active site where available. Select
+the profile for top-level navigation, reload, back/forward, restored tabs,
+and cached tabs when activated; embedded media uses the owning web view's
+effective UA for VLC requests. Clear Cache resets the site's profile.
+The menu displays the site domain in the selection dialog.
+
+Built, signed, installed and launched physical beta 3051. YouTube's active
+site retained the iPad profile through the update, automatically switched
+to VLC with an advancing clock, and displayed Safari (iPad) on the menu
+while on m.youtube.com. Opening a separate httpbingo.org tab returned the
+actual HTTP User-Agent with macOS 10_15_7 and Safari 17.0, confirming the
+default on a different site. The user needed the TV back, so further
+cross-site link/back navigation and a second cold launch after a newly
+saved per-site selection were not observed. Updated the local remote
+skill's focus map and keyboard observations.
+
+## 2026-12-19 — Address search, website language, and README observations
+
+Fixed cosmetic script injection into XML and SVG using the document MIME
+type, retaining HTML and XHTML styling. Linux WebKit fixture comparisons
+confirmed no injected cosmetic CSS in XML/SVG and retained HTML/XHTML rules.
+The same YouTube desktop Safari profile advanced playback on Linux WPE
+(9.91 s) and the physical iPad WebKit stand (5.53 s); the physical tvOS
+desktop player failure remains unresolved. Blender.org's Cloudflare
+challenge also remained on the waiting screen in plain Linux WebKit and
+the iPad stand with adblock disabled. An exact cause was not established.
+
+Corrected the New Tab search-row visibility and remote selection, imported
+torrent row focus, and VLC volume handling when the audio output is not yet
+available. Physical beta 3053 showed the New Tab search row fully visible.
+Builds 3053/3054 exposed a UISearchController initialization exception,
+confirmed in the crash reports; providing a results controller resolved
+it in 3055. The physical user observed vertical Google suggestions in 3056.
+The subsequently corrected focused-row text color, end-to-end submission,
+import focus and torrent unavailable-volume case still need physical
+verification.
+
+Added a native combined URL/search input, debounced Google suggestions,
+and Strict Language. The user's primary Apple TV language is the default,
+with English fallback, and a global custom preference. The selectable
+list follows the 20 most common website content languages excluding
+Russian, including Swedish as the next-ranked language. Ukrainian ranked
+19th in the original W3Techs table (0.6%). Russian language tags are excluded
+from system and custom selection. Center toggles the strict Google search
+restriction and local suggestion filtering; holding Center opens language
+options. Google can still supply other-language suggestions even with
+Ukrainian interface and results parameters. The local NaturalLanguage
+recognizer discards multiword suggestions with at least 90% confidence in
+an unrequested language; uncertain phrases and user input are preserved.
+
+Reference review included [Language Settings Manager](https://addons.mozilla.org/uk/firefox/addon/language-settings-manager/)
+0.2.3, [Google search language filtering](https://support.google.com/websearch/answer/13485060),
+and [W3Techs ranking](https://w3techs.com/technologies/overview/content_language).
+The extension's site-specific language parameters informed the Google
+integration. The Apple iPad WebKit fixture confirmed browser-owned
+requests advertised uk-UA and English; page and frame JavaScript exposed
+both. Native subresources and worker language APIs disclosed only the
+primary language (and base tag in HTTP), consistent with
+[WebKit's language privacy behavior](https://bugs.webkit.org/show_bug.cgi?id=247308).
+Switching to pl-PL demonstrated that both content and network process
+restart were necessary to update the native request language. The app
+preserves saved tab navigation, scroll and snapshots and obtains a cookie
+archive before attempting the process restart. Physical tvOS behavior
+and cookie retention on language switching remain unverified. The iPad
+NaturalLanguage fixture retained Ukrainian and English suggestions and
+rejected both confidently identified unwanted-language phrases.
+
+Release configuration beta 2.22.13 (3060) built with the tvOS 27.2 SDK,
+verified the scene manifest, and signed successfully with the existing
+beta profile, certificate and embedded VLC identity. The user reclaimed
+the Apple TV after 3056. On a subsequent explicit request, installed 3060
+in place without launching. The device query confirmed version 2.22.13
+(3060) and the exact beta process lookup returned PID 0.

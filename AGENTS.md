@@ -74,6 +74,7 @@ The knowledge graph under `graphify-out/` is optional. Prefer `rg` and targeted 
 
 ## Data protection and public documentation
 
+- When updating README screenshots, check the images linked in the README against the default branch or the user's chosen reference. Preserve the page, framing, dimensions, zoom, focus and file paths unless the user requests a change. Edit only outdated UI elements using real app captures. Verify the result against the original and keep unrelated assets intact.
 - Preserve browsing history and tab state across ordinary launches. Do not introduce automatic age-based history deletion; history is cleared only through an explicit user action.
 - Before changing database paths, fallback order, or retention, follow the device backup safeguards in the runbook. Without permission for physical TV work, do not bypass this requirement with assumptions about the live container; leave dependent migration work pending and explain the missing prerequisite.
 - Website state should persist through the website's storage mechanisms; do not turn individual dropdown selections or episode choices into app-specific backup features.

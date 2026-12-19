@@ -12,6 +12,7 @@
 		A10000000000000000000006 /* ProductionBridge.js in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* ProductionBridge.js */; };
 		A10000000000000000000007 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* AVFoundation.framework */; };
 		A10000000000000000000008 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* AVKit.framework */; };
+		A10000000000000000000009 /* NaturalLanguage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* NaturalLanguage.framework */; };
 
 		A10000000000000000000011 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		A10000000000000000000012 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
@@ -22,6 +23,7 @@
 		A10000000000000000000017 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000018 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		A10000000000000000000019 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+		A1000000000000000000001A /* NaturalLanguage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NaturalLanguage.framework; path = System/Library/Frameworks/NaturalLanguage.framework; sourceTree = SDKROOT; };
 
 		A10000000000000000000021 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -38,6 +40,7 @@
 				A10000000000000000000004 /* MobileVLCKit.xcframework in Frameworks */,
 				A10000000000000000000007 /* AVFoundation.framework in Frameworks */,
 				A10000000000000000000008 /* AVKit.framework in Frameworks */,
+				A10000000000000000000009 /* NaturalLanguage.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -67,6 +70,7 @@
 				A10000000000000000000013 /* UIKit.framework */,
 				A10000000000000000000018 /* AVFoundation.framework */,
 				A10000000000000000000019 /* AVKit.framework */,
+				A1000000000000000000001A /* NaturalLanguage.framework */,
 				A10000000000000000000032 /* Products */,
 			);
 			sourceTree = "<group>";

@@ -4,6 +4,7 @@
 #import "BrowserHistoryViewController.h"
 #import "BrowserHistoryStore.h"
 #import "BrowserPreferencesStore.h"
+#import "BrowserWebsiteLanguage.h"
 #import "BrowserProvisioningProfile.h"
 #import "BrowserTorrentKeepAlive.h"
 #import "BrowserTVAppearance.h"
@@ -1137,6 +1138,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 @property (nonatomic, strong) BrowserBadgeToggleControl *leadingToggleButton;
 @property (nonatomic, copy) BOOL (^rowEnabledProvider)(NSString *identifier);
 @property (nonatomic, copy) NSString * (^rowDetailProvider)(NSString *identifier);
+@property (nonatomic, copy) NSString *preferredRowIdentifier;
 @property (nonatomic) BOOL dismissBeforeRowAction;
 @property (nonatomic, copy) NSString *secondaryActionTitle;
 @property (nonatomic, copy) void (^secondaryAction)(void);
@@ -1290,6 +1292,29 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     return (NSInteger)self.rows.count;
 }
 
+- (NSIndexPath *)indexPathForPreferredFocusedViewInTableView:(UITableView *)tableView {
+    if (!self.preferredRowIdentifier) return nil;
+    NSUInteger index = [self.rows indexOfObjectPassingTest:^BOOL(NSDictionary *row, NSUInteger idx, BOOL *stop) {
+        return [row[@"id"] isEqualToString:self.preferredRowIdentifier];
+    }];
+    return index == NSNotFound ? nil : [NSIndexPath indexPathForRow:index inSection:0];
+}
+
+- (NSArray<id<UIFocusEnvironment>> *)preferredFocusEnvironments {
+    return self.preferredRowIdentifier && self.tableView ? @[self.tableView] : [super preferredFocusEnvironments];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    NSIndexPath *path = [self indexPathForPreferredFocusedViewInTableView:self.tableView];
+    if (path) {
+        [self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+        [self.tableView layoutIfNeeded];
+        [self setNeedsFocusUpdate];
+        [self updateFocusIfNeeded];
+    }
+}
+
 - (void)configureCell:(BrowserOptionsCell *)cell atIndexPath:(NSIndexPath *)indexPath {
     NSDictionary *source = self.rows[(NSUInteger)indexPath.row];
     BOOL showsToggle = self.rowEnabledProvider != nil && ![source[@"action"] isEqualToString:@"yes"];
@@ -1419,7 +1444,6 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     if (self) {
         _host = host;
         _preferencesStore = preferencesStore ?: [BrowserPreferencesStore new];
-        [_preferencesStore ensureUserAgentConsistency];
     }
     return self;
 }
@@ -1627,9 +1651,8 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     [self.host browserPresentViewController:alertController];
 }
 
-- (void)applyUserAgent:(NSString *)userAgent mobileMode:(BOOL)mobileMode {
-    self.preferencesStore.userAgent = userAgent;
-    self.preferencesStore.mobileModeEnabled = mobileMode;
+- (void)applyUserAgent:(NSString *)userAgent forURL:(NSURL *)URL {
+    [self.preferencesStore setUserAgent:userAgent forURL:URL];
     
     NSURLRequest *request = [[self.host browserWebView] request];
     if (request != nil && [self stringHasVisibleContent:request.URL.absoluteString]) {
@@ -1719,16 +1742,122 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     }];
 }
 
-- (BrowserAdvancedMenuItem *)userAgentModeMenuItem {
-    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Mobile User Agent"
-                                                               style:UIAlertActionStyleDefault
-                                                             handler:^{
-        BOOL mobileMode = !self.preferencesStore.mobileModeEnabled;
-        NSString *userAgent = mobileMode ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
-        [self applyUserAgent:userAgent mobileMode:mobileMode];
+- (BrowserAdvancedMenuItem *)switchUserAgentMenuItem {
+    NSURL *URL = self.host.browserWebView.request.URL;
+    NSString *site = [self.preferencesStore userAgentSiteForURL:URL];
+    NSArray<NSString *> *names = @[@"Safari (iPad)", @"Safari (macOS)", @"Firefox (macOS)", @"Chrome (macOS)"];
+    NSArray<NSString *> *shortNames = @[@"Safari (iPad)", @"Safari (Mac)", @"Firefox (Mac)", @"Chrome (Mac)"];
+    NSArray<NSString *> *agents = @[BrowserPreferencesStore.mobileUserAgent,
+                                   BrowserPreferencesStore.desktopUserAgent,
+                                   BrowserPreferencesStore.firefoxUserAgent,
+                                   BrowserPreferencesStore.chromeUserAgent];
+    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Switch User Agent"
+                                    style:UIAlertActionStyleDefault
+                                  handler:^{
+        NSString *current = [self.preferencesStore userAgentForURL:URL];
+        NSUInteger currentIndex = [agents indexOfObject:current];
+        NSString *currentName = currentIndex != NSNotFound ? names[currentIndex] : @"Custom";
+        UIAlertController *alert = [self browserAlertControllerWithTitle:@"Switch User Agent"
+                                                                 message:[NSString stringWithFormat:@"%@ · %@", site, currentName]];
+        for (NSUInteger index = 0; index < agents.count; index++) {
+            NSString *agent = agents[index];
+            BOOL selected = index == currentIndex;
+            NSString *title = selected ? [@"✓ " stringByAppendingString:names[index]] : names[index];
+            UIAlertAction *action = [self browserActionWithTitle:title
+                                                          style:UIAlertActionStyleDefault
+                                                        handler:^(__unused UIAlertAction *selected) {
+                if (![agent isEqualToString:current]) {
+                    [self applyUserAgent:agent forURL:URL];
+                }
+            }];
+            [alert addAction:action];
+            if (selected) alert.preferredAction = action;
+        }
+        [alert addAction:[self browserCancelAction]];
+        [self.host browserPresentViewController:alert];
     }];
-    item.toggleStateProvider = ^BOOL {
-        return self.preferencesStore.mobileModeEnabled;
+    item.enabled = site != nil;
+    item.tileTitleProvider = ^NSString *{
+        NSUInteger index = [agents indexOfObject:[self.preferencesStore userAgentForURL:URL]];
+        NSString *name = index != NSNotFound ? shortNames[index] : @"Custom";
+        return [NSString stringWithFormat:@"Switch User Agent\n%@", name];
+    };
+    return item;
+}
+
+- (void)applyWebsiteLanguage:(NSString *)language {
+    if ([self.preferencesStore.websiteLanguage isEqualToString:language]) return;
+    self.preferencesStore.websiteLanguage = language;
+    [self.host browserReloadForWebsiteLanguageChange];
+}
+
+- (void)presentCustomWebsiteLanguage {
+    UIAlertController *alert = [self browserAlertControllerWithTitle:@"Website Language"
+                                                             message:@"Enter a language tag, such as uk-UA or en-US."];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = self.preferencesStore.websiteLanguage;
+        field.placeholder = @"uk-UA";
+        field.keyboardType = UIKeyboardTypeURL;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    }];
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[self browserActionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSString *language = [BrowserPreferencesStore normalizedWebsiteLanguage:weakAlert.textFields.firstObject.text ?: @""];
+        if (language) [self applyWebsiteLanguage:language];
+        else {
+            UIAlertController *error = [self browserAlertControllerWithTitle:@"Invalid Language"
+                                                                     message:@"Use a language tag such as uk-UA or en-US."];
+            [error addAction:[self browserActionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+            [self.host browserPresentViewController:error];
+        }
+    }]];
+    [alert addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:alert];
+}
+
+- (void)presentWebsiteLanguageOptions {
+    NSString *current = self.preferencesStore.websiteLanguage;
+    NSMutableArray<NSDictionary<NSString *, NSString *> *> *rows = [NSMutableArray array];
+    NSString *systemTitle = current.length ? @"Apple TV Language" : @"✓ Apple TV Language";
+    [rows addObject:@{@"id":@"", @"title":systemTitle, @"action":@"yes", @"showsDetail":@"yes"}];
+    NSString *selected = current.length ? @"other" : @"";
+    for (NSArray<NSString *> *choice in BrowserWebsiteLanguageChoices()) {
+        NSString *language = choice[0];
+        BOOL active = [current isEqualToString:language];
+        if (active) selected = language;
+        NSString *title = active ? [@"✓ " stringByAppendingString:choice[1]] : choice[1];
+        [rows addObject:@{@"id":language, @"title":title, @"action":@"yes", @"showsDetail":@"yes"}];
+    }
+    NSString *other = [selected isEqualToString:@"other"] ? [NSString stringWithFormat:@"✓ Other (%@)", current] : @"Other…";
+    [rows addObject:@{@"id":@"other", @"title":other, @"action":@"yes"}];
+    __weak typeof(self) weakSelf = self;
+    BrowserOptionsViewController *settings = [[BrowserOptionsViewController alloc]
+        initWithEnabledProvider:^BOOL { return weakSelf.preferencesStore.strictWebsiteLanguageEnabled; }
+        toggleEnabled:^{ weakSelf.preferencesStore.strictWebsiteLanguageEnabled = !weakSelf.preferencesStore.strictWebsiteLanguageEnabled; }
+        activateRow:^(NSString *identifier) {
+            if ([identifier isEqualToString:@"other"]) [weakSelf presentCustomWebsiteLanguage];
+            else [weakSelf applyWebsiteLanguage:identifier];
+        }];
+    settings.toggleTitle = @"Strict Language";
+    settings.rows = rows;
+    settings.preferredRowIdentifier = selected;
+    settings.dismissBeforeRowAction = YES;
+    settings.rowDetailProvider = ^NSString *(NSString *identifier) {
+        return identifier.length ? identifier : weakSelf.preferencesStore.effectiveWebsiteLanguage;
+    };
+    [self.host browserPresentViewController:settings];
+}
+
+- (BrowserAdvancedMenuItem *)strictWebsiteLanguageMenuItem {
+    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Strict Language" style:UIAlertActionStyleDefault handler:^{
+        self.preferencesStore.strictWebsiteLanguageEnabled = !self.preferencesStore.strictWebsiteLanguageEnabled;
+    }];
+    item.toggleStateProvider = ^BOOL { return self.preferencesStore.strictWebsiteLanguageEnabled; };
+    item.longPressHandler = ^{ [self presentWebsiteLanguageOptions]; };
+    item.tileTitleProvider = ^NSString *{
+        NSString *language = self.preferencesStore.effectiveWebsiteLanguage;
+        return [NSString stringWithFormat:@"Strict Language\n%@", language.length ? language : @"System"];
     };
     return item;
 }
@@ -2042,7 +2171,8 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             [self tileItem:[self adBlockToggleMenuItem] title:@"Ad Block" symbol:@"hand.raised.fill"],
             [self tileItem:[self automaticWebVLCToggleMenuItem] title:@"VLC" symbol:@"play.rectangle.fill"],
             [self tileItem:[self torrentKeepAliveToggleMenuItem] title:@"Keep Alive" symbol:@"waveform"],
-            [self tileItem:[self userAgentModeMenuItem] title:@"Mobile Site" symbol:@"iphone"],
+            [self tileItem:[self switchUserAgentMenuItem] title:@"Switch User Agent" symbol:@"desktopcomputer"],
+            [self tileItem:[self strictWebsiteLanguageMenuItem] title:@"Strict Language" symbol:@"text.badge.checkmark"],
         ]],
         [BrowserAdvancedMenuSection sectionWithTitle:@"Tools"
                                                items:@[

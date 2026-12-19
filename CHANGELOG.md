@@ -2,6 +2,25 @@
 
 Published packages are available for [2.22.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.22.1), [2.21.9](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.9), [2.21.8](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.8), [2.21.6](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.6), [2.21.5](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.5), [2.21.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.4), [2.21.3](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.3), [2.21.2](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.2), [2.21.1](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.21.1) and [2.20.4](https://github.com/just-better-code/tvOSofaBrowse/releases/tag/v2.20.4); entries without a release link do not establish separately published releases or tags.
 
+## 2.22.13 - 2026-12-19
+
+### Changed
+
+- Refresh the in-app User Guide with current search, playback, tab and context controls ([User Guide](docs/USER_GUIDE.md)).
+
+### Added
+
+- Choose and remember iPad Safari or macOS Safari, Firefox and Chrome profiles per website from Settings, with the active User Agent visible in the menu ([Main menu](docs/USER_GUIDE.md#main-menu)).
+- Show Google suggestions as a vertical list under the native address and search keyboard ([Quick start](docs/USER_GUIDE.md#quick-start)).
+- Prefer the primary Apple TV language and English across websites, with an optional global override and Strict Language search filtering ([Main menu](docs/USER_GUIDE.md#main-menu)).
+
+### Fixed
+
+- Open addresses or search queries directly from the keyboard results, including queries containing spaces ([Quick start](docs/USER_GUIDE.md#quick-start)).
+- Focus the fully visible search row on New Tab and activate it with Center ([Tabs and New Tab](docs/USER_GUIDE.md#tabs-and-new-tab)).
+- Focus the imported torrent in the library and keep the playback volume valid while the VLC audio output is unavailable ([Torrents](docs/USER_GUIDE.md#torrents)).
+- Keep ad-block cosmetic styles out of standalone XML and SVG documents ([Main menu](docs/USER_GUIDE.md#main-menu)).
+
 ## 2.22.12 - 2026-12-19
 
 ### Changed

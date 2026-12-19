@@ -8,7 +8,7 @@
 - (instancetype)initWithPreferencesStore:(BrowserPreferencesStore *)preferencesStore;
 - (NSURLRequest *)homePageRequest;
 - (NSURLRequest *)requestForURLString:(NSString *)URLString;
-- (NSURLRequest *)requestForEnteredAddressString:(NSString *)addressString;
+- (NSURLRequest *)requestForAddressOrSearchString:(NSString *)input;
 - (NSURLRequest *)googleSearchRequestForQuery:(NSString *)query;
 - (NSURLRequest *)googleSearchRequestForFailedRequestURLString:(NSString *)requestURLString;
 - (void)updateTab:(BrowserTabViewModel *)tab

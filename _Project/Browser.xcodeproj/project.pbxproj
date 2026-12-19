@@ -34,6 +34,7 @@
 		A1B49A842D6D2000001D58A1 /* BrowserDOMInteractionService.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A832D6D2000001D58A1 /* BrowserDOMInteractionService.m */; };
 		ADBF00000000000000000006 /* BrowserAdBlockPolicy.m in Sources */ = {isa = PBXBuildFile; fileRef = ADBE00000000000000000006; };
 		A1B49A892D700000001D58A1 /* BrowserPreferencesStore.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */; };
+		A1B49A8A2D700000001D58A1 /* BrowserSiteDomain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A8B2D700000001D58A1 /* BrowserSiteDomain.swift */; };
 		A1B49A992D700000001D58A1 /* BrowserLiveDiagnostics.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */; };
 		A1B49A8C2D700010001D58A1 /* BrowserTabCoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A8B2D700010001D58A1 /* BrowserTabCoordinator.m */; };
 		A1B49A8F2D700020001D58A1 /* BrowserTabOverviewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B49A8E2D700020001D58A1 /* BrowserTabOverviewController.m */; };
@@ -53,6 +54,8 @@
 		C0D3A0010000000000000018 /* BrowserVLCPlayerViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D3A0010000000000000017 /* BrowserVLCPlayerViewController.m */; };
 		C0D3A0020000000000000001 /* BrowserVLCCompressor.m in Sources */ = {isa = PBXBuildFile; fileRef = C0D3A0020000000000000002 /* BrowserVLCCompressor.m */; };
 		D0A202600000000000000001 /* BrowserNativeStartPageView.m in Sources */ = {isa = PBXBuildFile; fileRef = D0A202600000000000000003 /* BrowserNativeStartPageView.m */; };
+		D0A202600000000000000005 /* BrowserAddressSearchViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = D0A202600000000000000007 /* BrowserAddressSearchViewController.m */; };
+		D0A202600000000000000009 /* NaturalLanguage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D0A20260000000000000000A /* NaturalLanguage.framework */; };
 		B002B8671BAE420500C744AF /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = B002B8661BAE420500C744AF /* main.m */; };
 		B002B86A1BAE420500C744AF /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = B002B8691BAE420500C744AF /* AppDelegate.m */; };
 		B002B86D1BAE420500C744AF /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = B002B86C1BAE420500C744AF /* ViewController.m */; };
@@ -129,6 +132,7 @@
 		ADBE00000000000000000007 /* BrowserAdBlockPolicy.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserAdBlockPolicy.h; sourceTree = "<group>"; };
 		A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserPreferencesStore.h; sourceTree = "<group>"; };
 		A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserPreferencesStore.m; sourceTree = "<group>"; };
+		A1B49A8B2D700000001D58A1 /* BrowserSiteDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserSiteDomain.swift; sourceTree = "<group>"; };
 		A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserLiveDiagnostics.h; sourceTree = "<group>"; };
 		A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserLiveDiagnostics.m; sourceTree = "<group>"; };
 		A1B49A8A2D700010001D58A1 /* BrowserTabCoordinator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserTabCoordinator.h; sourceTree = "<group>"; };
@@ -166,6 +170,10 @@
 		D0A202600000000000000002 /* BrowserNativeStartPageView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserNativeStartPageView.h; sourceTree = "<group>"; };
 		D0A202600000000000000003 /* BrowserNativeStartPageView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserNativeStartPageView.m; sourceTree = "<group>"; };
 		D0A202600000000000000004 /* BrowserTVAppearance.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserTVAppearance.h; sourceTree = "<group>"; };
+		D0A202600000000000000006 /* BrowserAddressSearchViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserAddressSearchViewController.h; sourceTree = "<group>"; };
+		D0A202600000000000000007 /* BrowserAddressSearchViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BrowserAddressSearchViewController.m; sourceTree = "<group>"; };
+		D0A202600000000000000008 /* BrowserWebsiteLanguage.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BrowserWebsiteLanguage.h; sourceTree = "<group>"; };
+		D0A20260000000000000000A /* NaturalLanguage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NaturalLanguage.framework; path = System/Library/Frameworks/NaturalLanguage.framework; sourceTree = SDKROOT; };
 		B002B8621BAE420500C744AF /* Browser.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Browser.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B002B8661BAE420500C744AF /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		B002B8681BAE420500C744AF /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
@@ -212,6 +220,7 @@
 				C0D3A0010000000000000010 /* TVVLCKit.xcframework in Frameworks */,
 				9675E1FF20857AEF00A4A84A /* UIKit.framework in Frameworks */,
 				9675E1FC20855F6500A4A84A /* Foundation.framework in Frameworks */,
+				D0A202600000000000000009 /* NaturalLanguage.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +252,7 @@
 				C0D3A0010000000000000012 /* TVVLCKit.xcframework */,
 				9675E1FE20857AEF00A4A84A /* UIKit.framework */,
 				9675E1FB20855F6500A4A84A /* Foundation.framework */,
+				D0A20260000000000000000A /* NaturalLanguage.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -295,6 +305,9 @@
 				A1B49A9D2D700070001D58A1 /* BrowserHistoryViewController.m */,
 				D0A202600000000000000002 /* BrowserNativeStartPageView.h */,
 				D0A202600000000000000003 /* BrowserNativeStartPageView.m */,
+				D0A202600000000000000006 /* BrowserAddressSearchViewController.h */,
+				D0A202600000000000000007 /* BrowserAddressSearchViewController.m */,
+				D0A202600000000000000008 /* BrowserWebsiteLanguage.h */,
 				D0A202600000000000000004 /* BrowserTVAppearance.h */,
 				F51920261011000000000007 /* BrowserPlaybackSeek.h */,
 				F51920261011000000000006 /* BrowserPlaybackSymbols.h */,
@@ -325,6 +338,7 @@
 				A1B49A872D700000001D58A1 /* BrowserPreferencesStore.h */,
 				705E1F00000000000000001F /* BrowserProvisioningProfile.h */,
 				A1B49A882D700000001D58A1 /* BrowserPreferencesStore.m */,
+				A1B49A8B2D700000001D58A1 /* BrowserSiteDomain.swift */,
 				A1B49A972D700000001D58A1 /* BrowserLiveDiagnostics.h */,
 				A1B49A982D700000001D58A1 /* BrowserLiveDiagnostics.m */,
 				A1B49A562D6828D4001D58A1 /* BrowserSessionStore.h */,
@@ -599,6 +613,7 @@
 				C0D3A0010000000000000018 /* BrowserVLCPlayerViewController.m in Sources */,
 				C0D3A0020000000000000001 /* BrowserVLCCompressor.m in Sources */,
 				D0A202600000000000000001 /* BrowserNativeStartPageView.m in Sources */,
+				D0A202600000000000000005 /* BrowserAddressSearchViewController.m in Sources */,
 				F51920261011000000000004 /* BrowserFullscreenMediaControlsController.m in Sources */,
 				F51920261118000000000003 /* BrowserPlaybackSession.m in Sources */,
 				F51920261118000000000006 /* BrowserPlaybackPanel.m in Sources */,
@@ -607,6 +622,7 @@
 				ADBF00000000000000000006 /* BrowserAdBlockPolicy.m in Sources */,
 				ADB500000000000000000003 /* BrowserAdBlockService.m in Sources */,
 				A1B49A892D700000001D58A1 /* BrowserPreferencesStore.m in Sources */,
+				A1B49A8A2D700000001D58A1 /* BrowserSiteDomain.swift in Sources */,
 				A1B49A992D700000001D58A1 /* BrowserLiveDiagnostics.m in Sources */,
 				A1B49A582D6828D4001D58A1 /* BrowserSessionStore.m in Sources */,
 				A1B49A682D6AD500001D58A1 /* UIApplication+BrowserSelectPressForwarding.m in Sources */,
@@ -637,7 +653,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.12;
+				MARKETING_VERSION = 2.22.13;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -698,7 +714,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = C0DE00000000000000000001 /* Signing.xcconfig */;
 			buildSettings = {
-				MARKETING_VERSION = 2.22.12;
+				MARKETING_VERSION = 2.22.13;
 				CURRENT_PROJECT_VERSION = 3024;
 				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
 				ALWAYS_SEARCH_USER_PATHS = NO;

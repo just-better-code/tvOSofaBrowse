@@ -30,6 +30,10 @@ Press Back/Menu and everything you need slides into view over the page — the a
 
 ![In-app guide to Siri Remote gestures and shortcuts](assets/readme/user-guide.png)
 
+Enter a web address or search for something to watch. Google suggestions appear as you type, using your preferred website language.
+
+![Native search keyboard with vertical Ukrainian Google suggestions](assets/readme/address-search.png)
+
 ### Read from the other side of the room
 
 ![Wikimedia Commons enlarged to 150% using the browser zoom controls](assets/readme/page-zoom.png)
@@ -184,5 +188,9 @@ Older changelog entries reconstruct development history; separately published re
 ## Credits
 
 Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to the maintainers and upstream contributors for sharing the browser this project started from.
+
+Special thanks to the [VideoLAN team](https://github.com/videolan/vlckit) for VLC and TVVLCKit, and to [Arvid Norberg and the libtorrent contributors](https://github.com/arvidn/libtorrent) for the torrent engine. Thanks also to the [libtorrent-Apple maintainers](https://github.com/danylokos/libtorrent-Apple) for making the library available on Apple platforms.
+
+Thank you to [Raymond Hill (gorhill) and the uBlock Origin contributors](https://github.com/gorhill/uBlock) for the ad-blocking engine, and to the [AdGuard team](https://github.com/AdguardTeam) and filter list maintainers for their work keeping the web cleaner.
 
 > The idea and vision are mine, and AI helped bring them to life through the technical implementation. If AI-assisted software isn’t for you, that’s perfectly fine.

@@ -4,6 +4,13 @@
 
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
 static NSString * const kMobileModeDefaultsKey = @"MobileMode";
+static NSString * const kUserAgentBySiteDefaultsKey = @"UserAgentBySite";
+static NSString * const kWebsiteLanguageDefaultsKey = @"WebsiteLanguage";
+static NSString * const kStrictWebsiteLanguageDefaultsKey = @"StrictWebsiteLanguage";
+
+@interface BrowserSiteDomain : NSObject
++ (NSString *)registrableDomainForHost:(NSString *)host;
+@end
 static NSString * const kTextFontSizeDefaultsKey = @"TextFontSize";
 static NSString * const kPageZoomByHostDefaultsKey = @"PageZoomByHost";
 static NSString * const kAdBlockEnabledDefaultsKey = @"AdBlockEnabled";
@@ -25,11 +32,19 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 @implementation BrowserPreferencesStore
 
 + (NSString *)desktopUserAgent {
-    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+}
+
++ (NSString *)firefoxUserAgent {
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0";
+}
+
++ (NSString *)chromeUserAgent {
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 }
 
 + (NSString *)mobileUserAgent {
-    return @"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+    return @"Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 }
 
 + (BOOL)automaticWebVLCEnabled {
@@ -67,32 +82,82 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     return [NSUserDefaults standardUserDefaults];
 }
 
-- (void)ensureUserAgentConsistency {
-    if (self.userAgent.length > 0) {
-        return;
-    }
-    self.userAgent = self.mobileModeEnabled ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
+- (NSString *)userAgentSiteForURL:(NSURL *)URL {
+    NSString *host = [self pageZoomHostForURL:URL];
+    return host ? [BrowserSiteDomain registrableDomainForHost:host] : nil;
 }
 
-- (NSString *)userAgent {
-    NSString *userAgent = [[self defaults] stringForKey:kUserAgentDefaultsKey];
-    if (userAgent.length > 0) {
-        return userAgent;
-    }
-    return self.mobileModeEnabled ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
+- (NSString *)userAgentForURL:(NSURL *)URL {
+    NSString *site = [self userAgentSiteForURL:URL];
+    NSString *profile = site ? [[self defaults] dictionaryForKey:kUserAgentBySiteDefaultsKey][site] : nil;
+    if ([profile isEqual:@"ipad"]) return BrowserPreferencesStore.mobileUserAgent;
+    if ([profile isEqual:@"firefox"]) return BrowserPreferencesStore.firefoxUserAgent;
+    if ([profile isEqual:@"chrome"]) return BrowserPreferencesStore.chromeUserAgent;
+    return BrowserPreferencesStore.desktopUserAgent;
 }
 
-- (void)setUserAgent:(NSString *)userAgent {
-    [[self defaults] setObject:userAgent ?: @"" forKey:kUserAgentDefaultsKey];
+- (void)setUserAgent:(NSString *)userAgent forURL:(NSURL *)URL {
+    NSString *site = [self userAgentSiteForURL:URL];
+    if (!site) return;
+    NSMutableDictionary *values = [[[self defaults] dictionaryForKey:kUserAgentBySiteDefaultsKey] mutableCopy]
+        ?: [NSMutableDictionary dictionary];
+    if ([userAgent isEqualToString:BrowserPreferencesStore.mobileUserAgent]) values[site] = @"ipad";
+    else if ([userAgent isEqualToString:BrowserPreferencesStore.firefoxUserAgent]) values[site] = @"firefox";
+    else if ([userAgent isEqualToString:BrowserPreferencesStore.chromeUserAgent]) values[site] = @"chrome";
+    else [values removeObjectForKey:site];
+    [[self defaults] setObject:values forKey:kUserAgentBySiteDefaultsKey];
     [[self defaults] synchronize];
 }
 
-- (BOOL)mobileModeEnabled {
-    return [[self defaults] boolForKey:kMobileModeDefaultsKey];
+- (void)migrateLegacyUserAgentForURL:(NSURL *)URL {
+    NSString *legacy = [[self defaults] stringForKey:kUserAgentDefaultsKey];
+    BOOL mobile = [[self defaults] boolForKey:kMobileModeDefaultsKey];
+    if ((legacy.length || mobile) && [self userAgentSiteForURL:URL]) {
+        [self setUserAgent:mobile ? BrowserPreferencesStore.mobileUserAgent : legacy forURL:URL];
+    }
+    [[self defaults] removeObjectForKey:kUserAgentDefaultsKey];
+    [[self defaults] removeObjectForKey:kMobileModeDefaultsKey];
 }
 
-- (void)setMobileModeEnabled:(BOOL)mobileModeEnabled {
-    [[self defaults] setBool:mobileModeEnabled forKey:kMobileModeDefaultsKey];
++ (NSString *)normalizedWebsiteLanguage:(NSString *)language {
+    NSString *tag = [[language stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
+        stringByReplacingOccurrencesOfString:@"_" withString:@"-"];
+    if (!tag.length) return @"";
+    if (tag.length > 35 || [tag rangeOfString:@"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" options:NSRegularExpressionSearch].location == NSNotFound) return nil;
+    NSString *canonical = [[NSLocale canonicalLanguageIdentifierFromString:tag] stringByReplacingOccurrencesOfString:@"_" withString:@"-"];
+    NSString *primary = [canonical componentsSeparatedByString:@"-"].firstObject.lowercaseString;
+    if ([@[@"ru", @"rus"] containsObject:primary]) return nil;
+    return canonical;
+}
+
+- (NSString *)websiteLanguage {
+    NSString *stored = [[self defaults] stringForKey:kWebsiteLanguageDefaultsKey] ?: @"";
+    return [BrowserPreferencesStore normalizedWebsiteLanguage:stored] ?: @"";
+}
+
+- (void)setWebsiteLanguage:(NSString *)language {
+    NSString *tag = [BrowserPreferencesStore normalizedWebsiteLanguage:language];
+    if (!tag) return;
+    [[self defaults] setObject:tag forKey:kWebsiteLanguageDefaultsKey];
+    [[self defaults] synchronize];
+}
+
+- (NSString *)effectiveWebsiteLanguage {
+    if (self.websiteLanguage.length) return self.websiteLanguage;
+    for (NSString *preferred in NSLocale.preferredLanguages) {
+        NSString *language = [BrowserPreferencesStore normalizedWebsiteLanguage:preferred];
+        if (language.length) return language;
+    }
+    return @"en";
+}
+
+- (BOOL)strictWebsiteLanguageEnabled {
+    NSNumber *value = [[self defaults] objectForKey:kStrictWebsiteLanguageDefaultsKey];
+    return value == nil ? YES : value.boolValue;
+}
+
+- (void)setStrictWebsiteLanguageEnabled:(BOOL)enabled {
+    [[self defaults] setBool:enabled forKey:kStrictWebsiteLanguageDefaultsKey];
     [[self defaults] synchronize];
 }
 
@@ -199,6 +264,8 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 - (void)clearSitePreferencesForURL:(NSURL *)URL {
     NSString *host = URL ? [self pageZoomHostForURL:URL] : nil;
     if (URL && !host) return;
+    if (!URL) [[self defaults] removeObjectForKey:kUserAgentBySiteDefaultsKey];
+    else [self setUserAgent:BrowserPreferencesStore.desktopUserAgent forURL:URL];
     for (NSString *key in @[kPageZoomByHostDefaultsKey, @"PlayerVolumeByHost", kExitIframeFullscreenByHostDefaultsKey,
                              kWebQualityByHostDefaultsKey]) {
         if (!URL) { [[self defaults] removeObjectForKey:key]; continue; }

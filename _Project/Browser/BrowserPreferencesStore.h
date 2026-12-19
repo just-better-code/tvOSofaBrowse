@@ -11,6 +11,8 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 @interface BrowserPreferencesStore : NSObject
 
 + (NSString *)desktopUserAgent;
++ (NSString *)firefoxUserAgent;
++ (NSString *)chromeUserAgent;
 + (NSString *)mobileUserAgent;
 + (BOOL)debugEnabled;
 + (BOOL)automaticWebVLCEnabled;
@@ -18,8 +20,15 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 + (BOOL)nightModeEnabled;
 + (void)setNightModeEnabled:(BOOL)enabled;
 
-@property (nonatomic, copy) NSString *userAgent;
-@property (nonatomic) BOOL mobileModeEnabled;
+- (NSString *)userAgentForURL:(nullable NSURL *)URL;
+- (void)setUserAgent:(NSString *)userAgent forURL:(NSURL *)URL;
+- (nullable NSString *)userAgentSiteForURL:(nullable NSURL *)URL;
+- (void)migrateLegacyUserAgentForURL:(nullable NSURL *)URL;
+// Empty means follow the system language. Otherwise use a single BCP 47 tag.
+@property (nonatomic, copy) NSString *websiteLanguage;
+@property (nonatomic, readonly) NSString *effectiveWebsiteLanguage;
+@property (nonatomic) BOOL strictWebsiteLanguageEnabled;
++ (nullable NSString *)normalizedWebsiteLanguage:(NSString *)language;
 @property (nonatomic) NSUInteger textFontSize;
 // Page zoom belongs to the top-level HTTP(S) host, shared across its tabs.
 - (NSUInteger)pageZoomPercentForURL:(nullable NSURL *)URL;
@@ -40,7 +49,6 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 @property (nonatomic) BOOL debugEnabled;
 @property (nonatomic, copy) NSString *homePageURLString;
 
-- (void)ensureUserAgentConsistency;
 
 @end
 

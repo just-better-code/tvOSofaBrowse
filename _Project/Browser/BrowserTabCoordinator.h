@@ -53,6 +53,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)returnToPreviousTabFromNewTab;
 - (void)closeTabAtIndex:(NSInteger)tabIndex;
 - (void)recreateActiveWebViewPreservingCurrentURL;
+- (void)reloadForWebsiteLanguageChange;
 - (void)setAdBlockEnabledForAllWebViews:(BOOL)enabled;
 - (void)captureSnapshotForCurrentTab;
 - (void)clearSitePreviewsAndSettingsForURL:(nullable NSURL *)URL;
