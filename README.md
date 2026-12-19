@@ -36,7 +36,7 @@ Enter a web address or search for something to watch. Google suggestions appear 
 
 ### Read from the other side of the room
 
-![A cropped view of Wikimedia Commons enlarged to 150%](assets/readme/page-zoom.png)
+![Wikimedia Commons enlarged to 150% using the browser zoom controls](assets/readme/page-zoom.png)
 
 Tiny text on a big screen? Zoom in. Scale the whole page from 50% to 200% in 10% steps. Every site remembers its own zoom level, so once you find a comfortable size, you can get straight back to reading when you visit again.
 
