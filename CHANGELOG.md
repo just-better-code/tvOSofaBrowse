@@ -4,6 +4,10 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ## 2.22.13 - 2026-12-19
 
+### Changed
+
+- Refresh the in-app User Guide with current search, playback, tab and context controls ([User Guide](docs/USER_GUIDE.md)).
+
 ### Added
 
 - Choose and remember iPad Safari or macOS Safari, Firefox and Chrome profiles per website from Settings, with the active User Agent visible in the menu ([Main menu](docs/USER_GUIDE.md#main-menu)).

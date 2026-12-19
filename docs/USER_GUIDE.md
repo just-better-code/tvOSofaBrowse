@@ -7,9 +7,10 @@ Controls for the current development version. Installed packages may differ; che
 Use a Siri Remote with a touch surface or touch-enabled clickpad. A button-only remote cannot move the browser pointer.
 
 1. Open the browser. On New Tab, Center opens the selected search row. You can also choose a Favorite or history entry, or press Back/Menu to open the main menu.
-2. The domain/address button receives initial menu focus. Press Center to enter an address or search query.
+2. On New Tab or from the main menu, enter an address or search query and select a result.
 3. Slide on the touchpad to move the pointer and press Center to click a page control.
-4. Press Up/Down to scroll. Hold a direction for continuous, smoothly accelerating scrolling. Touchpad movement controls the pointer; swiping does not scroll the page.
+4. Press Up/Down to scroll. Hold a direction for continuous, smoothly accelerating scrolling.
+5. Find a video and press Play. With VLC enabled (the default), supported streams open in the shared fullscreen player. Press Left/Right to seek while the controls are hidden, or Center to show them.
 
 On tvOS 14 and later, the search screen shows a vertical list below the keyboard. Enter an address or a search query and select the first row to open it, or choose a Google suggestion. A complete HTTP(S) address, domain, IP address or localhost opens directly; ordinary text searches Google. Google suggestions use the current website language preference and appear as you type search terms. The list still offers the typed input when suggestions are unavailable. On older tvOS versions, use Done in the system keyboard or Go in the address dialog.
 
@@ -29,13 +30,17 @@ The app no longer embeds a dynamic Top Shelf extension. If an update from an old
 | --- | --- |
 | Move the pointer | Slide on the touchpad |
 | Click a link or button | Center |
+| Drag a website control | Hold Center and move the pointer |
+| Open item options in app menus | Hold Center where options are available |
 | Scroll a page | Up/Down; hold to accelerate; move the pointer beyond the top/bottom edge outside fullscreen |
 | Navigate tab history | Left/Right outside fullscreen, or Back/Forward in the six-button row below the address |
 | Open the tab overview | Menu → Tabs |
 | Close the focused overview tab | Double Up or Play/Pause |
-| Toggle the magnifier on a website | Hold Center |
+| Magnify the area around the pointer for precise clicks | Hold Center on a website |
 | Open the menu or return from an overlay | Back/Menu, depending on context |
 | Play/pause supported video | Play/Pause |
+| Seek with the playback panel hidden | Left/Right for 10 seconds; hold to repeat faster |
+| Show the playback panel | Center |
 
 On app-owned pages, arrows move selection and Center activates the focused item. Hold Center for its context actions; Play/Pause performs the page's shortcut. On websites, Up/Down keep the pointer visible while scrolling a frame or nested scrollable control. When Up/Down scroll the main page, the pointer hides and subsequent presses continue scrolling that page. The pointer also hides on inactivity; a new touchpad movement brings it back.
 
@@ -82,7 +87,7 @@ Press Center on **Ad Block** to switch protection on or off. Hold Center to open
 
 While Ad Block is preparing and the website has not painted yet, the graphite loading screen shows a centered shield, **Preparing filters…**, and a spinner. The corner badge is reserved for **Not ready** and **Reload pending** when Ad Block is enabled for the site.
 
-The current uBlock adaptation scope is finalized in 2.21.0. It combines the pinned uBO engines and page adapters with native WebKit filtering; the coverage boundaries below remain explicit.
+Ad Block combines the pinned uBlock Origin engines and page adapters with native WebKit filtering.
 
 Ad Block also compiles the full upstream static and dynamic network matching engines on a background worker and retains their compiled cache. The core uses upstream strict-document precedence and hostname validation for main-page navigation, and shows a native Page Blocked by Ad Block dialog with the matching static filter or dynamic rule when it stops that navigation. Long rules are shortened for TV readability; this explanation does not identify the original filter-list source or line. Generic path-only rules do not strict-block an entire website. The dialog does not grant a temporary bypass; change Ad Block in the menu when needed. Main-page decisions use the destination site exception. The core also decides iframe navigation and page fetch/asynchronous XHR requests, including requests from frames. Allowed requests use native WebKit networking; blocked fetch requests reject with a network error, and blocked XHR requests finish with error/loadend and no successful response. Abort, timeout and reopening XHR cancel pending decisions. A bounded asynchronous reply bridge avoids waiting on the page thread. Other resource paths retain the WebKit backend. Coverage and Diagnostics reports core availability and filter count. Synchronous XHR retains the native backend without waiting for the reply bridge. Classic and module dedicated workers created from JavaScript Blob URLs in the same realm can relay fetch and asynchronous XHR decisions through private MessageChannels, including nested Blob workers when the runtime supports them. Classic workers install the adapter before importScripts; module workers evaluate a synchronous setup dependency before the original module graph. Original strict-mode directives, module scope and ordinary messages are preserved. The site policy must permit the additional Blob script loads. Worker location and module import.meta.url use generated Blob URLs. A page entering history caching suspends pending decisions and resumes them on return; leaving without caching or closing a worker releases its bridges. HTTP entry workers, SharedWorker, service workers and Blob URLs created in another realm retain native behavior. Module imports themselves retain native resource filtering. Pinned legacy `+js` resources and aliases include anti-adblock stubs such as `nofab` and advertisement API surrogates such as `google-ima`. Trusted resources remain restricted to the official bundled list. Entity scopes such as `example.*` use the pinned Public Suffix List, including private suffixes and exceptions. Extended rules can also match hostname regexes and URL paths; scriptlets can target descendant frames through ancestor scopes (`>>`). Matching exclusions retain priority. Upstream `$removeparam` rules also prune GET/HEAD fetch query parameters in pages and supported workers, honoring rule exceptions and preserving the resource origin/path/fragment and Request options. POST, XHR and other native paths do not receive query changes through this adapter. Third-party Requests offers Block (Strict), Allow (Soft), Use Filters (Default, uBlock noop) and Inherit for the current site and its subdomains. Inherit removes its explicit override; the closest parent override applies, otherwise static filtering applies. Use Filters skips dynamic third-party blocking and uses static filters. Allow appends an exception to every native filter chunk; Block appends blocking after static exceptions. First-party filtering remains active. Use Filters is the normal filtering mode; Block stops all third-party requests, while Allow permits them. Inherit may inherit any parent mode, including Block. When no parent override exists, the menu marks the effective Use Filters (Default) mode. The saved mode appears in the settings row and the selected action is marked. Preparing appears until the native rules are ready; the prior rules remain active during preparation. Policy changes reuse converted source lists and rebuild or reuse the corresponding cached native variant, then reload the page when ready. Destination/type-specific dynamic controls, broader worker delivery, general redirects and response-filter adapters remain pending. Coverage also reports bridge and page-adapter availability, decisions, applied blocks, fail-open fallbacks, and ready/bypassed/unready worker counts. A matcher result does not prove that every WebKit resource used that decision. The Third-party Requests controls use corresponding native variants. Arbitrary dynamic URL/destination rules outside these controls can still disagree with native rules; their broader backend reconciliation remains pending.
 
@@ -90,11 +95,11 @@ After a new **Rebuild Filters**, Coverage shows **List conversion**, **WebKit co
 
 Remaining pointer alignment and website layout issues are tracked in the local roadmap.
 
-**Settings → VLC** turns automatic web capture on or off in both stable and beta. The magnifier remains available by holding Center outside player controls. It turns off after **30 seconds without cursor activity**. Moving the cursor does not re-enable it; toggle it manually. Cursor movement is half as sensitive in magnifier mode for precise targeting.
+**Settings → VLC** turns automatic web capture on or off in both stable and beta. Hold Center on a website to toggle the **magnifier**, which enlarges the area around the pointer and halves cursor sensitivity for precise targeting of small controls. Hold Center again to close it. The lens also closes after **30 seconds without cursor activity**.
 
 ## Tabs and New Tab
 
-- Open the overview with **Tabs** or Double Left.
+- Open the overview with **Menu → Tabs**.
 - Select a tab card and press Center to open it.
 - The round **+** button opens New Tab; an empty New Tab does not occupy a saved tab slot.
 - Play/Pause closes the focused ordinary tab in the overview.
@@ -143,7 +148,7 @@ On New Tab, select a Favorite and press Play/Pause for editing and deletion opti
 - Use Center on the player's own controls under the pointer.
 - Use Play/Pause to pause or resume supported video.
 - Use Left/Right in fullscreen to seek supported video by **10 seconds** while the playback panel is hidden.
-- A website's fullscreen button can expand its player with a dimmed background while retaining the cursor, Play/Pause and Back.
+- A website’s fullscreen button can expand its player. Supported embedded videos use the native fullscreen controls; other website fullscreen content keeps its own controls.
 - Use Back/Menu to leave a supported fullscreen mode.
 
 The browser forwards clicks into supported iframe players, including cross-origin frames inside web components. Point at the player's Play, episode selector or fullscreen button and press Center. Whenever the app's own playback panel appears, focus starts on Play/Pause once it is available.
@@ -179,7 +184,7 @@ Expanded fullscreen iframe players also show a native bottom panel styled like t
 
 Outside automatic web capture, the endpoint buttons combine track and position actions. At the left end, Previous opens the previous media when the current position is within the first five seconds (inclusive); later it returns to the beginning. At the right end, Next first seeks two seconds before the known duration and immediately requests the next media. An unavailable seek or track action is skipped independently. For a single direct web video in VLC, the right endpoint only seeks near the end.
 
-The transport row contains Previous/Beginning, Back 10%, Back 10 seconds, Play/Pause, Forward 10 seconds, and End/Next. Both players share classic vector transport icons with consistent triangle heights and bar thickness. Play/Pause uses a leading bar and right-facing triangle in both playback states. There is no Close button; use Back/Menu to exit. One filled triangle seeks ten seconds; two filled triangles seek 10% of the full video duration, pointing in the seek direction. Percentage buttons are dimmed when duration is unknown. Short Center presses seek by the indicated interval. Holding Center starts repeated jumps after 0.6 seconds. The step stays ten seconds or 10%; over the next five seconds the repeat interval decreases linearly from 0.8 to 0.3 seconds. Release stops repetition and resets acceleration.
+The transport row contains Previous/Beginning, Back 10%, Back 10 seconds, Play/Pause, Forward 10 seconds, Forward 10%, and End/Next. Both players share classic vector transport icons with consistent triangle heights and bar thickness. Play/Pause uses a leading bar and right-facing triangle in both playback states. There is no Close button; use Back/Menu to exit. One filled triangle seeks ten seconds; two filled triangles seek 10% of the full video duration, pointing in the seek direction. Percentage buttons are dimmed when duration is unknown. Short Center presses seek by the indicated interval. Holding Center starts repeated jumps after 0.6 seconds. The step stays ten seconds or 10%; over the next five seconds the repeat interval decreases linearly from 0.8 to 0.3 seconds. Release stops repetition and resets acceleration.
 
 Commands use the site's Media Session handlers when registered, or the embedded HTML video for playback and seeking. Previous and Next remain active and attempt the system Now Playing Previous Track or Next Track command, allowing WebKit to route it to the active media session. If the system command API is unavailable, the browser tries registered Media Session handlers on the embedding page and in the fullscreen iframe chain. It does not send synthetic media keyboard events. A successful command submission alone does not confirm that the website switched episodes. Unsupported playback or seek actions are dimmed.
 
@@ -226,7 +231,7 @@ The browser automatically saves history, Favorites and tab sessions in a local d
 - The backup includes visits, Favorites and tab navigation.
 - Cookies, localStorage and player data are not included.
 - Explicit history deletion updates the backup so deleted entries should not return during recovery.
-- The copy is stored in application preferences. iCloud was rejected; Firefox Account synchronization is planned but unavailable.
+- The copy is stored in application preferences on the Apple TV.
 - Removing the application also removes the local copy.
 - The main database and website data store use Caches. The system can clear these files; the database backup protects history, not website data.
 - If a compressed snapshot exceeds the available preferences budget, a new backup is not written. History is not automatically trimmed to make it fit.

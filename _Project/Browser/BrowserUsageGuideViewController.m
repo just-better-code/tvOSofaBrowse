@@ -114,7 +114,7 @@
     UILabel *eyebrow = [self labelWithText:@"THE REMOTE" size:20.0 weight:UIFontWeightBold
                                     color:[UIColor colorWithRed:0.54 green:0.70 blue:1.0 alpha:1.0]];
     [panel addSubview:eyebrow];
-    UILabel *headline = [self labelWithText:@"One touchpad.\nEverywhere." size:36.0 weight:UIFontWeightBold
+    UILabel *headline = [self labelWithText:@"One remote.\nEverywhere." size:36.0 weight:UIFontWeightBold
                                      color:UIColor.whiteColor];
     [panel addSubview:headline];
 
@@ -142,7 +142,7 @@
     [remote addSubview:back];
     [remote addSubview:play];
 
-    UILabel *footnote = [self labelWithText:@"Back: menu or return\nPlay/Pause: video · New Tab options"
+    UILabel *footnote = [self labelWithText:@"Back: menu or return\nPlay/Pause: video or shortcut"
                                       size:21.0 weight:UIFontWeightMedium
                                      color:[UIColor colorWithWhite:1.0 alpha:0.62]];
     footnote.textAlignment = NSTextAlignmentCenter;
@@ -201,7 +201,7 @@
     UILabel *title = [self labelWithText:@"Make yourself at home." size:66.0 weight:UIFontWeightBold
                                   color:UIColor.whiteColor];
     [content addSubview:title];
-    UILabel *subtitle = [self labelWithText:@"The few gestures you need to browse from the sofa."
+    UILabel *subtitle = [self labelWithText:@"With VLC enabled, press Play to open supported web videos fullscreen."
                                      size:29.0 weight:UIFontWeightRegular
                                     color:[UIColor colorWithWhite:1.0 alpha:0.64]];
     [content addSubview:subtitle];
@@ -210,12 +210,12 @@
     [content addSubview:remotePanel];
 
     NSArray<NSDictionary<NSString *, NSString *> *> *tips = @[
-        @{@"symbol": @"cursorarrow.motionlines", @"title": @"Point & click", @"gesture": @"Touchpad · Center", @"detail": @"Slide to move the pointer. Press Center to click."},
-        @{@"symbol": @"arrow.up.and.down", @"title": @"Scroll", @"gesture": @"Up / Down", @"detail": @"Tap for a step. Hold to glide faster."},
-        @{@"symbol": @"arrow.left.arrow.right", @"title": @"History & video", @"gesture": @"Left / Right", @"detail": @"Go back or forward. In fullscreen, seek by 10 seconds."},
-        @{@"symbol": @"square.on.square", @"title": @"Your tabs", @"gesture": @"Menu → Tabs", @"detail": @"Choose a tab or +. Double Up closes the focused card."},
-        @{@"symbol": @"slider.horizontal.3", @"title": @"Quick menu", @"gesture": @"Back", @"detail": @"Open the menu with the domain focused. Back closes it."},
-        @{@"symbol": @"magnifyingglass.circle", @"title": @"Magnifier", @"gesture": @"Hold Center", @"detail": @"Toggle the lens. It turns off after 30 seconds idle."},
+        @{@"symbol": @"cursorarrow.motionlines", @"title": @"Point & click", @"gesture": @"Touchpad · Center", @"detail": @"Slide to move the pointer. Use arrows in menus."},
+        @{@"symbol": @"arrow.up.and.down", @"title": @"Browse", @"gesture": @"Arrow buttons", @"detail": @"Up/Down scroll faster when held. Left/Right go back or forward."},
+        @{@"symbol": @"magnifyingglass", @"title": @"Find a video", @"gesture": @"Back · Center", @"detail": @"Type an address or search, then select a result."},
+        @{@"symbol": @"play.rectangle.fill", @"title": @"Watch & seek", @"gesture": @"Left/Right · Center", @"detail": @"Hidden panel: seek 10s; hold to repeat. Center shows controls."},
+        @{@"symbol": @"square.on.square", @"title": @"Your tabs", @"gesture": @"Menu → Tabs", @"detail": @"Center opens. Play/Pause or Double Up closes the focused tab."},
+        @{@"symbol": @"magnifyingglass.circle", @"title": @"Magnifier & options", @"gesture": @"Hold Center", @"detail": @"Magnify for precise clicks. In menus, open options."},
     ];
     NSArray<UIColor *> *colors = @[
         [UIColor colorWithRed:0.52 green:0.71 blue:1.0 alpha:1.0],
