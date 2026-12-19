@@ -1,6 +1,7 @@
 #import "BrowserNavigationService.h"
 
 #import "BrowserPreferencesStore.h"
+#import "BrowserWebsiteLanguage.h"
 #import "BrowserTabViewModel.h"
 #import "BrowserHistoryStore.h"
 
@@ -33,26 +34,36 @@
     return [self requestForURLString:homePageURLString];
 }
 
-- (NSURLRequest *)requestForEnteredAddressString:(NSString *)addressString {
-    NSString *trimmedAddress = [self trimmedString:addressString];
-    if (trimmedAddress.length == 0) {
-        return nil;
+- (NSURLRequest *)requestForAddressOrSearchString:(NSString *)input {
+    NSString *text = [self trimmedString:input];
+    if (!text.length) return nil;
+    NSString *lowercase = text.lowercaseString;
+    BOOL explicitWebURL = [lowercase hasPrefix:@"http://"] || [lowercase hasPrefix:@"https://"];
+    if (explicitWebURL || [text rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location == NSNotFound) {
+        NSURLComponents *components = [NSURLComponents componentsWithString:explicitWebURL ? text : [@"http://" stringByAppendingString:text]];
+        NSString *host = components.host;
+        BOOL hasAddressHost = host.length && (explicitWebURL || [host containsString:@"."] ||
+            [host containsString:@":"] || [host.lowercaseString isEqualToString:@"localhost"] || components.port != nil);
+        if (hasAddressHost && components.URL) return [self requestForURLString:components.URL.absoluteString];
     }
-    
-    if (![trimmedAddress hasPrefix:@"http://"] && ![trimmedAddress hasPrefix:@"https://"]) {
-        trimmedAddress = [@"http://" stringByAppendingString:trimmedAddress];
-    }
-    return [self requestForURLString:trimmedAddress];
+    return [self googleSearchRequestForQuery:text];
 }
 
 - (NSURLRequest *)googleSearchRequestForQuery:(NSString *)query {
-    NSString *sanitizedQuery = [self sanitizedSearchQuery:query];
-    if (sanitizedQuery.length == 0) {
-        return nil;
-    }
-    
-    NSString *searchURLString = [NSString stringWithFormat:@"https://www.google.com/search?q=%@", sanitizedQuery];
-    return [self requestForURLString:searchURLString];
+    NSString *text = [self trimmedString:query];
+    if (text.length == 0) return nil;
+    NSURLComponents *components = [NSURLComponents componentsWithString:@"https://www.google.com/search"];
+    NSString *language = BrowserGoogleLanguage(self.preferencesStore.effectiveWebsiteLanguage);
+    NSMutableArray *items = [NSMutableArray arrayWithObject:[NSURLQueryItem queryItemWithName:@"q" value:text]];
+    if (language.length) [items addObject:[NSURLQueryItem queryItemWithName:@"hl" value:language]];
+    // Google can restrict ordinary search results to the two preferred languages.
+    // Use known result-filter tags; unknown custom codes still get hl and HTTP preferences.
+    NSString *filter = BrowserGoogleLanguageFilter(language);
+    if (self.preferencesStore.strictWebsiteLanguageEnabled && filter.length)
+        [items addObject:[NSURLQueryItem queryItemWithName:@"lr" value:filter]];
+    components.queryItems = items;
+    components.percentEncodedQuery = [components.percentEncodedQuery stringByReplacingOccurrencesOfString:@"+" withString:@"%2B"];
+    return [self requestForURLString:components.URL.absoluteString];
 }
 
 - (NSURLRequest *)googleSearchRequestForFailedRequestURLString:(NSString *)requestURLString {
@@ -102,6 +113,8 @@
     if (userAgent.length > 0) {
         [request setValue:userAgent forHTTPHeaderField:@"User-Agent"];
     }
+    NSString *language = self.preferencesStore.effectiveWebsiteLanguage;
+    [request setValue:BrowserWebsiteAcceptLanguage(language) forHTTPHeaderField:@"Accept-Language"];
     return request;
 }
 
@@ -110,21 +123,6 @@
         return @"";
     }
     return [string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-}
-
-- (NSString *)sanitizedSearchQuery:(NSString *)query {
-    NSString *trimmedQuery = [self trimmedString:query];
-    if (trimmedQuery.length == 0) {
-        return @"";
-    }
-    
-    NSString *searchQuery = [trimmedQuery stringByReplacingOccurrencesOfString:@" " withString:@"+"];
-    searchQuery = [searchQuery stringByReplacingOccurrencesOfString:@"." withString:@"+"];
-    while ([searchQuery containsString:@"++"]) {
-        searchQuery = [searchQuery stringByReplacingOccurrencesOfString:@"++" withString:@"+"];
-    }
-    
-    return [searchQuery stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLQueryAllowedCharacterSet]];
 }
 
 - (void)persistHistoryItemWithURLString:(NSString *)URLString title:(NSString *)title {

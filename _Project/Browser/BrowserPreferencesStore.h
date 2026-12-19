@@ -24,6 +24,11 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 - (void)setUserAgent:(NSString *)userAgent forURL:(NSURL *)URL;
 - (nullable NSString *)userAgentSiteForURL:(nullable NSURL *)URL;
 - (void)migrateLegacyUserAgentForURL:(nullable NSURL *)URL;
+// Empty means follow the system language. Otherwise use a single BCP 47 tag.
+@property (nonatomic, copy) NSString *websiteLanguage;
+@property (nonatomic, readonly) NSString *effectiveWebsiteLanguage;
+@property (nonatomic) BOOL strictWebsiteLanguageEnabled;
++ (nullable NSString *)normalizedWebsiteLanguage:(NSString *)language;
 @property (nonatomic) NSUInteger textFontSize;
 // Page zoom belongs to the top-level HTTP(S) host, shared across its tabs.
 - (NSUInteger)pageZoomPercentForURL:(nullable NSURL *)URL;

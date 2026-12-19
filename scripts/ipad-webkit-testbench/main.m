@@ -4,6 +4,7 @@
 #import <AVKit/AVKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import <math.h>
+#import "../../_Project/Browser/BrowserWebsiteLanguage.h"
 
 // Pinned MobileVLCKit 3.7.3 bridge to the libVLC 3 playback clock.
 @interface VLCMediaPlayer (LabLibVLC)
@@ -44,6 +45,8 @@ static NSURL *LabHTTPURL(NSString *text) {
 @property (nonatomic, strong) UISegmentedControl *mode;
 @property (nonatomic, strong) UILabel *status;
 @property (nonatomic, strong) WKWebView *webView;
+@property (nonatomic, copy) NSString *websiteLanguage;
+@property (nonatomic, strong) WKWebView *languageProbeView;
 @property (nonatomic, strong) UILabel *playerView;
 @property (nonatomic, strong) UIButton *closeButton;
 @property (nonatomic, strong) VLCMediaPlayer *player;
@@ -90,11 +93,30 @@ static NSURL *LabHTTPURL(NSString *text) {
     if (URLArgument != NSNotFound && URLArgument + 1 < arguments.count)
         defaultURL = arguments[URLArgument + 1];
 
+    NSUInteger languageArgument = [arguments indexOfObject:@"--language"];
+    if (languageArgument != NSNotFound && languageArgument + 1 < arguments.count) {
+        self.websiteLanguage = arguments[languageArgument + 1];
+        BOOL native = BrowserSetWebKitPreferredLanguage(self.websiteLanguage);
+        NSLog(@"Website language override: %@, native API %@", self.websiteLanguage, native ? @"available" : @"unavailable");
+        if ([arguments containsObject:@"--verify-language"]) {
+            NSArray *phrases = @[@"аватар семь убежищ", @"аватар легенда об аанге", @"аварійні відключення харків", @"аватар", @"big buck bunny"];
+            NSMutableDictionary *result = [NSMutableDictionary dictionary];
+            for (NSString *phrase in phrases) result[phrase] = @(BrowserSuggestionMatchesPreferredLanguages(phrase, self.websiteLanguage));
+            NSDictionary *details = @{@"nativeAPI":@(native), @"languages":BrowserPreferredWebsiteLanguages(self.websiteLanguage), @"suggestions":result};
+            NSData *data = [NSJSONSerialization dataWithJSONObject:details options:0 error:nil];
+            NSURL *directory = [NSFileManager.defaultManager URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
+            [data writeToURL:[directory URLByAppendingPathComponent:@"language-result.json"] atomically:YES];
+        }
+    }
+
     WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
     configuration.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
+    if (self.websiteLanguage.length) BrowserRestartWebKitLanguageProcesses(configuration.processPool, configuration.websiteDataStore);
     configuration.allowsInlineMediaPlayback = YES;
     configuration.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
     configuration.preferences.elementFullscreenEnabled = YES;
+    NSString *languageScript = BrowserWebsiteLanguageScript(self.websiteLanguage);
+    if (languageScript.length) [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:languageScript injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
     NSURL *bridgeURL = [NSBundle.mainBundle URLForResource:@"ProductionBridge" withExtension:@"js"];
     NSString *bridge = bridgeURL ? [NSString stringWithContentsOfURL:bridgeURL encoding:NSUTF8StringEncoding error:NULL] : nil;
     self.bridgeToken = NSUUID.UUID.UUIDString;
@@ -110,6 +132,9 @@ static NSURL *LabHTTPURL(NSString *text) {
         [content addUserScript:[[WKUserScript alloc] initWithSource:bridge injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
     }
     self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    NSUInteger userAgentArgument = [arguments indexOfObject:@"--user-agent"];
+    if (userAgentArgument != NSNotFound && userAgentArgument + 1 < arguments.count)
+        self.webView.customUserAgent = arguments[userAgentArgument + 1];
     self.webView.navigationDelegate = self;
     if (@available(iOS 16.4, *)) self.webView.inspectable = YES;
 
@@ -199,6 +224,23 @@ static NSURL *LabHTTPURL(NSString *text) {
         });
     }
     if (bridge) [self openAddress];
+    NSUInteger switchArgument = [arguments indexOfObject:@"--switch-language"];
+    if (switchArgument != NSNotFound && switchArgument + 1 < arguments.count) {
+        NSString *nextLanguage = arguments[switchArgument + 1];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            BrowserSetWebKitPreferredLanguage(nextLanguage);
+            BrowserRestartWebKitLanguageProcesses(self.webView.configuration.processPool, self.webView.configuration.websiteDataStore);
+            WKWebViewConfiguration *next = [WKWebViewConfiguration new];
+            next.websiteDataStore = self.webView.configuration.websiteDataStore;
+            NSString *script = BrowserWebsiteLanguageScript(nextLanguage);
+            [next.userContentController addUserScript:[[WKUserScript alloc] initWithSource:script injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO]];
+            self.languageProbeView = [[WKWebView alloc] initWithFrame:self.webView.frame configuration:next];
+            [self.webView.superview addSubview:self.languageProbeView];
+            NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:defaultURL]];
+            [request setValue:BrowserWebsiteAcceptLanguage(nextLanguage) forHTTPHeaderField:@"Accept-Language"];
+            [self.languageProbeView loadRequest:request];
+        });
+    }
     else [self finishVerification:@"missing production bridge" evidence:@{}];
 }
 
@@ -234,7 +276,9 @@ static NSURL *LabHTTPURL(NSString *text) {
         self.status.text = @"Enter an HTTP or HTTPS URL";
         return;
     }
-    [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    if (self.websiteLanguage.length) [request setValue:BrowserWebsiteAcceptLanguage(self.websiteLanguage) forHTTPHeaderField:@"Accept-Language"];
+    [self.webView loadRequest:request];
 }
 
 - (void)modeChanged {

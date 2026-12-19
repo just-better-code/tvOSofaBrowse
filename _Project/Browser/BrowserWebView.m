@@ -4,6 +4,7 @@
 #import "BrowserWebView.h"
 #import <math.h>
 #import "BrowserPreferencesStore.h"
+#import "BrowserWebsiteLanguage.h"
 
 @interface BrowserWebView (InputState)
 - (void)updatePageFullscreenActive:(BOOL)active;
@@ -65,7 +66,7 @@ static void BrowserReplaceScriptComponent(id controller, NSString *name, NSArray
     }
     registry[name] = scripts ?: @[];
     ((void (*)(id, SEL))objc_msgSend)(controller, remove);
-    for (NSString *component in @[@"interaction-media-fullscreen", @"network-requests", @"ublock"]) {
+    for (NSString *component in @[@"website-language", @"interaction-media-fullscreen", @"network-requests", @"ublock"]) {
         for (id script in registry[component]) ((void (*)(id, SEL, id))objc_msgSend)(controller, add, script);
     }
 }
@@ -827,6 +828,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 @property (nonatomic) BOOL adBlockRefreshAfterNavigation;
 @property (nullable, nonatomic, copy) NSString *lastTitle;
 @property (nonatomic, copy) NSString *userAgent;
+@property (nonatomic, copy) NSString *websiteLanguage;
 @property (nonatomic) BOOL loading;
 @property (nonatomic, strong) id userContentController;
 @property (nonatomic, copy) NSString *mediaBridgeToken;
@@ -1249,6 +1251,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 
 - (void)commonInitWithUserAgent:(NSString *)userAgent allowsInlineMediaPlayback:(BOOL)allowsInlineMediaPlayback {
     BrowserEnsureWebKitRuntimeLoaded();
+    [BrowserWebView applyNativeWebsiteLanguage];
 
     self.backgroundColor = UIColor.blackColor;
     _fullscreenMediaSuspended = YES;
@@ -1284,6 +1287,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     if ([configuration respondsToSelector:userContentControllerSelector]) {
         self.userContentController = ((id (*)(id, SEL))objc_msgSend)(configuration, userContentControllerSelector);
     }
+    [self applyWebsiteLanguage];
 
     self.networkRequestHandler = [BrowserNetworkRequestHandler new]; self.networkRequestHandler.owner = self;
     Class worldClass = NSClassFromString(@"WKContentWorld");
@@ -1705,6 +1709,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 }
 
 - (void)reloadRuntimeWebView {
+    [self applyWebsiteLanguage];
     [self applyUserAgentForURL:self.request.URL];
     self.adBlockRefreshAfterNavigation = NO;
     self.adBlockReloadDeferred = NO;
@@ -1871,7 +1876,10 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     NSString *scheme = request.URL.scheme.lowercaseString;
     if ([@[@"http", @"https"] containsObject:scheme]) {
         NSMutableURLRequest *configuredRequest = [request mutableCopy];
-        [configuredRequest setValue:[[BrowserPreferencesStore new] userAgentForURL:request.URL] forHTTPHeaderField:@"User-Agent"];
+        BrowserPreferencesStore *preferences = [BrowserPreferencesStore new];
+        [configuredRequest setValue:[preferences userAgentForURL:request.URL] forHTTPHeaderField:@"User-Agent"];
+        NSString *language = preferences.effectiveWebsiteLanguage;
+        [configuredRequest setValue:BrowserWebsiteAcceptLanguage(language) forHTTPHeaderField:@"Accept-Language"];
         request = configuredRequest;
     }
     self.adBlockReloadDeferred = NO;
@@ -1886,6 +1894,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     void (^load)(void) = ^{
         BrowserWebView *owner = weakSelf;
         if (!owner || generation != owner.documentGeneration) return;
+        [owner applyWebsiteLanguage];
         [owner applyUserAgentForURL:request.URL];
         SEL selector = NSSelectorFromString(@"loadRequest:");
         if ([owner.runtimeWebView respondsToSelector:selector]) ((id (*)(id, SEL, id))objc_msgSend)(owner.runtimeWebView, selector, request);
@@ -2100,6 +2109,31 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
 - (void)applyUserAgentForURL:(NSURL *)URL {
     NSString *userAgent = [[BrowserPreferencesStore new] userAgentForURL:URL];
     if (![self.userAgent isEqualToString:userAgent]) [self setUserAgent:userAgent];
+}
+
++ (void)applyNativeWebsiteLanguage {
+    static NSString *appliedLanguage;
+    NSString *language = [[BrowserPreferencesStore new] effectiveWebsiteLanguage];
+    if ([appliedLanguage isEqualToString:language]) return;
+    BrowserEnsureWebKitRuntimeLoaded();
+    BrowserSetWebKitPreferredLanguage(language);
+    appliedLanguage = [language copy];
+}
+
+- (BOOL)restartWebsiteLanguageProcesses {
+    id configuration = BrowserObjectResultForGetter(self.runtimeWebView, @"configuration");
+    return BrowserRestartWebKitLanguageProcesses(BrowserObjectResultForGetter(configuration, @"processPool"),
+                                                BrowserObjectResultForGetter(configuration, @"websiteDataStore"));
+}
+
+- (void)applyWebsiteLanguage {
+    NSString *language = [[BrowserPreferencesStore new] effectiveWebsiteLanguage];
+    if ([self.websiteLanguage isEqualToString:language]) return;
+    self.websiteLanguage = language;
+    [BrowserWebView applyNativeWebsiteLanguage];
+    NSString *source = BrowserWebsiteLanguageScript(language);
+    id script = source ? BrowserCreateUserScript(source, 0, NO, nil) : nil;
+    BrowserReplaceScriptComponent(self.userContentController, @"website-language", script ? @[script] : @[]);
 }
 
 - (void)applyDomainZoomForURL:(NSURL *)URL {
@@ -2428,6 +2462,7 @@ static void BrowserInstallUserScripts(id configuration, NSString *mediaBridgeTok
     }
 
     if (shouldAllow && isMainFrameRequest && request != nil) {
+        [self applyWebsiteLanguage];
         [self applyUserAgentForURL:request.URL];
         self.lastRequest = request;
     }

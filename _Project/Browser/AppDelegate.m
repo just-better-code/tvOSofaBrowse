@@ -62,6 +62,7 @@ static NSString * const kTorrentRefreshTaskIdentifier = @"org.justbettercode.bro
 }
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    [BrowserWebView applyNativeWebsiteLanguage];
     [self restoreCookiesFromDefaults];
     if ([NSUserDefaults.standardUserDefaults boolForKey:@"AdBlockEnabled"]) {
         [BrowserAdBlockService prepareForLaunch];

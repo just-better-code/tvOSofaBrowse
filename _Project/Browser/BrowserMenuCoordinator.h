@@ -23,6 +23,7 @@
 - (void)browserCaptureSnapshotForCurrentTab;
 - (void)browserClearSitePreviewsAndSettingsForURL:(nullable NSURL *)URL;
 - (void)browserRecreateActiveWebViewPreservingCurrentURL;
+- (void)browserReloadForWebsiteLanguageChange;
 - (void)browserBringCursorToFront;
 - (void)browserSetAdBlockEnabled:(BOOL)enabled;
 - (void)browserRefreshNewTabPageSelectingGroup:(NSString *)group index:(NSUInteger)index;

@@ -2475,3 +2475,60 @@ default on a different site. The user needed the TV back, so further
 cross-site link/back navigation and a second cold launch after a newly
 saved per-site selection were not observed. Updated the local remote
 skill's focus map and keyboard observations.
+
+## 2026-12-19 — Address search, website language, and README observations
+
+Fixed cosmetic script injection into XML and SVG using the document MIME
+type, retaining HTML and XHTML styling. Linux WebKit fixture comparisons
+confirmed no injected cosmetic CSS in XML/SVG and retained HTML/XHTML rules.
+The same YouTube desktop Safari profile advanced playback on Linux WPE
+(9.91 s) and the physical iPad WebKit stand (5.53 s); the physical tvOS
+desktop player failure remains unresolved. Blender.org's Cloudflare
+challenge also remained on the waiting screen in plain Linux WebKit and
+the iPad stand with adblock disabled. An exact cause was not established.
+
+Corrected the New Tab search-row visibility and remote selection, imported
+torrent row focus, and VLC volume handling when the audio output is not yet
+available. Physical beta 3053 showed the New Tab search row fully visible.
+Builds 3053/3054 exposed a UISearchController initialization exception,
+confirmed in the crash reports; providing a results controller resolved
+it in 3055. The physical user observed vertical Google suggestions in 3056.
+The subsequently corrected focused-row text color, end-to-end submission,
+import focus and torrent unavailable-volume case still need physical
+verification.
+
+Added a native combined URL/search input, debounced Google suggestions,
+and Strict Language. The user's primary Apple TV language is the default,
+with English fallback, and a global custom preference. The selectable
+list follows the 20 most common website content languages excluding
+Russian, including Swedish as the next-ranked language. Ukrainian ranked
+19th in the original W3Techs table (0.6%). Russian language tags are excluded
+from system and custom selection. Center toggles the strict Google search
+restriction and local suggestion filtering; holding Center opens language
+options. Google can still supply other-language suggestions even with
+Ukrainian interface and results parameters. The local NaturalLanguage
+recognizer discards multiword suggestions with at least 90% confidence in
+an unrequested language; uncertain phrases and user input are preserved.
+
+Reference review included [Language Settings Manager](https://addons.mozilla.org/uk/firefox/addon/language-settings-manager/)
+0.2.3, [Google search language filtering](https://support.google.com/websearch/answer/13485060),
+and [W3Techs ranking](https://w3techs.com/technologies/overview/content_language).
+The extension's site-specific language parameters informed the Google
+integration. The Apple iPad WebKit fixture confirmed browser-owned
+requests advertised uk-UA and English; page and frame JavaScript exposed
+both. Native subresources and worker language APIs disclosed only the
+primary language (and base tag in HTTP), consistent with
+[WebKit's language privacy behavior](https://bugs.webkit.org/show_bug.cgi?id=247308).
+Switching to pl-PL demonstrated that both content and network process
+restart were necessary to update the native request language. The app
+preserves saved tab navigation, scroll and snapshots and obtains a cookie
+archive before attempting the process restart. Physical tvOS behavior
+and cookie retention on language switching remain unverified. The iPad
+NaturalLanguage fixture retained Ukrainian and English suggestions and
+rejected both confidently identified unwanted-language phrases.
+
+Release configuration beta 2.22.13 (3060) built with the tvOS 27.2 SDK,
+verified the scene manifest, and signed successfully with the existing
+beta profile, certificate and embedded VLC identity. The user reclaimed
+the Apple TV after 3056; no subsequent physical installation or interaction
+was performed.

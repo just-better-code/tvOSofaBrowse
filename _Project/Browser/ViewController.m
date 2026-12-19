@@ -12,6 +12,8 @@
 #import "BrowserHistoryStore.h"
 #import "BrowserNavigationService.h"
 #import "BrowserNativeStartPageView.h"
+#import "BrowserAddressSearchViewController.h"
+#import "BrowserWebsiteLanguage.h"
 #import "BrowserPageActionCoordinator.h"
 #import "BrowserPreferencesStore.h"
 #import "BrowserRemoteInputController.h"
@@ -108,6 +110,7 @@ static UIColor *kTextColor(void) {
 @property (nonatomic) BOOL displayedHintsOnLaunch;
 @property (nonatomic) BOOL scrollViewAllowBounces;
 @property (nonatomic) BrowserNativeStartPageView *nativeStartPageView;
+@property (nonatomic, weak) UIAlertController *addressInputAlert;
 
 @end
 
@@ -180,6 +183,9 @@ static UIColor *kTextColor(void) {
                                              selector:@selector(handleGlobalDirectionalPressBeganNotification:)
                                                  name:kBrowserGlobalDirectionalPressBeganNotification
                                                object:nil];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(addressInputDidEndEditing:)
+                                               name:UITextFieldTextDidEndEditingNotification object:nil];
 
     [self.tabCoordinator restoreInitialStateOrCreateFirstTab];
 #if DEBUG
@@ -289,52 +295,57 @@ static UIColor *kTextColor(void) {
 }
 
 - (void)showInputURLorSearchGoogleWithInitialText:(NSString *)initialText {
-    UIAlertController *alertController = [UIAlertController alertControllerWithTitle:@"Enter URL or Search Terms"
-                                                                             message:@""
-                                                                      preferredStyle:UIAlertControllerStyleAlert];
-
-    [alertController addTextFieldWithConfigurationHandler:^(UITextField *textField) {
+    if (@available(tvOS 14.0, *)) {
+        __weak typeof(self) weakSelf = self;
+        BrowserAddressSearchViewController *search = [[BrowserAddressSearchViewController alloc] initWithInitialText:initialText submit:^(NSString *text) {
+            NSURLRequest *request = [weakSelf.navigationService requestForAddressOrSearchString:text];
+            if (request) [weakSelf.webview loadRequest:request];
+        }];
+        [self presentViewController:search animated:YES completion:nil];
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Enter URL or Search Terms"
+                                                                  message:nil
+                                                           preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *textField) {
         textField.keyboardType = UIKeyboardTypeWebSearch;
         textField.placeholder = @"Enter URL or Search Terms";
         textField.text = initialText;
         textField.textColor = kTextColor();
-        [textField setReturnKeyType:UIReturnKeyDone];
+        textField.returnKeyType = UIReturnKeyDone;
     }];
 
     __weak typeof(self) weakSelf = self;
-    [alertController addAction:[UIAlertAction actionWithTitle:@"Search Google"
-                                                        style:UIAlertActionStyleDefault
-                                                      handler:^(__unused UIAlertAction *action) {
-        UITextField *textField = alertController.textFields.firstObject;
-        NSURLRequest *searchRequest = [weakSelf.navigationService googleSearchRequestForQuery:textField.text];
-        if (searchRequest != nil) {
-            [weakSelf.webview loadRequest:searchRequest];
-        } else {
-            [weakSelf requestURLorSearchInput];
-        }
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Go" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        if (weakSelf.addressInputAlert != weakAlert) return;
+        weakSelf.addressInputAlert = nil;
+        NSURLRequest *request = [weakSelf.navigationService requestForAddressOrSearchString:weakAlert.textFields.firstObject.text];
+        if (request) [weakSelf.webview loadRequest:request];
     }]];
-    [alertController addAction:[UIAlertAction actionWithTitle:@"Go To Website"
-                                                        style:UIAlertActionStyleDefault
-                                                      handler:^(__unused UIAlertAction *action) {
-        UITextField *textField = alertController.textFields.firstObject;
-        if (textField.text.length == 0) {
-            [weakSelf requestURLorSearchInput];
-            return;
-        }
-        NSURLRequest *navigationRequest = [weakSelf.navigationService requestForEnteredAddressString:textField.text];
-        if (navigationRequest != nil) {
-            [weakSelf.webview loadRequest:navigationRequest];
-        } else {
-            [weakSelf requestURLorSearchInput];
-        }
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(__unused UIAlertAction *action) {
+        if (weakSelf.addressInputAlert == weakAlert) weakSelf.addressInputAlert = nil;
     }]];
-    [alertController addAction:[UIAlertAction actionWithTitle:nil style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:alertController animated:YES completion:nil];
+    self.addressInputAlert = alert;
+    [self presentViewController:alert animated:YES completion:nil];
+    [alert.textFields.firstObject becomeFirstResponder];
+}
 
-    UITextField *textField = alertController.textFields.firstObject;
-    if (self.webview.request == nil || self.webview.request.URL.absoluteString.length > 0) {
-        [textField becomeFirstResponder];
-    }
+- (void)addressInputDidEndEditing:(NSNotification *)notification {
+    UIAlertController *alert = self.addressInputAlert;
+    if (!alert || notification.object != alert.textFields.firstObject) return;
+    NSNumber *reason = notification.userInfo[UITextFieldDidEndEditingReasonKey];
+    if (!reason || reason.integerValue != UITextFieldDidEndEditingReasonCommitted) return;
+    NSURLRequest *request = [self.navigationService requestForAddressOrSearchString:alert.textFields.firstObject.text];
+    if (!request) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.addressInputAlert != alert || self.presentedViewController != alert || alert.isBeingDismissed ||
+            UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        self.addressInputAlert = nil;
+        [alert dismissViewControllerAnimated:YES completion:^{
+            [self.webview loadRequest:request];
+        }];
+    });
 }
 
 - (void)showInputURLorSearchGoogle {
@@ -536,6 +547,10 @@ static UIColor *kTextColor(void) {
 
 - (void)browserRecreateActiveWebViewPreservingCurrentURL {
     [self.tabCoordinator recreateActiveWebViewPreservingCurrentURL];
+}
+
+- (void)browserReloadForWebsiteLanguageChange {
+    [self.tabCoordinator reloadForWebsiteLanguageChange];
 }
 
 - (void)browserBringCursorToFront {
@@ -1067,6 +1082,7 @@ static UIColor *kTextColor(void) {
             NSString *agent = view.userAgent;
             NSMutableDictionary *headers = [NSMutableDictionary dictionary];
             if (agent.length && [agent rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location == NSNotFound) headers[@"User-Agent"] = agent;
+            headers[@"Accept-Language"] = BrowserWebsiteAcceptLanguage(view.websiteLanguage);
             if (referrer.length) headers[@"Referer"] = referrer;
             BOOL anonymous = [info[@"crossOrigin"] isEqualToString:@"anonymous"] && !BrowserMediaSameOrigin(documentURL, URL);
             NSArray *mediaCookies = anonymous ? @[] : BrowserMediaCookies(cookies, URL);

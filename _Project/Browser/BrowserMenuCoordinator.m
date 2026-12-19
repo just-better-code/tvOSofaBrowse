@@ -4,6 +4,7 @@
 #import "BrowserHistoryViewController.h"
 #import "BrowserHistoryStore.h"
 #import "BrowserPreferencesStore.h"
+#import "BrowserWebsiteLanguage.h"
 #import "BrowserProvisioningProfile.h"
 #import "BrowserTorrentKeepAlive.h"
 #import "BrowserTVAppearance.h"
@@ -1137,6 +1138,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 @property (nonatomic, strong) BrowserBadgeToggleControl *leadingToggleButton;
 @property (nonatomic, copy) BOOL (^rowEnabledProvider)(NSString *identifier);
 @property (nonatomic, copy) NSString * (^rowDetailProvider)(NSString *identifier);
+@property (nonatomic, copy) NSString *preferredRowIdentifier;
 @property (nonatomic) BOOL dismissBeforeRowAction;
 @property (nonatomic, copy) NSString *secondaryActionTitle;
 @property (nonatomic, copy) void (^secondaryAction)(void);
@@ -1288,6 +1290,29 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     (void)tableView;
     (void)section;
     return (NSInteger)self.rows.count;
+}
+
+- (NSIndexPath *)indexPathForPreferredFocusedViewInTableView:(UITableView *)tableView {
+    if (!self.preferredRowIdentifier) return nil;
+    NSUInteger index = [self.rows indexOfObjectPassingTest:^BOOL(NSDictionary *row, NSUInteger idx, BOOL *stop) {
+        return [row[@"id"] isEqualToString:self.preferredRowIdentifier];
+    }];
+    return index == NSNotFound ? nil : [NSIndexPath indexPathForRow:index inSection:0];
+}
+
+- (NSArray<id<UIFocusEnvironment>> *)preferredFocusEnvironments {
+    return self.preferredRowIdentifier && self.tableView ? @[self.tableView] : [super preferredFocusEnvironments];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    NSIndexPath *path = [self indexPathForPreferredFocusedViewInTableView:self.tableView];
+    if (path) {
+        [self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+        [self.tableView layoutIfNeeded];
+        [self setNeedsFocusUpdate];
+        [self updateFocusIfNeeded];
+    }
 }
 
 - (void)configureCell:(BrowserOptionsCell *)cell atIndexPath:(NSIndexPath *)indexPath {
@@ -1760,6 +1785,83 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     return item;
 }
 
+- (void)applyWebsiteLanguage:(NSString *)language {
+    if ([self.preferencesStore.websiteLanguage isEqualToString:language]) return;
+    self.preferencesStore.websiteLanguage = language;
+    [self.host browserReloadForWebsiteLanguageChange];
+}
+
+- (void)presentCustomWebsiteLanguage {
+    UIAlertController *alert = [self browserAlertControllerWithTitle:@"Website Language"
+                                                             message:@"Enter a language tag, such as uk-UA or en-US."];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = self.preferencesStore.websiteLanguage;
+        field.placeholder = @"uk-UA";
+        field.keyboardType = UIKeyboardTypeURL;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    }];
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[self browserActionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *action) {
+        NSString *language = [BrowserPreferencesStore normalizedWebsiteLanguage:weakAlert.textFields.firstObject.text ?: @""];
+        if (language) [self applyWebsiteLanguage:language];
+        else {
+            UIAlertController *error = [self browserAlertControllerWithTitle:@"Invalid Language"
+                                                                     message:@"Use a language tag such as uk-UA or en-US."];
+            [error addAction:[self browserActionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+            [self.host browserPresentViewController:error];
+        }
+    }]];
+    [alert addAction:[self browserCancelAction]];
+    [self.host browserPresentViewController:alert];
+}
+
+- (void)presentWebsiteLanguageOptions {
+    NSString *current = self.preferencesStore.websiteLanguage;
+    NSMutableArray<NSDictionary<NSString *, NSString *> *> *rows = [NSMutableArray array];
+    NSString *systemTitle = current.length ? @"Apple TV Language" : @"✓ Apple TV Language";
+    [rows addObject:@{@"id":@"", @"title":systemTitle, @"action":@"yes", @"showsDetail":@"yes"}];
+    NSString *selected = current.length ? @"other" : @"";
+    for (NSArray<NSString *> *choice in BrowserWebsiteLanguageChoices()) {
+        NSString *language = choice[0];
+        BOOL active = [current isEqualToString:language];
+        if (active) selected = language;
+        NSString *title = active ? [@"✓ " stringByAppendingString:choice[1]] : choice[1];
+        [rows addObject:@{@"id":language, @"title":title, @"action":@"yes", @"showsDetail":@"yes"}];
+    }
+    NSString *other = [selected isEqualToString:@"other"] ? [NSString stringWithFormat:@"✓ Other (%@)", current] : @"Other…";
+    [rows addObject:@{@"id":@"other", @"title":other, @"action":@"yes"}];
+    __weak typeof(self) weakSelf = self;
+    BrowserOptionsViewController *settings = [[BrowserOptionsViewController alloc]
+        initWithEnabledProvider:^BOOL { return weakSelf.preferencesStore.strictWebsiteLanguageEnabled; }
+        toggleEnabled:^{ weakSelf.preferencesStore.strictWebsiteLanguageEnabled = !weakSelf.preferencesStore.strictWebsiteLanguageEnabled; }
+        activateRow:^(NSString *identifier) {
+            if ([identifier isEqualToString:@"other"]) [weakSelf presentCustomWebsiteLanguage];
+            else [weakSelf applyWebsiteLanguage:identifier];
+        }];
+    settings.toggleTitle = @"Strict Language";
+    settings.rows = rows;
+    settings.preferredRowIdentifier = selected;
+    settings.dismissBeforeRowAction = YES;
+    settings.rowDetailProvider = ^NSString *(NSString *identifier) {
+        return identifier.length ? identifier : weakSelf.preferencesStore.effectiveWebsiteLanguage;
+    };
+    [self.host browserPresentViewController:settings];
+}
+
+- (BrowserAdvancedMenuItem *)strictWebsiteLanguageMenuItem {
+    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Strict Language" style:UIAlertActionStyleDefault handler:^{
+        self.preferencesStore.strictWebsiteLanguageEnabled = !self.preferencesStore.strictWebsiteLanguageEnabled;
+    }];
+    item.toggleStateProvider = ^BOOL { return self.preferencesStore.strictWebsiteLanguageEnabled; };
+    item.longPressHandler = ^{ [self presentWebsiteLanguageOptions]; };
+    item.tileTitleProvider = ^NSString *{
+        NSString *language = self.preferencesStore.effectiveWebsiteLanguage;
+        return [NSString stringWithFormat:@"Strict Language\n%@", language.length ? language : @"System"];
+    };
+    return item;
+}
+
 - (void)presentAdBlockSettings {
     __weak typeof(self) weakSelf = self;
     __block __weak BrowserOptionsViewController *weakSettings;
@@ -2070,6 +2172,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             [self tileItem:[self automaticWebVLCToggleMenuItem] title:@"VLC" symbol:@"play.rectangle.fill"],
             [self tileItem:[self torrentKeepAliveToggleMenuItem] title:@"Keep Alive" symbol:@"waveform"],
             [self tileItem:[self switchUserAgentMenuItem] title:@"Switch User Agent" symbol:@"desktopcomputer"],
+            [self tileItem:[self strictWebsiteLanguageMenuItem] title:@"Strict Language" symbol:@"text.badge.checkmark"],
         ]],
         [BrowserAdvancedMenuSection sectionWithTitle:@"Tools"
                                                items:@[

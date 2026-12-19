@@ -5,6 +5,8 @@
 static NSString * const kUserAgentDefaultsKey = @"UserAgent";
 static NSString * const kMobileModeDefaultsKey = @"MobileMode";
 static NSString * const kUserAgentBySiteDefaultsKey = @"UserAgentBySite";
+static NSString * const kWebsiteLanguageDefaultsKey = @"WebsiteLanguage";
+static NSString * const kStrictWebsiteLanguageDefaultsKey = @"StrictWebsiteLanguage";
 
 @interface BrowserSiteDomain : NSObject
 + (NSString *)registrableDomainForHost:(NSString *)host;
@@ -115,6 +117,48 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     }
     [[self defaults] removeObjectForKey:kUserAgentDefaultsKey];
     [[self defaults] removeObjectForKey:kMobileModeDefaultsKey];
+}
+
++ (NSString *)normalizedWebsiteLanguage:(NSString *)language {
+    NSString *tag = [[language stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
+        stringByReplacingOccurrencesOfString:@"_" withString:@"-"];
+    if (!tag.length) return @"";
+    if (tag.length > 35 || [tag rangeOfString:@"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" options:NSRegularExpressionSearch].location == NSNotFound) return nil;
+    NSString *canonical = [[NSLocale canonicalLanguageIdentifierFromString:tag] stringByReplacingOccurrencesOfString:@"_" withString:@"-"];
+    NSString *primary = [canonical componentsSeparatedByString:@"-"].firstObject.lowercaseString;
+    if ([@[@"ru", @"rus"] containsObject:primary]) return nil;
+    return canonical;
+}
+
+- (NSString *)websiteLanguage {
+    NSString *stored = [[self defaults] stringForKey:kWebsiteLanguageDefaultsKey] ?: @"";
+    return [BrowserPreferencesStore normalizedWebsiteLanguage:stored] ?: @"";
+}
+
+- (void)setWebsiteLanguage:(NSString *)language {
+    NSString *tag = [BrowserPreferencesStore normalizedWebsiteLanguage:language];
+    if (!tag) return;
+    [[self defaults] setObject:tag forKey:kWebsiteLanguageDefaultsKey];
+    [[self defaults] synchronize];
+}
+
+- (NSString *)effectiveWebsiteLanguage {
+    if (self.websiteLanguage.length) return self.websiteLanguage;
+    for (NSString *preferred in NSLocale.preferredLanguages) {
+        NSString *language = [BrowserPreferencesStore normalizedWebsiteLanguage:preferred];
+        if (language.length) return language;
+    }
+    return @"en";
+}
+
+- (BOOL)strictWebsiteLanguageEnabled {
+    NSNumber *value = [[self defaults] objectForKey:kStrictWebsiteLanguageDefaultsKey];
+    return value == nil ? YES : value.boolValue;
+}
+
+- (void)setStrictWebsiteLanguageEnabled:(BOOL)enabled {
+    [[self defaults] setBool:enabled forKey:kStrictWebsiteLanguageDefaultsKey];
+    [[self defaults] synchronize];
 }
 
 - (NSUInteger)textFontSize {

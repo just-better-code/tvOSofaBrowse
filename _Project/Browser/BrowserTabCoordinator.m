@@ -32,6 +32,7 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
 @property (nonatomic, strong) dispatch_queue_t thumbnailCacheQueue;
 @property (nonatomic) NSMutableSet<NSString *> *pendingThumbnailReads;
 @property (nonatomic) NSUInteger thumbnailCacheGeneration;
+@property (nonatomic) NSUInteger websiteLanguageChangeGeneration;
 @property (nonatomic) NSMutableDictionary<NSString *, NSUUID *> *pendingSnapshots;
 @property (nonatomic) NSMutableDictionary<NSString *, NSNumber *> *inactiveTabSince;
 @property (nonatomic) NSTimer *inactiveTabExpiryTimer;
@@ -350,7 +351,8 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
     [self attachActiveWebView];
     NSURL *loadedURL = webView.request.URL;
     if ([self.preferencesStore userAgentSiteForURL:loadedURL] &&
-        ![webView.userAgent isEqualToString:[self.preferencesStore userAgentForURL:loadedURL]]) {
+        (![webView.userAgent isEqualToString:[self.preferencesStore userAgentForURL:loadedURL]] ||
+         ![webView.websiteLanguage isEqualToString:self.preferencesStore.effectiveWebsiteLanguage])) {
         [webView reload];
     }
 }
@@ -881,6 +883,40 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
         [self loadHomePage];
     }
     [self persistSession];
+}
+
+- (void)reloadForWebsiteLanguageChange {
+    NSUInteger generation = ++self.websiteLanguageChangeGeneration;
+    [BrowserWebView applyNativeWebsiteLanguage];
+    [BrowserWebView cookieDataRepresentationWithCompletion:^(NSData *data) {
+        if (generation != self.websiteLanguageChangeGeneration) return;
+        [self persistSession];
+        BrowserWebView *previousView = self.activeWebView;
+        for (BrowserTabViewModel *tab in self.viewModel.tabs) {
+            BrowserWebView *view = self.webViewsByTabIdentifier[tab.identifier];
+            if (!view) continue;
+            tab.navigationHistoryRestored = tab.navigationURLs.count > 0;
+            tab.pendingNavigationIndex = NSNotFound;
+            tab.needsScrollRestore = tab.hasSavedScrollOffset;
+            view.delegate = nil;
+            [view invalidatePendingJavaScript];
+            [view stopLoading];
+            [view removeFromSuperview];
+        }
+        [self.webViewsByTabIdentifier removeAllObjects];
+        [self.inactiveTabSince removeAllObjects];
+        [self.pendingSnapshots removeAllObjects];
+        self.activeWebView = nil;
+        // Keep the session cookies when restarting the native network process.
+        if (data.length && [previousView restartWebsiteLanguageProcesses]) {
+            [BrowserWebView restoreCookiesFromData:data completion:nil];
+        }
+        [self initWebView];
+        [self loadStoredContentForTab:self.activeTab webView:self.activeWebView fallbackToHomePage:YES];
+        [self refreshActiveTabUI];
+        [self persistSession];
+        [self scheduleInactiveTabExpiry];
+    }];
 }
 
 - (void)setAdBlockEnabledForAllWebViews:(BOOL)enabled {
