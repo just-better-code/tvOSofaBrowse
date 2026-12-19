@@ -184,3 +184,5 @@ Older changelog entries reconstruct development history; separately published re
 ## Credits
 
 Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to the maintainers and upstream contributors for sharing the browser this project started from.
+
+> The idea and vision are mine, and AI helped bring them to life through the technical implementation. If AI-assisted software isn’t for you, that’s perfectly fine.
