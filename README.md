@@ -12,9 +12,12 @@ Supported web videos automatically open in a fullscreen VLC player. It’s the s
 
 ## Quick Install
 
-You’ll need a touch-enabled Siri Remote and a dedicated Apple Account. A free account works. Keep your computer and Apple TV on the same network for wireless installation.
+[Download the latest release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest)
 
-### Option 1 · atvloadly (Mac, Windows or Linux)
+<details>
+<summary>Install with atvloadly (Mac, Windows or Linux)</summary>
+
+You’ll need a touch-enabled Siri Remote and a dedicated Apple Account (a free account works). Keep your computer and Apple TV on the same network for wireless installation.
 
 1. Install [atvloadly](https://github.com/bitxeno/atvloadly#installation), select your TV and choose **Start Pairing**. On the TV, open **Settings → Remotes and Devices → Remote App and Devices** to make it discoverable. Enter the PIN, then sign in under **Accounts → Add Account**.
 2. Select your TV, choose **Source → GitHub**, enter `just-better-code/tvOSofaBrowse` and click **Fetch**. Select the latest stable unsigned IPA.
@@ -24,7 +27,10 @@ You can also download the IPA from the [Latest Release](https://github.com/just-
 
 [atvloadly setup and renewal guide](docs/DEPLOYMENT.md) (tvOS 17.4+ for the documented setup).
 
-### Option 2 · Sideloadly
+</details>
+
+<details>
+<summary>Install with Sideloadly</summary>
 
 1. Install [Sideloadly](https://sideloadly.io/) and download the unsigned IPA from the [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest).
 2. Drop the IPA into Sideloadly, select your Apple TV and enter your Apple Account.
@@ -32,9 +38,16 @@ You can also download the IPA from the [Latest Release](https://github.com/just-
 
 Use a Mac for wireless Apple TV pairing. Windows requires a USB-equipped Apple TV. See the [Sideloadly FAQ](https://sideloadly.io/faq) for pairing and setup. Sideloadly documents tvOS support; installation of tvOSofaBrowse with it is still unverified.
 
-Keep the same account and bundle identifier for updates. Check signing expiry in the browser menu and renew your signature before it expires.
+</details>
 
-[Build from source with Xcode](#alternative-setup-and-development) · [Latest Release](https://github.com/just-better-code/tvOSofaBrowse/releases/latest)
+<details>
+<summary>Updating and renewing your signature</summary>
+
+Keep the same account and bundle identifier for updates. Check signing expiry in the browser menu and renew your signature before it expires. See the [full installation and renewal guide](docs/DEPLOYMENT.md).
+
+</details>
+
+[Build from source with Xcode](#alternative-setup-and-development)
 
 ## Made for watching
 
@@ -96,7 +109,12 @@ Want to explore every gesture and shortcut? Open **Menu → Tools → User Guide
 
 ## Alternative setup and development
 
-Running a home server? Follow the [Docker deployment guide](docs/DEPLOYMENT.md) for installation, updates and signing renewal.
+<details>
+<summary>Installing and renewing from a Linux home server</summary>
+
+Follow the [Docker deployment guide](docs/DEPLOYMENT.md) for installation, updates and signing renewal.
+
+</details>
 
 <details>
 <summary>Build and install with Xcode on a Mac</summary>
@@ -161,12 +179,17 @@ Apple TV packages are also available in the run's Actions artifacts; CI does not
 
 </details>
 
-## Compatibility and credits
+<details>
+<summary>Compatibility and technical notes</summary>
 
 This personal-use project uses private tvOS and WebKit APIs and is distributed as-is for sideloading outside the App Store. Website player behavior varies. A touch-enabled Siri Remote is required to move the browser pointer. See the [third-party notices and source references](docs/THIRD_PARTY_NOTICES.md) for redistribution information.
-
-Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to the maintainers and upstream contributors for sharing the browser this project started from.
 
 Older changelog entries reconstruct development history; separately published releases are listed on GitHub.
 
 [Changelog](CHANGELOG.md) · [Research and development notes](docs/agent/README.md) · [Research sources](docs/agent/RESEARCH_SOURCES.md) · [Build and delivery scripts](scripts/README.md)
+
+</details>
+
+## Credits
+
+Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), which grew out of [Steven Troughton-Smith's original tvOSBrowser sample](https://github.com/steventroughtonsmith/tvOSBrowser). Thank you to the maintainers and upstream contributors for sharing the browser this project started from.
