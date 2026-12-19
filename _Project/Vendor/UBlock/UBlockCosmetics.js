@@ -1,4 +1,8 @@
 // The full uBO task engine uses this small browser-owned vAPI adapter.
+// XML viewers can render an unnamespaced <style> element as visible text.
+// Only HTML and XHTML documents have the document structure this adapter uses.
+if (!['text/html', 'application/xhtml+xml'].includes(document.contentType)) return;
+const makeStyleElement = () => document.createElementNS('http://www.w3.org/1999/xhtml', 'style');
 const styles = new Set();
 const vAPI = {
     hideStyle:'display:none!important;',
@@ -8,7 +12,7 @@ __BROWSER_PROCEDURAL__
 let pending = false, stopped = false, observer, timer, cssTimer, surveyTimer, surveyPending = false, cssStyle;
 const domFilterer = {
     addCSS(css) {
-        const style = document.createElement('style'); style.textContent = css; styles.add(style);
+        const style = makeStyleElement(); style.textContent = css; styles.add(style);
         (document.head || document.documentElement)?.appendChild(style);
     },
     commit() { schedule(); }, hasListeners:() => false,
@@ -150,7 +154,7 @@ function start() {
         deferredCSS.clear();
     }
     // Separate CSS rules: one unsupported selector must not invalidate the others.
-    const style = document.createElement('style'); styles.add(style);
+    const style = makeStyleElement(); styles.add(style);
     cssStyle = style;
     (document.head || document.documentElement).appendChild(style);
     let cssCursor = 0;

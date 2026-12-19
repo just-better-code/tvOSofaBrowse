@@ -377,8 +377,17 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     [self handleSelectPressEnded];
 }
 
+- (void)prepareNewTabSelectionIfNeeded {
+    NSUInteger generation = [self.host browserRemoteInputControllerNewTabPageGeneration];
+    if (generation == self.observedNewTabPageGeneration) return;
+    self.observedNewTabPageGeneration = generation;
+    self.newTabKeyboardSelectionActive = YES;
+    self.newTabKeyboardSelectionCursorOrigin = self.cursorView.frame.origin;
+}
+
 - (void)beginSelectHold {
     BOOL nativeStartPage = [self.host browserRemoteInputControllerNewTabVisible];
+    if (nativeStartPage) [self prepareNewTabSelectionIfNeeded];
     if (self.selectPressPending || (!self.cursorModeEnabled && !nativeStartPage) ||
         [self.host browserRemoteInputControllerPresentedViewController] != nil ||
         [self.host browserRemoteInputControllerTabOverviewVisible]) {
@@ -438,11 +447,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     }
 
     if ([self.host browserRemoteInputControllerNewTabVisible]) {
-        NSUInteger generation = [self.host browserRemoteInputControllerNewTabPageGeneration];
-        if (generation != self.observedNewTabPageGeneration) {
-            self.observedNewTabPageGeneration = generation;
-            self.newTabKeyboardSelectionActive = NO;
-        }
+        [self prepareNewTabSelectionIfNeeded];
         if (!self.cursorModeEnabled || self.newTabKeyboardSelectionActive) {
             [self.host browserRemoteInputControllerActivateNewTabSelection];
         } else {
@@ -667,11 +672,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
     }
 
     if (press.type == UIPressTypePlayPause && [self.host browserRemoteInputControllerNewTabVisible]) {
-        NSUInteger generation = [self.host browserRemoteInputControllerNewTabPageGeneration];
-        if (generation != self.observedNewTabPageGeneration) {
-            self.observedNewTabPageGeneration = generation;
-            self.newTabKeyboardSelectionActive = NO;
-        }
+        [self prepareNewTabSelectionIfNeeded];
         [self.host browserRemoteInputControllerHandleNewTabOptionUsingKeyboardSelection:
             !self.cursorModeEnabled || self.newTabKeyboardSelectionActive];
         return YES;
@@ -757,6 +758,7 @@ static CFTimeInterval const kBrowserVerticalHoldAccelerationDuration = 1.2;
 
 - (BOOL)handleTouchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     (void)event;
+    if ([self.host browserRemoteInputControllerNewTabVisible]) [self prepareNewTabSelectionIfNeeded];
     if ([self.host browserRemoteInputControllerTabOverviewVisible]) {
         return NO;
     }

@@ -49,6 +49,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 @property (nonatomic, copy) NSString *mediaTitle;
 @property (nonatomic) BrowserTorrentHTTPServer *server;
 @property (nonatomic) VLCMediaPlayer *vlcPlayer;
+@property (nonatomic) NSInteger lastVolumePercent;
+@property (nonatomic) NSInteger pendingVolumePercent;
 @property (nonatomic) UILabel *statusLabel;
 @property (nonatomic) BrowserPlaybackSession *playbackSession;
 @property (nonatomic) BrowserPlaybackPanel *playbackPanel;
@@ -97,6 +99,8 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
         _mediaTitle = [title copy] ?: @"";
         _lastHandledState = -1;
         _playbackRate = 1.0f;
+        _lastVolumePercent = 100;
+        _pendingVolumePercent = -1;
         _nightMode = BrowserPreferencesStore.nightModeEnabled;
         self.modalPresentationStyle = UIModalPresentationFullScreen;
     }
@@ -398,8 +402,9 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     self.vlcPlayer.drawable = self.videoView;
     self.vlcPlayer.media = media;
     self.vlcPlayer.rate = self.playbackRate;
+    self.pendingVolumePercent = -1;
     if (volume >= 0) {
-        self.vlcPlayer.audio.volume = (int)lround(volume * 100);
+        [self setPlaybackVolumePercent:lround(volume * 100)];
         self.vlcPlayer.audio.muted = muted;
     }
     self.lastPlaybackTime = 0;
@@ -435,7 +440,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     if (self.webVideoURL && self.webVideoDidClose) {
         double time = [self playbackTimeMilliseconds] / 1000.0;
         void (^closed)(double, double, BOOL, NSString *) = self.webVideoDidClose;
-        double volume = self.vlcPlayer.audio.volume / 100.0;
+        double volume = [self playbackVolumePercent] / 100.0;
         BOOL muted = self.vlcPlayer.audio.isMuted;
         NSString *action = self.webVideoCompletionAction ?: @"closed";
         self.pendingWebVideoClose = ^{ closed(time, volume, muted, action); };
@@ -594,7 +599,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     int64_t position = [self playbackTimeMilliseconds];
     int64_t duration = [self seekDurationMilliseconds];
     double startTime = (duration > 0 ? MIN(position, MAX(0, duration - 1000)) : position) / 1000.0;
-    double volume = previous.audio.volume / 100.0;
+    double volume = [self playbackVolumePercent] / 100.0;
     BOOL muted = previous.audio.isMuted;
     BOOL paused = previous.state == VLCMediaPlayerStatePaused;
     if (self.webVideoURL) self.initialWebTime = startTime;
@@ -751,7 +756,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
 
 - (void)savePlaybackPosition {
     if (self.webVideoURL) {
-        [[BrowserPreferencesStore new] setPlayerVolume:self.vlcPlayer.audio.volume / 100.0 forURL:self.webPageURL];
+        [[BrowserPreferencesStore new] setPlayerVolume:[self playbackVolumePercent] / 100.0 forURL:self.webPageURL];
         self.lastPositionSaveTime = NSDate.date.timeIntervalSince1970;
         return;
     }
@@ -804,7 +809,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     NSDictionary *snapshot = @{@"active":@YES, @"available":@YES,
         @"currentTime":@([self playbackTimeMilliseconds] / 1000.0), @"duration":@(MAX(0,duration) / 1000.0),
         @"paused":@(!self.vlcPlayer.isPlaying), @"buffering":@(!streaming && self.vlcPlayer.isPlaying),
-        @"volume":@(self.vlcPlayer.audio.volume / 100.0), @"muted":@(self.vlcPlayer.audio.isMuted),
+        @"volume":@([self playbackVolumePercent] / 100.0), @"muted":@(self.vlcPlayer.audio.isMuted),
         @"canVolume":@YES, @"canMute":@YES, @"canRestart":@YES, @"canEnd":@(duration > 0),
         @"canSeekBack":@YES, @"canSeekForward":@YES,
         @"canRequestPrevious":@(self.returnWebVideoOnEnd || !self.webVideoURL),
@@ -878,8 +883,29 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     [self refreshProgress];
 }
 
+- (NSInteger)playbackVolumePercent {
+    if (!self.vlcPlayer.audio) return self.lastVolumePercent;
+    NSInteger volume = self.vlcPlayer.audio.volume;
+    if (volume >= 0 && self.pendingVolumePercent >= 0) {
+        self.vlcPlayer.audio.volume = (int)self.pendingVolumePercent;
+        volume = self.vlcPlayer.audio.volume;
+        if (volume >= 0) self.pendingVolumePercent = -1;
+    }
+    if (volume >= 0) self.lastVolumePercent = MIN(100, volume);
+    return self.lastVolumePercent;
+}
+
+- (void)setPlaybackVolumePercent:(NSInteger)volume {
+    self.lastVolumePercent = MAX(0, MIN(100, volume));
+    self.pendingVolumePercent = self.lastVolumePercent;
+    if (self.vlcPlayer.audio && self.vlcPlayer.audio.volume >= 0) {
+        self.vlcPlayer.audio.volume = (int)self.pendingVolumePercent;
+        if (self.vlcPlayer.audio.volume >= 0) self.pendingVolumePercent = -1;
+    }
+}
+
 - (void)changeVolumeBy:(int)delta {
-    self.vlcPlayer.audio.volume = MAX(0, MIN(100, self.vlcPlayer.audio.volume + delta));
+    [self setPlaybackVolumePercent:[self playbackVolumePercent] + delta];
     [self showControls];
     [self refreshProgress];
 }
@@ -947,7 +973,7 @@ static NSString *BrowserPlaybackRateTitle(float rate) {
     VLCMediaPlayer *previous = self.vlcPlayer;
     NSURL *mediaURL = previous.media.url;
     if (!mediaURL) return;
-    double volume = previous.audio.volume / 100.0;
+    double volume = [self playbackVolumePercent] / 100.0;
     BOOL muted = previous.audio.isMuted;
     previous.delegate = nil;
     [previous stop];

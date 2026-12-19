@@ -71,7 +71,14 @@
     NSInteger section = [group isEqualToString:@"favorites"] ? 1 : [group isEqualToString:@"history"] ? 2 : 0;
     NSInteger row = MIN((NSInteger)index, [self tableView:self.tableView numberOfRowsInSection:section] - 1);
     self.selectedIndexPath = [NSIndexPath indexPathForRow:MAX(0, row) inSection:section];
-    [self.tableView scrollToRowAtIndexPath:self.selectedIndexPath atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+    [self layoutIfNeeded];
+    [self.tableView layoutIfNeeded];
+    if (section == 0) {
+        [self.tableView setContentOffset:CGPointMake(-self.tableView.adjustedContentInset.left,
+                                                    -self.tableView.adjustedContentInset.top) animated:NO];
+    } else {
+        [self.tableView scrollToRowAtIndexPath:self.selectedIndexPath atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+    }
     [self refreshVisibleRows];
 }
 
@@ -161,7 +168,12 @@
 - (void)selectIndexPath:(NSIndexPath *)path {
     if (!path) return;
     self.selectedIndexPath = path;
-    [self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:YES];
+    if (path.section == 0) {
+        [self.tableView setContentOffset:CGPointMake(-self.tableView.adjustedContentInset.left,
+                                                    -self.tableView.adjustedContentInset.top) animated:YES];
+    } else {
+        [self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:YES];
+    }
     [self refreshVisibleRows];
 }
 

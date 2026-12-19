@@ -232,9 +232,16 @@ completionHandler:(void (^)(NSURLRequest *))completionHandler {
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     if (self.focusedTorrentIdentifier) {
+        [self.tableView layoutIfNeeded];
         [self setNeedsFocusUpdate];
         [self updateFocusIfNeeded];
     }
+}
+
+- (NSArray<id<UIFocusEnvironment>> *)preferredFocusEnvironments {
+    NSIndexPath *path = [self indexPathForPreferredFocusedViewInTableView:self.tableView];
+    if (path) return @[self.tableView];
+    return [super preferredFocusEnvironments];
 }
 
 - (NSArray<BrowserTorrentFile *> *)filesInFolder:(NSString *)folder {
@@ -359,12 +366,14 @@ completionHandler:(void (^)(NSURLRequest *))completionHandler {
     self.focusedTorrentIdentifier = [identifier copy];
     self.focusedFileRow = NSNotFound;
     [self refresh];
+    [self.view layoutIfNeeded];
     for (NSUInteger row = 0; row < self.torrents.count; row++) {
         if (![self.torrents[row].identifier isEqualToString:identifier]) continue;
         [self.tableView scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]
                               atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
         break;
     }
+    [self.tableView layoutIfNeeded];
     [self setNeedsFocusUpdate];
     [self updateFocusIfNeeded];
 }
