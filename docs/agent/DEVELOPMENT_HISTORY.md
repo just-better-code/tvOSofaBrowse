@@ -2401,3 +2401,23 @@ Starlight fixture completed the AVPlayer round trip; the Media Session
 fixture delivered both titles but did not complete its return check.
 Built, signed, installed and launched beta 3044 on Apple TV; the header
 was not independently observed at runtime on the TV.
+
+### 2026-12-19 — Address keyboard and YouTube investigation
+
+On `fix/address-input-youtube`, change the combined address/search field from
+`UIKeyboardTypeURL` to `UIKeyboardTypeWebSearch` to allow search terms with
+spaces. Keep the existing navigation and confirmation behavior. Version
+2.22.13 is unreleased; the keyboard layout has not been visually verified.
+
+Investigate the public Big Buck Bunny YouTube video noted during README
+capture (video ID NGDTkc3O3oQ). Chrome with its default user agent reached
+9.94 seconds, and with the app's desktop Safari user agent reached 9.98
+seconds. Both returned initial playability status OK, readyState 4 and no
+media error. The existing iPad lab app in WebKit mode, without app adblock,
+returned initial status OK and reached 8.37 seconds with no media error.
+An Inspector user-agent override did not change the observed
+`navigator.userAgent`; it did not establish an iPad custom-UA result. The
+Linux WebKit stand could not launch because required shared libraries
+(including libicu 74) were unavailable. These observations establish that the
+public source plays on both tested engines. They leave the actual tvOS
+client error and the effects of app filtering and automatic VLC unconfirmed.
