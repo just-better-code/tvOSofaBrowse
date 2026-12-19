@@ -30,6 +30,10 @@ Press Back/Menu and everything you need slides into view over the page — the a
 
 ![In-app guide to Siri Remote gestures and shortcuts](assets/readme/user-guide.png)
 
+Enter a web address or search for something to watch. Google suggestions appear as you type, using your preferred website language.
+
+![Native search keyboard with vertical Ukrainian Google suggestions](assets/readme/address-search.png)
+
 ### Read from the other side of the room
 
 ![Wikimedia Commons enlarged to 150% using the browser zoom controls](assets/readme/page-zoom.png)
