@@ -11,6 +11,8 @@ typedef NS_ENUM(NSUInteger, BrowserWebQuality) {
 @interface BrowserPreferencesStore : NSObject
 
 + (NSString *)desktopUserAgent;
++ (NSString *)firefoxUserAgent;
++ (NSString *)chromeUserAgent;
 + (NSString *)mobileUserAgent;
 + (BOOL)debugEnabled;
 + (BOOL)automaticWebVLCEnabled;

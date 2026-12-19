@@ -1628,7 +1628,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
 }
 
 - (void)applyUserAgent:(NSString *)userAgent mobileMode:(BOOL)mobileMode {
-    self.preferencesStore.userAgent = userAgent;
+    if (!mobileMode) self.preferencesStore.userAgent = userAgent;
     self.preferencesStore.mobileModeEnabled = mobileMode;
     
     NSURLRequest *request = [[self.host browserWebView] request];
@@ -1719,16 +1719,42 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
     }];
 }
 
-- (BrowserAdvancedMenuItem *)userAgentModeMenuItem {
-    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Mobile User Agent"
-                                                               style:UIAlertActionStyleDefault
-                                                             handler:^{
-        BOOL mobileMode = !self.preferencesStore.mobileModeEnabled;
-        NSString *userAgent = mobileMode ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
-        [self applyUserAgent:userAgent mobileMode:mobileMode];
+- (BrowserAdvancedMenuItem *)switchUserAgentMenuItem {
+    NSArray<NSString *> *names = @[@"Safari (iPad)", @"Safari (macOS)", @"Firefox (macOS)", @"Chrome (macOS)"];
+    NSArray<NSString *> *shortNames = @[@"Safari (iPad)", @"Safari (Mac)", @"Firefox (Mac)", @"Chrome (Mac)"];
+    NSArray<NSString *> *agents = @[BrowserPreferencesStore.mobileUserAgent,
+                                   BrowserPreferencesStore.desktopUserAgent,
+                                   BrowserPreferencesStore.firefoxUserAgent,
+                                   BrowserPreferencesStore.chromeUserAgent];
+    BrowserAdvancedMenuItem *item = [self advancedMenuItemWithTitle:@"Switch User Agent"
+                                    style:UIAlertActionStyleDefault
+                                  handler:^{
+        NSString *current = self.preferencesStore.userAgent;
+        NSUInteger currentIndex = [agents indexOfObject:current];
+        NSString *currentName = currentIndex != NSNotFound ? names[currentIndex] : @"Custom";
+        UIAlertController *alert = [self browserAlertControllerWithTitle:@"Switch User Agent"
+                                                                 message:[NSString stringWithFormat:@"Current: %@", currentName]];
+        for (NSUInteger index = 0; index < agents.count; index++) {
+            NSString *agent = agents[index];
+            BOOL selected = index == currentIndex;
+            NSString *title = selected ? [@"✓ " stringByAppendingString:names[index]] : names[index];
+            UIAlertAction *action = [self browserActionWithTitle:title
+                                                          style:UIAlertActionStyleDefault
+                                                        handler:^(__unused UIAlertAction *selected) {
+                if (![agent isEqualToString:current]) {
+                    [self applyUserAgent:agent mobileMode:[agent isEqualToString:BrowserPreferencesStore.mobileUserAgent]];
+                }
+            }];
+            [alert addAction:action];
+            if (selected) alert.preferredAction = action;
+        }
+        [alert addAction:[self browserCancelAction]];
+        [self.host browserPresentViewController:alert];
     }];
-    item.toggleStateProvider = ^BOOL {
-        return self.preferencesStore.mobileModeEnabled;
+    item.tileTitleProvider = ^NSString *{
+        NSUInteger index = [agents indexOfObject:self.preferencesStore.userAgent];
+        NSString *name = index != NSNotFound ? shortNames[index] : @"Custom";
+        return [NSString stringWithFormat:@"Switch User Agent\n%@", name];
     };
     return item;
 }
@@ -2042,7 +2068,7 @@ typedef NSString * (^BrowserAdvancedMenuTitleProvider)(void);
             [self tileItem:[self adBlockToggleMenuItem] title:@"Ad Block" symbol:@"hand.raised.fill"],
             [self tileItem:[self automaticWebVLCToggleMenuItem] title:@"VLC" symbol:@"play.rectangle.fill"],
             [self tileItem:[self torrentKeepAliveToggleMenuItem] title:@"Keep Alive" symbol:@"waveform"],
-            [self tileItem:[self userAgentModeMenuItem] title:@"Mobile Site" symbol:@"iphone"],
+            [self tileItem:[self switchUserAgentMenuItem] title:@"Switch User Agent" symbol:@"desktopcomputer"],
         ]],
         [BrowserAdvancedMenuSection sectionWithTitle:@"Tools"
                                                items:@[

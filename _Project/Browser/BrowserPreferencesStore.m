@@ -28,8 +28,16 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
     return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 }
 
++ (NSString *)firefoxUserAgent {
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:146.0) Gecko/20100101 Firefox/146.0";
+}
+
++ (NSString *)chromeUserAgent {
+    return @"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+}
+
 + (NSString *)mobileUserAgent {
-    return @"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+    return @"Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 }
 
 + (BOOL)automaticWebVLCEnabled {
@@ -75,11 +83,12 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 }
 
 - (NSString *)userAgent {
+    if (self.mobileModeEnabled) return BrowserPreferencesStore.mobileUserAgent;
     NSString *userAgent = [[self defaults] stringForKey:kUserAgentDefaultsKey];
-    if (userAgent.length > 0) {
+    if (userAgent.length > 0 && ![userAgent containsString:@"(iPhone;"] && ![userAgent isEqualToString:BrowserPreferencesStore.mobileUserAgent]) {
         return userAgent;
     }
-    return self.mobileModeEnabled ? BrowserPreferencesStore.mobileUserAgent : BrowserPreferencesStore.desktopUserAgent;
+    return BrowserPreferencesStore.desktopUserAgent;
 }
 
 - (void)setUserAgent:(NSString *)userAgent {

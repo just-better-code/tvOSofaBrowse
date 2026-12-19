@@ -852,6 +852,9 @@ static NSTimeInterval const kWebContentProcessCrashQuietInterval = 60.0;
 }
 
 - (void)recreateActiveWebViewPreservingCurrentURL {
+    for (BrowserWebView *webView in self.webViewsByTabIdentifier.allValues) {
+        [webView setUserAgent:self.preferencesStore.userAgent];
+    }
     BrowserTabViewModel *tab = self.activeTab;
     if (tab == nil) {
         return;

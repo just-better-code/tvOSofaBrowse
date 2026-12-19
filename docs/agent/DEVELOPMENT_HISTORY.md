@@ -2421,3 +2421,17 @@ Linux WebKit stand could not launch because required shared libraries
 (including libicu 74) were unavailable. These observations establish that the
 public source plays on both tested engines. They leave the actual tvOS
 client error and the effects of app filtering and automatic VLC unconfirmed.
+
+Replace the Mobile Site tile with Switch User Agent in Settings, preserving
+the existing User Guide layout. Offer iPad Safari first, followed by the
+default macOS Safari, macOS Firefox and macOS Chrome profiles. Show the
+short active profile on the tile and mark the selected option with a
+checkmark and the native preferred action. Preserve saved selection across
+launches and map the former mobile setting to iPad Safari. Recreate the
+active web view using the chosen profile and update cached web views' user
+agents for subsequent requests.
+
+Built, signed and installed Release beta 2.22.13 build 3047 using the
+local tvOS 27.2 SDK. Verified the packaged scene manifest, signatures and
+installed build number. The DVT launch command succeeded. The profile
+selection and YouTube playback have not been observed on the TV yet.

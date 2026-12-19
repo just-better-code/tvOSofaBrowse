@@ -4,6 +4,10 @@ Published packages are available for [2.22.1](https://github.com/just-better-cod
 
 ## 2.22.13 - 2026-12-19
 
+### Added
+
+- Choose iPad Safari or macOS Safari, Firefox and Chrome profiles from Settings, with the active User Agent visible in the menu ([Main menu](docs/USER_GUIDE.md#main-menu)).
+
 ### Fixed
 
 - Use the web search keyboard for address and search input so search terms can include spaces ([Quick start](docs/USER_GUIDE.md#quick-start)).
