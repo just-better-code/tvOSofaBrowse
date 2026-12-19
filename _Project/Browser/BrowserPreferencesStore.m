@@ -33,7 +33,8 @@ NSNotificationName const BrowserDebugEnabledDidChangeNotification = @"BrowserDeb
 }
 
 + (BOOL)automaticWebVLCEnabled {
-    return [NSUserDefaults.standardUserDefaults boolForKey:kAutomaticWebVLCDefaultsKey];
+    NSNumber *value = [NSUserDefaults.standardUserDefaults objectForKey:kAutomaticWebVLCDefaultsKey];
+    return value == nil ? YES : value.boolValue;
 }
 
 + (void)setAutomaticWebVLCEnabled:(BOOL)enabled {
