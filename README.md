@@ -187,4 +187,6 @@ Based on [jvanakker's tvOS Browser](https://github.com/jvanakker/tvOSBrowser), w
 
 Special thanks to the [VideoLAN team](https://github.com/videolan/vlckit) for VLC and TVVLCKit, and to [Arvid Norberg and the libtorrent contributors](https://github.com/arvidn/libtorrent) for the torrent engine. Thanks also to the [libtorrent-Apple maintainers](https://github.com/danylokos/libtorrent-Apple) for making the library available on Apple platforms.
 
+Thank you to [Raymond Hill (gorhill) and the uBlock Origin contributors](https://github.com/gorhill/uBlock) for the ad-blocking engine, and to the [AdGuard team](https://github.com/AdguardTeam) and filter list maintainers for their work keeping the web cleaner.
+
 > The idea and vision are mine, and AI helped bring them to life through the technical implementation. If AI-assisted software isn’t for you, that’s perfectly fine.
