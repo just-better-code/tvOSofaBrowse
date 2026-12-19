@@ -24,7 +24,7 @@ Web and torrent video share the fullscreen controls. Press Back/Menu to return t
 
 ## The web feels at home on your TV
 
-![Native browser menu over the NASA website](assets/readme/browser-menu.png)
+![Browser menu with zoom, video and language settings over a Teleportal page](assets/readme/browser-menu.png)
 
 Press Back/Menu and everything you need slides into view over the page — the address, tabs, zoom, favorites, history, torrents and settings. Browse with the touchpad, click with Center and scroll with Up/Down. Hold a direction to scroll faster or hold Center for a closer look with the magnifier.
 
